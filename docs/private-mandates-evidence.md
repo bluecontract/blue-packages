@@ -7,7 +7,7 @@ processor writes a signed statement on the party's evidence timeline. The rules 
 
 ## The package
 
-`blue-private-mandates` `0.1.0-preview.5` (namespace `PrivateMandates`) requires the
+`blue-private-mandates` `0.1.0-preview.6` (namespace `PrivateMandates`) requires the
 unchanged `blue-coordination` `0.2.0-access-events.1` and `blue-mandates`
 `0.3.0-preview.1`. No other source, archive, identity, lock or catalogue row
 changes. It exports five types:
@@ -23,14 +23,14 @@ changes. It exports five types:
 
 | Item | Version | BlueId |
 | --- | --- | --- |
-| Private Mandates package | 0.1.0-preview.5 | `6bnwKNGL9JVHTxG6LWUe4PYJtrJ7tjxncAw8aVYYeVSz` |
-| Private Mandates protocol | | `5wZeeJhRxom33zJMaXWGDTTWSM9VBFWmPRa235xKHMXR` |
-| Private Mandates rules | | `KSLxgCzJ2qfw4JsUbSFuaJ1AzRe4bpCtKkkQREkk5Zf` |
-| `Timeline Channel with Evidence` | | `EKvy1PrQrctcrv1PXGidPEGkiUmQQVPfP9hn3TmuEgJ1` |
-| `Statement Entry` | | `6mCgeQcdwuLxA38NSvK8pT8C3LoYKtk2WFcFb1ahgcUo` |
-| `Rejection Entry` | | `CvF8DLysZeYudYV3wnoX3vxThEMRY9pg9gKF9DMornHN` |
-| `Mandate Commitment Authority` | | `6e5ZucrMLVfYtYGC1PSsfXXr56pPpQKJNP5tg4JPyTJC` |
-| `Mandate State Attestation` | | `EzEvuSnkfDEib8ETtpXoM2WojLv5SfjuyhwA6Mz1GgoL` |
+| Private Mandates package | 0.1.0-preview.6 | `8JHZovWoqFwXKSDzVYaM32zkHia2re2gR4bdhRzjo2XF` |
+| Private Mandates protocol | | `5yMvnBpEjYzkxzdFnrRVZax3ZoYwzYi8gMxYxFWCHM18` |
+| Private Mandates rules | | `GMyD23cTZUMDBQ5w8v2T9osHAbudA48RXKfu2Kfy2ttK` |
+| `Timeline Channel with Evidence` | | `72CuB4LoCpQJmvY4SJTcZPNvkm1yg9UHgxQKy1HkYxmE` |
+| `Statement Entry` | | `GJ9jLL77wtsQvT7QnXEDz7AaVeRhnyruLX1BZpgQPAZf` |
+| `Rejection Entry` | | `EQoVgEBG8GTSVk8erVKUmJPnJ2yUbWGkoD8Satt4qL6E` |
+| `Mandate Commitment Authority` | | `451mMPsCSj3JXm1Nu4vibC7aEPMTr64pYR6sP5Sh5G4b` |
+| `Mandate State Attestation` | | `61FnHxLUyZ5hRxmFn9h5wynpAAN5YbkjiWkzepoMvqKs` |
 | Coordination package (required, unchanged) | 0.2.0-access-events.1 | `4gmSjwn3DCYBVeDieXxuXgsPvvz2dU6ovFXnnuyv2RjA` |
 | Coordination protocol (unchanged) | | `4YRV74QByZidyvspvbhZvx9Mfod16dHNCqCVbkKditGc` |
 | Coordination rules (unchanged) | | `26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG` |
@@ -109,8 +109,9 @@ attestation was handed over.
 - **An entry on T that cannot be admitted** (an unresolvable or invalid reference)
   blocks T until timeline import can skip an entry it cannot read.
 - **Ed25519 on the host.** A host that implements the protocol needs a working
-  Ed25519 routine. A host without one does not start with the protocol; it does not
-  run documents under it and leave their operations waiting. Core's Java host
+  Ed25519 routine. A host without one does not support the protocol: it processes
+  nothing of a document with an evidence channel and finalises nothing (§2 of the
+  rules); it does not run such a document and leave its operations waiting. Core's Java host
   checks for the JDK's Ed25519 (provider `SunEC`) when it starts. The processor
   checks every property of the key and the signature that §10 names, other than
   the equation itself, before it calls the routine. A routine that then fails to answer is a failure of the

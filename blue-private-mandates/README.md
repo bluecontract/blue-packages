@@ -1,6 +1,6 @@
 # Blue Private Mandates
 
-`blue-private-mandates` **0.1.0-preview.5** lets the participants of a document
+`blue-private-mandates` **0.1.0-preview.6** lets the participants of a document
 decide an agent's operation without reading the mandate. The agent's operation
 carries a salted commitment to the mandate, and the document processor of the
 represented party writes a signed statement on the party's evidence timeline that
@@ -33,8 +33,8 @@ operation, the document waits; there is no deadline.
 
 `Mandates/Mandate Authority` with a clear mandate reference stays supported and
 unchanged. A runtime must explicitly support this package's protocol; a host
-without it refuses a document that declares the channel. Installing this data
-package grants no native support.
+without it refuses a document that declares the channel: it processes nothing of
+it and finalises nothing. Installing this data package grants no native support.
 
 Type names, field names and encodings are fixed; open points are listed in §11
 of the specification. This is an unpublished candidate. Build and verify from the

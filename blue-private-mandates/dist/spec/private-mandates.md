@@ -101,12 +101,12 @@ signer itself, from the content named, and MUST NOT be left to the schema.
 **Host support.** A processor MUST explicitly support this exact protocol before
 it decides anything under it; installing this data package grants no native
 support. A host that does not support it MUST refuse a document whose state holds
-an evidence channel (§3). It refuses where such a contract first appears: for the
-initial document it processes nothing; for a contract added later it stops before
-the input that adds it. A refusal finalises
-nothing, and a host that later supports the protocol continues from the same
-point. A host MUST NOT treat the channel as a plain `Timeline Channel`. A host
-that supports the protocol processes a document without such a contract exactly
+an evidence channel (§3): it processes nothing of such a document and finalises
+nothing. It refuses where such a contract first appears: for the initial document
+it processes no input; for a contract added later it stops before the input that
+adds it. A host that later supports the protocol continues from the same point.
+A host MUST NOT treat the channel as a plain `Timeline Channel`. A host that
+supports the protocol processes a document without such a contract exactly
 as Coordination states.
 
 ## 3. The channel
@@ -382,13 +382,16 @@ whatever they carry. Whether a processor records them is open (§11).
 no input after K is processed, also not an input of another participant. No rule
 of this text ends the wait (§11).
 
-**What is recorded.** A processor records a rejection with its reason. With a
-decision of step 4 by a Statement Entry it keeps that statement's
-`statementCommitment` with its assessment of E; this text requires no other
-record of the decision. Every processor records the same reason for the same E,
-because the steps decide from D and from T's authenticated chain only. A processor
-MUST NOT write a reason or a `statementCommitment` into the document state, so
-neither changes the BlueId of any state.
+**What is recorded.** A processor records a rejection with its reason. For every
+E that step 4 decides, authorized or rejected, a processor MUST record the entry
+of T that decided it, by its final id, and for a decision by a Statement Entry
+that statement's `statementCommitment`, so that a participant who reviews the
+processing history can tell an E decided from T from one that Coordination decided
+under a mandate named in clear. Every processor records the same reason for the
+same E, because the steps decide from D and from T's authenticated chain only. A
+processor records these outside the document state and MUST NOT write a reason or
+a `statementCommitment` into the document state, so neither changes the BlueId of
+any state.
 
 ## 8. The statement
 
@@ -467,9 +470,10 @@ that makes items 1 to 3 before item 4 never leaves unfinished an entry that one 
 them skips.
 
 An entry that is not matching is *skipped*: it is the same as no entry, is never a
-denial and is never classified again. The classification is a function of B, E,
-D and the channel; it uses no installed file, configuration or other host state,
-and every processor reaches the same result.
+denial, and its classification does not change: a processor may read T again
+from its start on every attempt, and the result is the same. The classification
+is a function of B, E, D and the channel; it uses no installed file,
+configuration or other host state, and every processor reaches the same result.
 
 The classification is *unfinished* only when the processor cannot complete a
 check whose result it needs for a cause outside B and the key: it was stopped,
@@ -701,6 +705,8 @@ when the two keys are equal.
 - A deadline, or another rule that ends the wait for an operation that the
   represented party does not decide (§7).
 - Whether the reason of a rejection is visible to the document's contracts.
+- The precedence among rejection reasons where several apply to one E, beyond
+  the order of the steps of §7.
 - Whether a processor records an entry of T that comes after the entry that
   decided E.
 - How a participant supplies T, and how a channel added later gets its T.
