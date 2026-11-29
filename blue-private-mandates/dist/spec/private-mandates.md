@@ -100,10 +100,10 @@ signer itself, from the content named, and MUST NOT be left to the schema.
 
 **Host support.** A processor MUST explicitly support this exact protocol before
 it decides anything under it; installing this data package grants no native
-support. A host that does not support it MUST refuse a document whose state holds
-an evidence channel (§3): it processes nothing of such a document and finalises
-nothing. It refuses where such a contract first appears: for the initial document
-it processes no input; for a contract added later it stops before the input that
+support. A host that does not support it MUST refuse a document from the point
+where its state first holds an evidence channel (§3): from there it processes
+nothing of the document and finalises nothing. For the initial document it
+processes no input; for a contract added later it stops before the input that
 adds it. A host that later supports the protocol continues from the same point.
 A host MUST NOT treat the channel as a plain `Timeline Channel`. A host that
 supports the protocol processes a document without such a contract exactly
@@ -389,9 +389,9 @@ that statement's `statementCommitment`, so that a participant who reviews the
 processing history can tell an E decided from T from one that Coordination decided
 under a mandate named in clear. Every processor records the same reason for the
 same E, because the steps decide from D and from T's authenticated chain only. A
-processor records these outside the document state and MUST NOT write a reason or
-a `statementCommitment` into the document state, so neither changes the BlueId of
-any state.
+processor records these outside the document state and MUST NOT write a reason,
+the deciding entry or a `statementCommitment` into the document state, so none of
+them changes the BlueId of any state.
 
 ## 8. The statement
 

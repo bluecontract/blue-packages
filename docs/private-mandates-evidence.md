@@ -7,7 +7,7 @@ processor writes a signed statement on the party's evidence timeline. The rules 
 
 ## The package
 
-`blue-private-mandates` `0.1.0-preview.6` (namespace `PrivateMandates`) requires the
+`blue-private-mandates` `0.1.0-preview.7` (namespace `PrivateMandates`) requires the
 unchanged `blue-coordination` `0.2.0-access-events.1` and `blue-mandates`
 `0.3.0-preview.1`. No other source, archive, identity, lock or catalogue row
 changes. It exports five types:
@@ -23,14 +23,14 @@ changes. It exports five types:
 
 | Item | Version | BlueId |
 | --- | --- | --- |
-| Private Mandates package | 0.1.0-preview.6 | `8JHZovWoqFwXKSDzVYaM32zkHia2re2gR4bdhRzjo2XF` |
-| Private Mandates protocol | | `5yMvnBpEjYzkxzdFnrRVZax3ZoYwzYi8gMxYxFWCHM18` |
-| Private Mandates rules | | `GMyD23cTZUMDBQ5w8v2T9osHAbudA48RXKfu2Kfy2ttK` |
-| `Timeline Channel with Evidence` | | `72CuB4LoCpQJmvY4SJTcZPNvkm1yg9UHgxQKy1HkYxmE` |
-| `Statement Entry` | | `GJ9jLL77wtsQvT7QnXEDz7AaVeRhnyruLX1BZpgQPAZf` |
-| `Rejection Entry` | | `EQoVgEBG8GTSVk8erVKUmJPnJ2yUbWGkoD8Satt4qL6E` |
-| `Mandate Commitment Authority` | | `451mMPsCSj3JXm1Nu4vibC7aEPMTr64pYR6sP5Sh5G4b` |
-| `Mandate State Attestation` | | `61FnHxLUyZ5hRxmFn9h5wynpAAN5YbkjiWkzepoMvqKs` |
+| Private Mandates package | 0.1.0-preview.7 | `3EhXhR6qnaAqkUpV67ZvhFdg17przoBGLB1L9nXHhYrm` |
+| Private Mandates protocol | | `8d1Ssow698ecUhiEALwxSGKApB2b7ZzmDr8zEc8NQr6N` |
+| Private Mandates rules | | `BQHyd7Ud28DAHqx3MdjNQiU9Ws3hXmjS8xZc1rB2MY47` |
+| `Timeline Channel with Evidence` | | `7vqctXU3U1BbjA5rckBEq2kcbyVh4NS5SedLufqj3D6p` |
+| `Statement Entry` | | `BoDKoCxew51cZPQV4X3wCHcyb5usVQiXbm3b9yxeKv2C` |
+| `Rejection Entry` | | `CqyZJ6fChFVbsZnHSNnGt8mK4CJBbS2kZhtEFLHXt2y8` |
+| `Mandate Commitment Authority` | | `5AbS74YTyTRDX79DbUUZ51DAztCqULdPZZG9WFBQ7nm5` |
+| `Mandate State Attestation` | | `DGBMBRz7XyKDLpAUrL9p93ooW6QccGjGJK1uE6furoh4` |
 | Coordination package (required, unchanged) | 0.2.0-access-events.1 | `4gmSjwn3DCYBVeDieXxuXgsPvvz2dU6ovFXnnuyv2RjA` |
 | Coordination protocol (unchanged) | | `4YRV74QByZidyvspvbhZvx9Mfod16dHNCqCVbkKditGc` |
 | Coordination rules (unchanged) | | `26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG` |
@@ -69,6 +69,10 @@ statement to the exact bytes the mandate processor signed, so that a wrong state
 be told apart from a wrong evaluation of a rightly attested state. The other
 participants accept the two keys by accepting the document: the represented party's
 channel names them, and it changes only through the document's own program.
+For every operation the evidence timeline decides, each processor records the
+deciding entry of T and, for a statement, its `statementCommitment`, outside the
+document state (§7 of the rules), so a review of the processing history can tell
+it from an operation decided under a mandate named in clear.
 
 What stays trusted to the mandate processor: that S results from exactly the
 entries of `position`, owner approval and unchanged program and participant
@@ -109,14 +113,16 @@ attestation was handed over.
 - **An entry on T that cannot be admitted** (an unresolvable or invalid reference)
   blocks T until timeline import can skip an entry it cannot read.
 - **Ed25519 on the host.** A host that implements the protocol needs a working
-  Ed25519 routine. A host without one does not support the protocol: it processes
-  nothing of a document with an evidence channel and finalises nothing (§2 of the
-  rules); it does not run such a document and leave its operations waiting. Core's Java host
-  checks for the JDK's Ed25519 (provider `SunEC`) when it starts. The processor
+  Ed25519 routine. A host without one does not support the protocol: it refuses a
+  document with an evidence channel as §2 of the rules states, or does not start
+  at all; it does not run such a document and leave its operations waiting. Core's
+  Java host checks for the JDK's Ed25519 (provider `SunEC`) when it starts and,
+  where the protocol is switched on, does not start without it. The processor
   checks every property of the key and the signature that §10 names, other than
-  the equation itself, before it calls the routine. A routine that then fails to answer is a failure of the
-  host, not of the bytes: the classification is *unfinished* (§8.4), the step
-  decides nothing and is repeated when the host works again. A library's refusal
+  the equation itself, before it calls the routine. A routine that then fails to
+  answer is a failure of the host, not of the bytes: the classification is
+  *unfinished* (§8.4), the step decides nothing and is repeated when the host works
+  again. A library's refusal
   of particular bytes before that point means the condition does not hold.
 
 ## What the schemas enforce
