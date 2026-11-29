@@ -1,5 +1,5 @@
 name: Amendments Plan
-description: Bind an optional, exact replacement validator into the stock amendment actions.
+description: Bind exact replacement and collection validators into the stock amendment actions.
 type: Connections/Connection Plan
 functions:
   plan:
@@ -8,49 +8,41 @@ functions:
     args: {}
     do:
     - $let: {name: plan, expr: {$call: {function: planConnections, args: {}}}}
-    - $let:
-        name: validatorPath
-        expr: {$pointerJoin: [clauseRuntime, work, candidate, {$const: clauseKey}, parameters, replacementValidator]}
+    - $let: {name: validators, expr: []}
+    - $forEach:
+        in: [replacementValidator, collectionValidator]
+        item: validator
+        do:
+        - $let:
+            name: validatorPath
+            expr: {$pointerJoin: [clauseRuntime, work, candidate, {$const: clauseKey}, parameters, {$var: validator}]}
+        - $if:
+            cond: {$exists: {$document: {path: {$var: validatorPath}, view: definition}}}
+            then:
+            - $set:
+                name: validators
+                expr:
+                  $listConcat:
+                  - {$var: validators}
+                  - - $call:
+                        function: amendmentValidatorStep
+                        args:
+                          validatorPath: {$var: validatorPath}
+                          collectionOnly: {$eq: [{$var: validator}, collectionValidator]}
     - $if:
-        cond: {$not: {$exists: {$document: {path: {$var: validatorPath}, view: definition}}}}
+        cond: {$eq: [{$size: {$var: validators}}, 0]}
         then:
         - $return: {$var: plan}
     - $let:
-        name: definitionPath
-        expr: {$concat: [{$var: validatorPath}, /definition/type]}
-    - $let:
-        name: definition
-        expr: {$document: {path: {$var: definitionPath}, view: definition}}
-    - $let:
-        name: functionName
-        expr: {$document: {$concat: [{$var: validatorPath}, /function]}}
-    - $failIf:
-        cond:
-          $not:
-            $and:
-            - {$is: {node: {$var: definition}, pattern: {type: Contracts/Compute Definition}}}
-            - {$isKind: {val: {$var: functionName}, kind: text}}
-            - {$exists: {$document: {path: {$concat: [{$var: definitionPath}, {$pointerJoin: [functions, {$var: functionName}]}]}, view: definition}}}
-        message: AMENDMENT_VALIDATOR_FUNCTION_REQUIRED
-    - $let:
-        name: validate
+        name: afterPreparation
         expr:
-          $call:
-            function: replacementValidationStep
-            args:
-              definition: {$var: definition}
-              definitionPath: {$var: definitionPath}
-              functionName: {$var: functionName}
-    - $let:
-        name: validationInput
-        expr: {$call: {function: amendmentValidationInputStep, args: {}}}
-    - $let:
-        name: apply
-        expr:
-          $merge:
-          - type: Contracts/Compute
-          - name: applyAmendment
-            expr: {$literal: {$steps: {step: prepareAmendment, path: /staged}}}
+          $listConcat:
+          - [{$call: {function: amendmentValidationInputStep, args: {}}}]
+          - {$var: validators}
+          - - $merge:
+              - type: Contracts/Compute
+              - name: applyAmendment
+                expr: {$literal: {$steps: {step: prepareAmendment, path: /staged}}}
     - $let: {name: evaluateName, expr: evaluateAmendmentAction}
     - $forEach:
         item: functionKey
@@ -80,14 +72,13 @@ functions:
                     object: {$var: plan}
                     path: {$concat: [{$pointerJoin: [contracts, {$var: contributionKey}]}, /contract/steps]}
                     val:
-                    - $call:
-                        function: amendmentPreparationStep
-                        args:
-                          step: {$var: {name: contribution, path: /contract/steps/0}}
-                          evaluateName: {$var: evaluateName}
-                    - $var: validationInput
-                    - $var: validate
-                    - $var: apply
+                      $listConcat:
+                      - - $call:
+                            function: amendmentPreparationStep
+                            args:
+                              step: {$var: {name: contribution, path: /contract/steps/0}}
+                              evaluateName: {$var: evaluateName}
+                      - {$var: afterPreparation}
     - $return: {$var: plan}
   amendmentPreparationStep:
     args:
@@ -142,13 +133,17 @@ functions:
               expr:
                 current: {$document: {$var: {name: proposal, path: /path}}}
                 replacement: {$var: {name: proposal, path: /replacement}}
+                collection: {$exists: {$var: {name: proposal, path: /baseBlueId}}}
+                actor: {$var: {name: proposal, path: /actor}}
+                path: {$var: {name: proposal, path: /path}}
+                operation: {$var: {name: proposal, path: /operation}}
         do:
           $literal:
           - $let: {name: stagedChanges, expr: {$steps: {step: prepareAmendment, path: /staged/changeset}}}
           - $if:
               cond: {$eq: [{$size: {$var: stagedChanges}}, 0]}
               then:
-              - $return: {candidates: []}
+              - $return: {candidates: [], collectionCandidates: []}
           # Keep only amendment-state patches in this native preview. Read
           # transitions in effective C15 order so a follow-up proposal can be
           # validated after the one completed in the same handler.
@@ -219,13 +214,31 @@ functions:
                                     - [{$call: {function: replacementArguments, args: {proposal: {$var: proposed}}}}]
                           - $set: {name: pending, expr: {$var: proposed}}
                           - $set: {name: pendingRevision, expr: {$var: revision}}
-          - $return: {changeset: [], events: [], candidates: {$var: candidates}}
-  replacementValidationStep:
+          - $return:
+              changeset: []
+              events: []
+              candidates: {$var: candidates}
+              collectionCandidates:
+                $filter:
+                  in: {$var: candidates}
+                  item: candidate
+                  where: {$var: {name: candidate, path: /collection}}
+  amendmentValidatorStep:
     args:
-      definition: {}
-      definitionPath: {type: Text}
-      functionName: {type: Text}
+      validatorPath: {type: Text}
+      collectionOnly: {type: Boolean}
     do:
+    - $let: {name: definitionPath, expr: {$concat: [{$var: validatorPath}, /definition/type]}}
+    - $let: {name: definition, expr: {$document: {path: {$var: definitionPath}, view: definition}}}
+    - $let: {name: functionName, expr: {$document: {$concat: [{$var: validatorPath}, /function]}}}
+    - $failIf:
+        cond:
+          $not:
+            $and:
+            - {$is: {node: {$var: definition}, pattern: {type: Contracts/Compute Definition}}}
+            - {$isKind: {val: {$var: functionName}, kind: text}}
+            - {$exists: {$document: {path: {$concat: [{$var: definitionPath}, {$pointerJoin: [functions, {$var: functionName}]}]}, view: definition}}}
+        message: AMENDMENT_VALIDATOR_FUNCTION_REQUIRED
     # Contracts compiles all functions in the selected definition. Supply the
     # standard context slots used by unrelated Commerce functions only when the
     # selected library does not already declare them.
@@ -242,31 +255,58 @@ functions:
                   $document:
                     path: {$concat: [{$var: definitionPath}, {$pointerJoin: [constants, {$var: contextKey}]}]}
                     view: definition
+    - $let:
+        name: arguments
+        expr:
+          $literal:
+            current: {$var: {name: candidate, path: /current}}
+            replacement: {$var: {name: candidate, path: /replacement}}
+    - $let: {name: candidatesPath, expr: /candidates}
+    - $let:
+        name: label
+        expr:
+          $choose:
+            cond: {$var: collectionOnly}
+            then: {$literal: {name: validateAmendmentCollection}}
+            else: {$literal: {name: validateAmendmentReplacement}}
+    - $if:
+        cond: {$var: collectionOnly}
+        then:
+        - $set: {name: candidatesPath, expr: /collectionCandidates}
+        - $set:
+            name: arguments
+            expr:
+              $merge:
+              - {$var: arguments}
+              - $literal:
+                  actor: {$var: {name: candidate, path: /actor}}
+                  path: {$var: {name: candidate, path: /path}}
+                  operation: {$var: {name: candidate, path: /operation}}
+    - $let:
+        name: validationLoop
+        expr:
+          $pointerSet:
+            object:
+              $literal:
+                $forEach:
+                  in: {$steps: {step: collectAmendmentValidation, path: /candidates}}
+                  item: candidate
+                  do:
+                  - $failIf:
+                      cond: {$eq: [{$call: {function: '', args: {}}}, false]}
+                      message: INVALID_AMENDMENT_REPLACEMENT
+            path: /$forEach/in/$steps/path
+            val: {$var: candidatesPath}
     - $return:
         $merge:
         - type: Contracts/Compute
-        - name: validateAmendmentReplacement
-          definition: {$var: definition}
+        - {$var: label}
+        - definition: {$var: definition}
           constants: {$var: contextDefaults}
           do:
           - $pointerSet:
-              object:
-                $literal:
-                  $forEach:
-                    in: {$steps: {step: collectAmendmentValidation, path: /candidates}}
-                    item: candidate
-                    do:
-                    - $failIf:
-                        cond:
-                          $eq:
-                          - $call:
-                              function: ''
-                              args:
-                                current: {$var: {name: candidate, path: /current}}
-                                replacement: {$var: {name: candidate, path: /replacement}}
-                          - false
-                        message: INVALID_AMENDMENT_REPLACEMENT
-              path: /$forEach/do/0/$failIf/cond/$eq/0/$call/function
-              val: {$var: functionName}
+              object: {$var: validationLoop}
+              path: /$forEach/do/0/$failIf/cond/$eq/0/$call
+              val: {function: {$var: functionName}, args: {$var: arguments}}
           - $literal:
               $return: {changeset: [], events: []}

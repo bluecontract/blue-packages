@@ -24,6 +24,8 @@ CASES = {
     'activation-inputs': ('OperationCatalogConformance', 'activation-complete'),
     'representative-access': ('RepresentativeAccessConformance',),
     'activation-effects': ('ActivationExecutionConformance',),
+    'activation-collections': ('ActivationCollectionConformance',),
+    'amendment-collections': ('AmendmentCollectionConformance',),
     'activation-connection-references': ('ActivationConnectionReferencesConformance',),
     'source-path-declarations': ('SourcePathsDeclarationConformance',),
     'source-path-observation': ('SourcePathsObservationConformance',),
@@ -112,7 +114,8 @@ def main():
         sources.add('BootstrapPreparationConformance')
     if {'StaticIdentityPredicateConformance', 'AdmissionProvisionConformance'} & sources:
         sources.add('AdmissionConsentDispatchConformance')
-    if {'ActivationExecutionConformance', 'DocumentInputConformance'} & sources:
+    if {'ActivationExecutionConformance', 'ActivationCollectionConformance',
+        'AmendmentCollectionConformance', 'DocumentInputConformance'} & sources:
         sources.add('OperationCatalogConformance')
     if {'PaymentExecutionConformance', 'MyosInstructionTypesConformance', 'TwoPaymentObligationsConformance'} & sources:
         sources.add('CurrentOperationScenarios')

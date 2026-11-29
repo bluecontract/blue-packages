@@ -294,6 +294,15 @@ functions:
     do:
     - $if:
         cond:
+          $and:
+          - {$ne: [{$var: {name: s, path: /everActivated}}, true]}
+          - {$gt: [{$size: {$document: /clauses/activation/parameters/negotiation/collectionPaths}}, 0]}
+        then:
+        - $call:
+            function: checkLiveCollectionTerms
+            args: {current: {$document: ''}, fields: {$var: {name: s, path: /terms/fields}}}
+    - $if:
+        cond:
           $pointerGet:
             object:
               $var: s
@@ -1492,6 +1501,26 @@ functions:
             $var: next
           path: /active
           default: false
+  checkLiveCollectionTerms:
+    args:
+      current: {}
+      fields: {}
+    do:
+    - $forEach:
+        in: {$var: fields}
+        item: stored
+        key: path
+        do:
+        - $let:
+            name: live
+            expr: {$pointerGet: {object: {$var: current}, path: {$var: path}}}
+        - $failIf:
+            cond:
+              $or:
+              - {$not: {$exists: {$var: live}}}
+              - {$ne: [{$nodeBlueId: {$var: live}}, {$nodeBlueId: {$var: stored}}]}
+            message: LIVE_TERMS_CHANGED
+    - $return: true
   initializeTerms:
     args: {}
     do:
@@ -1600,6 +1629,9 @@ functions:
                     op: remove
         key: role
     - $let:
+        name: collections
+        expr: {$document: /clauses/activation/parameters/negotiation/collectionPaths}
+    - $let:
         name: fields
         expr: {}
     - $forEach:
@@ -1614,19 +1646,20 @@ functions:
                   $document:
                     $var: path
             message: NEGOTIATION_FIELD_MISSING
-        - $failIf:
-            cond:
-              $not:
-                $isKind:
-                  val:
-                    $document:
-                      $var: path
-                  kind:
-                  - text
-                  - integer
-                  - double
-                  - boolean
-            message: NEGOTIATION_REQUIRES_SCALAR_FIELD
+        - $if:
+            cond: {$hasKey: {object: {$var: collections}, key: {$var: path}}}
+            then:
+            - $failIf:
+                cond: {$ne: [{$kind: {$document: {$var: path}}}, {$get: {object: {$var: collections}, key: {$var: path}}}]}
+                message: NEGOTIATION_COLLECTION_KIND_MISMATCH
+            else:
+            - $failIf:
+                cond:
+                  $not:
+                    $isKind:
+                      val: {$document: {$var: path}}
+                      kind: [text, integer, double, boolean]
+                message: NEGOTIATION_REQUIRES_SCALAR_FIELD
         - $set:
             name: fields
             expr:

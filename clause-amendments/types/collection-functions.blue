@@ -1,0 +1,278 @@
+name: Collection Functions
+type: Parties/Party Mapping Functions
+description: Materialize and guard negotiation changes in declared commercial data collections.
+functions:
+  collectionControlKeys:
+    args: {}
+    expr:
+      - activation
+      - clauseRuntime
+      - clauses
+      - contracts
+      - hookDefinition
+      - negotiationDefinition
+      - actionDefinition
+      - functions
+      - timelineAccess
+      - partyAccess
+      - order
+      - orders
+      - orderTemplate
+      - orderState
+      - ledger
+      - settlements
+      - commissionLedger
+      - payoutLedger
+      - payout
+      - payouts
+      - payment
+      - payments
+      - paymentInstruction
+      - paymentInstructions
+      - paymentSetup
+      - paymentPlan
+      - paymentAccount
+      - paymentAccounts
+      - paymentDestination
+      - paymentRouting
+  validateCollectionSegment:
+    args:
+      segment: {type: Text}
+    do:
+    - $failIf:
+        cond:
+          $or:
+          - {$startsWith: [{$var: segment}, '$']}
+          - {$includes: {list: [type, blueId, blue, schema, itemType, keyType, valueType, mergePolicy, contracts], val: {$var: segment}}}
+        message: PROTECTED_COLLECTION_TERMS
+    - $return: true
+  validateCollectionData:
+    args:
+      input: {}
+    do:
+    - $let: {name: collection, expr: {$var: {name: input, path: /collection}}}
+    - $if:
+        cond: {$isKind: {val: {$var: collection}, kind: [text, boolean, integer, double]}}
+        then:
+        - $return: true
+    - $failIf:
+        cond: {$not: {$isKind: {val: {$var: collection}, kind: [object, list]}}}
+        message: COLLECTION_TERMS_MUST_BE_DATA
+    - $let:
+        name: level
+        expr: [{$var: collection}]
+    # A finite data scope gives the traversal a static BEX bound. Fail closed
+    # on any composite left below the supported depth.
+    - $forEach:
+        item: depth
+        in: [1, 2, 3, 4, 5, 6, 7, 8]
+        do:
+        - $set:
+            name: level
+            expr:
+              $flatMap:
+                in: {$var: level}
+                item: node
+                expr:
+                  $call:
+                    function: collectionDataChildren
+                    args: {input: {node: {$var: node}}}
+    - $failIf:
+        cond: {$ne: [{$size: {$var: level}}, 0]}
+        message: COLLECTION_TERMS_DATA_TOO_DEEP
+    - $return: true
+  collectionDataChildren:
+    args:
+      input: {}
+    do:
+    - $let: {name: node, expr: {$var: {name: input, path: /node}}}
+    - $forEach:
+        in: {$keys: {$var: node}}
+        item: key
+        do:
+        - $call:
+            function: validateCollectionSegment
+            args: {segment: {$var: key}}
+    - $let:
+        name: plain
+        expr:
+          $choose:
+            cond: {$isKind: {val: {$var: node}, kind: list}}
+            then: {$map: {in: {$var: node}, item: child, expr: {$var: child}}}
+            else: {$objectFromEntries: {$entries: {$var: node}}}
+    - $failIf:
+        cond: {$ne: [{$nodeBlueId: {$var: node}}, {$nodeBlueId: {$var: plain}}]}
+        message: COLLECTION_TERMS_MUST_BE_DATA
+    - $return:
+        $flatMap:
+          in: {$var: node}
+          item: child
+          expr:
+            $choose:
+              cond: {$isKind: {val: {$var: child}, kind: [list, object]}}
+              then: [{$var: child}]
+              else: []
+  applyCollectionPatches:
+    args:
+      input: {}
+    do:
+    - $let:
+        vars:
+          current: {$var: {name: input, path: /current}}
+          patches: {$var: {name: input, path: /patches}}
+    - $failIf:
+        cond:
+          $not:
+            $and:
+            - {$isKind: {val: {$var: current}, kind: [object, list]}}
+            - {$isKind: {val: {$var: patches}, kind: list}}
+            - {$gt: [{$size: {$var: patches}}, 0]}
+        message: COLLECTION_PATCHES_REQUIRED
+    - $let: {name: result, expr: {$var: current}}
+    - $forEach:
+        in: {$var: patches}
+        item: patch
+        do:
+        - $set:
+            name: result
+            expr:
+              $call:
+                function: applyCollectionPatch
+                args:
+                  input:
+                    current: {$var: result}
+                    patch: {$pointerSet: {object: {$var: patch}, path: /type, op: remove}}
+    - $return: {$var: result}
+  applyCollectionPatch:
+    args:
+      input: {}
+    do:
+    - $let:
+        vars:
+          current: {$var: {name: input, path: /current}}
+          patch: {$var: {name: input, path: /patch}}
+    - $let:
+        vars:
+          path: {$var: {name: patch, path: /path}}
+          op: {$var: {name: patch, path: /op}}
+          replacement: {$var: {name: patch, path: /replacement}}
+    - $failIf:
+        cond:
+          $not:
+            $and:
+            - {$isKind: {val: {$var: path}, kind: text}}
+            - {$startsWith: [{$var: path}, /]}
+            - {$includes: {list: [add, replace, remove], val: {$var: op}}}
+            - {$eq: [{$exists: {$var: replacement}}, {$ne: [{$var: op}, remove]}]}
+        message: INVALID_COLLECTION_PATCH
+    - $if:
+        cond: {$exists: {$var: replacement}}
+        then:
+        - $call:
+            function: validateCollectionData
+            args: {input: {collection: {$var: replacement}}}
+    - $let: {name: parts, expr: {$split: {text: {$var: path}, separator: /}}}
+    - $let: {name: last, expr: {$subtract: [{$size: {$var: parts}}, 1]}}
+    - $let: {name: parentPath, expr: ''}
+    - $forEach:
+        in: {$var: parts}
+        item: segment
+        index: index
+        do:
+        - $if:
+            cond: {$gt: [{$var: index}, 0]}
+            then:
+            - $failIf:
+                cond:
+                  $or:
+                  - {$eq: [{$var: segment}, '']}
+                  - $some:
+                      in: {$split: {text: {$var: segment}, separator: '~'}}
+                      item: escaped
+                      index: escapeIndex
+                      where:
+                        $and:
+                        - {$gt: [{$var: escapeIndex}, 0]}
+                        - {$not: {$or: [{$startsWith: [{$var: escaped}, '0']}, {$startsWith: [{$var: escaped}, '1']}]}}
+                message: INVALID_COLLECTION_PATCH_PATH
+            - $call:
+                function: validateCollectionSegment
+                args: {segment: {$var: segment}}
+            - $if:
+                cond: {$lt: [{$var: index}, {$var: last}]}
+                then:
+                - $set: {name: parentPath, expr: {$concat: [{$var: parentPath}, /, {$var: segment}]}}
+    - $let: {name: parent, expr: {$pointerGet: {object: {$var: current}, path: {$var: parentPath}}}}
+    - $if:
+        cond: {$isKind: {val: {$var: parent}, kind: list}}
+        then:
+        - $let:
+            name: updated
+            expr:
+              $call:
+                function: applyCollectionListPatch
+                args:
+                  current: {$var: parent}
+                  op: {$var: op}
+                  segment: {$listGet: {list: {$var: parts}, index: {$var: last}}}
+                  item: {replacement: {$var: replacement}}
+        - $if:
+            cond: {$eq: [{$var: parentPath}, '']}
+            then:
+            - $return: {$var: updated}
+        - $return: {$pointerSet: {object: {$var: current}, path: {$var: parentPath}, val: {$var: updated}}}
+    - $failIf:
+        cond:
+          $not:
+            $and:
+            - {$isKind: {val: {$var: parent}, kind: object}}
+            - {$eq: [{$exists: {$pointerGet: {object: {$var: current}, path: {$var: path}}}}, {$ne: [{$var: op}, add]}]}
+        message: COLLECTION_PATCH_TARGET_CHANGED
+    - $return:
+        $pointerSet:
+          object: {$var: current}
+          path: {$var: path}
+          op: {$choose: {cond: {$eq: [{$var: op}, remove]}, then: remove, else: set}}
+          val: {$var: replacement}
+  applyCollectionListPatch:
+    args:
+      current: []
+      op: {type: Text}
+      segment: {type: Text}
+      item: {}
+    do:
+    - $let: {name: replacement, expr: {$var: {name: item, path: /replacement}}}
+    - $let: {name: size, expr: {$size: {$var: current}}}
+    - $let:
+        name: index
+        expr:
+          $choose:
+            cond: {$and: [{$eq: [{$var: segment}, '-']}, {$eq: [{$var: op}, add]}]}
+            then: {$var: size}
+            else: {$integer: {$var: segment}}
+    - $failIf:
+        cond:
+          $not:
+            $and:
+            - {$gte: [{$var: index}, 0]}
+            - {$or: [{$eq: [{$var: segment}, '-']}, {$eq: [{$text: {$var: index}}, {$var: segment}]}]}
+            - {$or: [{$lt: [{$var: index}, {$var: size}]}, {$and: [{$eq: [{$var: op}, add]}, {$eq: [{$var: index}, {$var: size}]}]}]}
+        message: COLLECTION_PATCH_TARGET_CHANGED
+    - $if:
+        cond: {$eq: [{$var: index}, {$var: size}]}
+        then:
+        - $return: {$listConcat: [{$var: current}, [{$var: replacement}]]}
+    - $return:
+        $flatMap:
+          in: {$var: current}
+          item: item
+          index: position
+          expr:
+            $choose:
+              cond: {$ne: [{$var: index}, {$var: position}]}
+              then: [{$var: item}]
+              else:
+                $choose:
+                  cond: {$eq: [{$var: op}, add]}
+                  then: [{$var: replacement}, {$var: item}]
+                  else: {$choose: {cond: {$eq: [{$var: op}, replace]}, then: [{$var: replacement}], else: []}}

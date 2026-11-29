@@ -111,6 +111,12 @@ functions:
         name: fields
         expr:
           $resultValue: /activation/terms/fields
+    - $if:
+        cond: {$gt: [{$size: {$const: collectionPaths}}, 0]}
+        then:
+        - $call:
+            function: checkLiveCollectionTerms
+            args: {current: {$resultValue: ''}, fields: {$var: fields}}
     - $let:
         name: changes
         expr:
@@ -177,21 +183,35 @@ functions:
               - $var: seen
               - - $var: path
         - $let:
-            name: replacement
-            expr:
-              $pointerGet:
-                object:
-                  $var: change
-                path: /replacement
+            vars:
+              live: {$resultValue: {$var: path}}
+              isCollection: {$hasKey: {object: {$const: collectionPaths}, key: {$var: path}}}
+              patches: {$var: {name: change, path: /patches}}
+              replacement: {$var: {name: change, path: /replacement}}
         - $failIf:
             cond:
-              $not:
-                $eq:
-                - $kind:
-                    $resultValue:
-                      $var: path
-                - $kind:
-                    $var: replacement
+              $or:
+              - {$eq: [{$exists: {$var: replacement}}, {$exists: {$var: patches}}]}
+              - {$and: [{$exists: {$var: patches}}, {$not: {$var: isCollection}}]}
+            message: ONE_TERMS_CHANGE_VALUE_REQUIRED
+        - $if:
+            cond: {$exists: {$var: patches}}
+            then:
+            - $set:
+                name: replacement
+                expr:
+                  $call:
+                    function: applyCollectionPatches
+                    args: {input: {current: {$var: live}, patches: {$var: patches}}}
+            else:
+            - $if:
+                cond: {$var: isCollection}
+                then:
+                - $call:
+                    function: validateCollectionData
+                    args: {input: {collection: {$var: replacement}}}
+        - $failIf:
+            cond: {$ne: [{$kind: {$var: live}}, {$kind: {$var: replacement}}]}
             message: TERMS_FIELD_TYPE_MISMATCH
         - $set:
             name: fields
@@ -214,15 +234,9 @@ functions:
                 op: set
                 val:
                   $var: replacement
-    - $failIf:
-        cond:
-          $not:
-            $call:
-              function: validTermsCandidate
-              args:
-                candidate:
-                  $var: candidate
-        message: INVALID_TERMS_CANDIDATE
+    - $call:
+        function: validateCandidate
+        args: {candidate: {$var: candidate}, role: {$binding: call/channel}}
     - $let:
         name: termsRef
         expr:
@@ -276,6 +290,13 @@ functions:
             op: replace
             path: /activation/negotiation/proposal
             val: {}
+    - $failIf:
+        cond:
+          $and:
+          - {$gt: [{$size: {$const: collectionPaths}}, 0]}
+          - {$eq: [{$var: {name: input, path: /proposalId}}, {$resultValue: /activation/negotiation/proposal/id}]}
+          - {$ne: [{$var: termsRef}, {$resultValue: /activation/negotiation/proposal/termsRef}]}
+        message: PROPOSAL_ID_CONFLICT
     - $call:
         function: proposalRecord
         args:
@@ -705,6 +726,45 @@ functions:
       candidate: {}
     do:
     - $return: false
+  validateTermsCollections:
+    args:
+      candidate: {}
+      current: {}
+      role: {type: Text}
+    expr: false
+  validateCandidate:
+    args:
+      candidate: {}
+      role: {type: Text}
+    do:
+    - $failIf:
+        cond: {$not: {$call: {function: validTermsCandidate, args: {candidate: {$var: candidate}}}}}
+        message: INVALID_TERMS_CANDIDATE
+    - $if:
+        cond: {$gt: [{$size: {$const: collectionPaths}}, 0]}
+        then:
+        - $let:
+            vars:
+              changesBefore: {$size: {$changeset: true}}
+              eventsBefore: {$size: {$events: true}}
+        - $failIf:
+            cond:
+              $ne:
+              - $call:
+                  function: validateTermsCollections
+                  args:
+                    candidate: {$var: candidate}
+                    current: {$resultValue: ''}
+                    role: {$var: role}
+              - true
+            message: INVALID_COLLECTION_TERMS_CANDIDATE
+        - $failIf:
+            cond:
+              $or:
+              - {$ne: [{$var: changesBefore}, {$size: {$changeset: true}}]}
+              - {$ne: [{$var: eventsBefore}, {$size: {$events: true}}]}
+            message: COLLECTION_TERMS_VALIDATOR_EFFECTS
+    - $return: true
   validateStoredOffer:
     args:
       proposal: {}
@@ -718,6 +778,12 @@ functions:
               path: /baseTermsRef
           - $resultValue: /activation/terms/ref
         message: TERMS_CHANGED
+    - $if:
+        cond: {$gt: [{$size: {$const: collectionPaths}}, 0]}
+        then:
+        - $call:
+            function: checkLiveCollectionTerms
+            args: {current: {$resultValue: ''}, fields: {$resultValue: /activation/terms/fields}}
     - $let:
         name: fields
         expr:
@@ -763,15 +829,9 @@ functions:
                 op: set
                 val:
                   $var: replacement
-    - $failIf:
-        cond:
-          $not:
-            $call:
-              function: validTermsCandidate
-              args:
-                candidate:
-                  $var: candidate
-        message: INVALID_TERMS_CANDIDATE
+    - $call:
+        function: validateCandidate
+        args: {candidate: {$var: candidate}, role: {$var: {name: proposal, path: /proposer}}}
     - $failIf:
         cond:
           $ne:
