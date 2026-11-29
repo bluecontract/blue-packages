@@ -25,6 +25,7 @@ CASES = {
     'representative-access': ('RepresentativeAccessConformance',),
     'activation-effects': ('ActivationExecutionConformance',),
     'activation-collections': ('ActivationCollectionConformance',),
+    'activation-catalog-capacity': ('ActivationCatalogCapacityConformance',),
     'amendment-collections': ('AmendmentCollectionConformance',),
     'activation-connection-references': ('ActivationConnectionReferencesConformance',),
     'source-path-declarations': ('SourcePathsDeclarationConformance',),
@@ -114,6 +115,8 @@ def main():
         sources.add('BootstrapPreparationConformance')
     if {'StaticIdentityPredicateConformance', 'AdmissionProvisionConformance'} & sources:
         sources.add('AdmissionConsentDispatchConformance')
+    if 'ActivationCatalogCapacityConformance' in sources:
+        sources.add('ActivationCollectionConformance')
     if {'ActivationExecutionConformance', 'ActivationCollectionConformance',
         'AmendmentCollectionConformance', 'DocumentInputConformance'} & sources:
         sources.add('OperationCatalogConformance')

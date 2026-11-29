@@ -931,32 +931,6 @@ functions:
                   $document: /type
             message: NEGOTIATION_TARGET_TYPE_REQUIRED
         - $let:
-            name: matcher
-            expr:
-              $literal:
-                args:
-                  candidate: {}
-                do:
-                - $return:
-                    $is:
-                      node:
-                        $var: candidate
-                      pattern: {}
-        - $set:
-            name: matcher
-            expr:
-              $pointerSet:
-                object:
-                  $var: matcher
-                path: /do/0/$return/$is/pattern
-                op: set
-                val:
-                  $objectSet:
-                    object: {}
-                    key: type
-                    val:
-                      $document: /type
-        - $let:
             name: library
             expr:
               $pointerGet:
@@ -975,6 +949,13 @@ functions:
                   key: proposeChanges
             message: NEGOTIATION_FUNCTION_LIBRARY_REQUIRED
         - $let:
+            name: matcher
+            expr:
+              $pointerSet:
+                object: {$get: {object: {$var: library}, key: validateCandidate}}
+                path: /do/0/$failIf/cond/$not/$is/pattern
+                val: {$objectSet: {object: {}, key: type, val: {$document: /type}}}
+        - $let:
             name: definition
             expr:
               $merge:
@@ -987,7 +968,7 @@ functions:
                       $call:
                         function: collectionValidationFunctions
                         args: {p: {$var: p}, library: {$var: library}}
-                    key: validTermsCandidate
+                    key: validateCandidate
                     val: {$var: matcher}
         - $set:
             name: contributions

@@ -1,27 +1,6 @@
 name: Negotiation Functions
 type: Activation/Activation Functions
 functions:
-  proposalRecord:
-    args:
-      input: {}
-    do:
-    - $return:
-        $call:
-          function: recordAmendmentProposal
-          args:
-            input:
-              $var: input
-            parameters:
-              $const: parameters
-            bindings:
-              $const: bindings
-            clauseKey:
-              $const: clauseKey
-            state:
-              $resultValue:
-                $const:
-                  name: bindings
-                  path: /state
   proposalApprove:
     args:
       input: {}
@@ -298,8 +277,12 @@ functions:
           - {$ne: [{$var: termsRef}, {$resultValue: /activation/negotiation/proposal/termsRef}]}
         message: PROPOSAL_ID_CONFLICT
     - $call:
-        function: proposalRecord
+        function: recordAmendmentProposal
         args:
+          parameters: {$const: parameters}
+          bindings: {$const: bindings}
+          clauseKey: {$const: clauseKey}
+          state: {$resultValue: {$const: {name: bindings, path: /state}}}
           input:
             proposalId:
               $pointerGet:
@@ -351,6 +334,7 @@ functions:
         $call:
           function: activate
           args:
+            candidateValidated: true
             input:
               termsRef:
                 $var: termsRef
@@ -362,6 +346,7 @@ functions:
   activate:
     args:
       input: {}
+      candidateValidated: {type: Boolean}
     do:
     - $call:
         function: negotiationAuthority
@@ -441,11 +426,19 @@ functions:
                   $var: proposal
                 path: /termsRef
         message: TERMS_CHANGED
-    - $call:
-        function: validateStoredOffer
-        args:
-          proposal:
-            $var: proposal
+    # The compound operation has already checked this candidate on the same
+    # exact base. A separate vote always revalidates the stored proposal.
+    - $if:
+        cond:
+          $not:
+            $and:
+            - {$var: candidateValidated}
+            - {$gt: [{$size: {$const: collectionPaths}}, 0]}
+            - {$eq: [{$var: {name: proposal, path: /proposer}}, {$binding: call/channel}]}
+        then:
+        - $call:
+            function: validateStoredOffer
+            args: {proposal: {$var: proposal}}
     - $let:
         name: approved
         expr:
@@ -721,11 +714,6 @@ functions:
               $binding: call/channel
             val: false
     - $return: true
-  validTermsCandidate:
-    args:
-      candidate: {}
-    do:
-    - $return: false
   validateTermsCollections:
     args:
       candidate: {}
@@ -738,7 +726,11 @@ functions:
       role: {type: Text}
     do:
     - $failIf:
-        cond: {$not: {$call: {function: validTermsCandidate, args: {candidate: {$var: candidate}}}}}
+        cond:
+          $not:
+            $is:
+              node: {$var: candidate}
+              pattern: {type: Contracts/Compute Definition}
         message: INVALID_TERMS_CANDIDATE
     - $if:
         cond: {$gt: [{$size: {$const: collectionPaths}}, 0]}
@@ -947,6 +939,7 @@ functions:
         $call:
           function: activate
           args:
+            candidateValidated: false
             input:
               $pointerSet:
                 object:

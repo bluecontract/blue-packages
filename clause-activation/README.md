@@ -201,8 +201,9 @@ negotiation:
 
 The validator receives the full candidate, current document and proposer role.
 It returns true after checking the template's permitted data shapes, values and
-roles. It runs before storing the proposal and when a required role chooses to
-approve it, with the original proposer role. Compute effects from the validator
+roles. It runs before storing the proposal and on separate approvals, using the
+original proposer role. A single propose-and-sign operation uses the validation
+it just performed on the same candidate. Compute effects from the validator
 cause the operation to fail. Templates can declare an exact validator library
 or supply helper functions in `collectionValidatorFunctions`.
 
