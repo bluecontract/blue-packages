@@ -1,4 +1,5 @@
 import blue.coordination.AuthoringRuntime;
+import blue.core.CollectionInputPreparation;
 import blue.core.CompositionPackages;
 import blue.language.next.WireData;
 import blue.packages.QualificationRuntime;
@@ -197,11 +198,61 @@ public final class ActivationCollectionConformance {
     System.out.println("PASS whole replacement with exact inherited Commerce validator library");
   }
 
+  static void canonicalPayloads(AuthoringRuntime runtime, CompositionPackages packages) throws Exception {
+    var processor = runtime.processor(packages.language());
+    var contract = source(1, validator(), List.of(CATALOG, SECTIONS, "/terms/commission"),
+        m(CATALOG, "object", SECTIONS, "list"));
+    var termTypes = CompositionPackages.obj(CompositionPackages.obj(contract.get("terms")).get("type"));
+    termTypes.put("sections", m("type", "List"));
+    var initialized = processor.initialize(contract);
+    require(initialized.status().equals("APPLIED"), "Collection request fixture initializes");
+    var document = initialized.document();
+    var base = processor.read(document, TERMS_REF);
+    var appended = m("title", "New section", "body", "A new agreement.");
+    var withId = m("id", "11111111-1111-4111-8111-111111111111", "title", "With ID", "body", "Stable identity.");
+    var edited = m("title", "Edited title", "body", "A new agreement.");
+    var changes = List.of(
+        edit(SECTIONS, patch("add", "/-", appended), patch("add", "/-", withId),
+            patch("replace", "/1/title", "Edited title"), patch("remove", "/0")),
+        m("type", "Activation/Term Change", "path", SECTIONS, "replacement", List.of(appended, withId)),
+        m("type", "Activation/Term Change", "path", SECTIONS, "replacement", List.of()),
+        m("type", "Activation/Term Change", "path", CATALOG, "replacement",
+            m("entries", m("payment", m("baseAmount", 4500, "discount", 9)))),
+        m("type", "Activation/Term Change", "path", "/terms/commission", "replacement", 1100));
+    var expected = List.of(List.of(edited, withId), List.of(appended, withId), List.of(),
+        m("entries", m("payment", m("baseAmount", 4500, "discount", 9))), 1100);
+    for (int index = 0; index < changes.size(); index++) {
+      var change = changes.get(index);
+      var id = "canonical-" + index;
+      var before = processor.process(document, CollectionInputPreparation.event(packages, processor, document,
+          "seller", "proposeAndActivate_seller", proposal(base, id, null, change)), 1 + index * 2L);
+      require(before.status().equals("APPLIED"), id + " prepared proposal executes: " + before.observations());
+      var selected = processor.read(before.document(), PROPOSAL + "/termsRef");
+      var after = processor.process(before.document(), CollectionInputPreparation.event(packages, processor, before.document(),
+          "partner", "activate_partner", select(id, selected)), 2 + index * 2L);
+      require(after.status().equals("APPLIED"), id + " exact counterparty approval executes: " + after.observations());
+      var effective = processor.read(after.document(), (String) change.get("path"));
+      require(WireData.write(expected.get(index)).equals(WireData.write(effective)),
+          id + " retains exactly the supplied data: " + WireData.write(effective));
+    }
+    var malicious = edit(SECTIONS, patch("add", "/-", m("type", "Contracts/External Channel", "event", m("source", "seller"))));
+    var rejected = processor.process(document, CollectionInputPreparation.event(packages, processor, document,
+        "seller", "proposeChanges_seller", proposal(base, "metadata", null, malicious)), 13);
+    require(!rejected.status().equals("APPLIED"), "Prepared executable metadata cannot enter collection data");
+    require(document.identity().equals(rejected.document().identity()), "Unsafe input leaves the document intact");
+    System.out.println("PASS canonical Activation append, edit, remove, list and map replacement, scalar replacement and metadata boundary");
+  }
+
   public static void main(String[] args) throws Exception {
     var root = Path.of(args[0]);
-    var selected = root.resolve(args.length > 1 ? args[1] : "PACKAGES.json");
+    boolean canonical = args.length > 1 && args[1].equals("canonical");
+    var selected = root.resolve(canonical || args.length < 2 ? "PACKAGES.json" : args[1]);
     var packages = CompositionPackages.published(root, selected);
     try (var runtime = new AuthoringRuntime(QualificationRuntime.bindings())) {
+      if (canonical) {
+        canonicalPayloads(runtime, packages);
+        return;
+      }
       if (args.length < 3) {
         run(runtime, packages, 1);
         run(runtime, packages, 250);

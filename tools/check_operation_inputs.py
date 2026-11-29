@@ -25,6 +25,7 @@ CASES = {
     'representative-access': ('RepresentativeAccessConformance',),
     'activation-effects': ('ActivationExecutionConformance',),
     'activation-collections': ('ActivationCollectionConformance',),
+    'activation-collection-payloads': ('ActivationCollectionConformance', 'canonical'),
     'activation-catalog-capacity': ('ActivationCatalogCapacityConformance',),
     'amendment-collections': ('AmendmentCollectionConformance',),
     'activation-connection-references': ('ActivationConnectionReferencesConformance',),
@@ -117,6 +118,8 @@ def main():
         sources.add('AdmissionConsentDispatchConformance')
     if 'ActivationCatalogCapacityConformance' in sources:
         sources.add('ActivationCollectionConformance')
+    if {'ActivationCollectionConformance', 'AmendmentCollectionConformance'} & sources:
+        sources.add('CollectionInputPreparation')
     if {'ActivationExecutionConformance', 'ActivationCollectionConformance',
         'AmendmentCollectionConformance', 'DocumentInputConformance'} & sources:
         sources.add('OperationCatalogConformance')

@@ -2,6 +2,7 @@ import blue.bex.Values;
 import blue.contracts.ClauseGasProbe;
 import blue.contracts.Contracts;
 import blue.coordination.AuthoringRuntime;
+import blue.core.CollectionInputPreparation;
 import blue.core.CompositionPackages;
 import blue.language.next.WireData;
 import blue.packages.QualificationRuntime;
@@ -60,7 +61,7 @@ public final class AmendmentCollectionConformance {
         "reject", m("rejectPartner", workflow("partner"), "rejectObserver", workflow("observer")));
     return m("type", "Agreements/Agreement with Clauses", "contracts", channels,
         "catalog", m("kayak", m("price", 11000, "discount", 5), "bike", m("price", 4000, "discount", 3)),
-        "sections", List.of(m("id", "first", "body", "Original")),
+        "sections", List.of(m("id", "first", "body", "Original")), "scalar", 10,
         "clauses", m(
             "activation", m("type", "Activation/Activation Clause",
                 "parameters", m("parties", parties, "required", List.of("seller", "partner"))),
@@ -71,7 +72,7 @@ public final class AmendmentCollectionConformance {
                     "propose", m("proposeSections", workflow("partner")),
                     "approve", m("approveSectionsPartner", workflow("partner"), "approveSectionsSeller", workflow("seller")))),
             "alternate", m("type", "Amendments/Amendments Clause",
-                "parameters", m("approvers", List.of("seller"), "paths", List.of(CATALOG)),
+                "parameters", m("approvers", List.of("seller"), "paths", List.of(CATALOG, "/scalar")),
                 "bindings", m("state", "/alternateAmendments", "editable", "/activation/active",
                     "propose", m("proposeAlternate", workflow("seller")),
                     "approve", m("approveAlternate", workflow("seller"))))));
@@ -88,11 +89,13 @@ public final class AmendmentCollectionConformance {
 
   private static final class Scenario {
     private final Contracts processor;
+    private final CompositionPackages packages;
     private Contracts.Document document;
     private long timestamp = 0;
 
-    Scenario(Contracts processor) {
+    Scenario(Contracts processor, CompositionPackages packages) {
       this.processor = processor;
+      this.packages = packages;
       var initialized = processor.initialize(source());
       equal("APPLIED", initialized.status(), () -> OperationInputConformance.initializationDiagnostic(processor, initialized));
       document = initialized.document();
@@ -105,7 +108,14 @@ public final class AmendmentCollectionConformance {
     }
 
     void applied(String actor, String operation, Object request) {
-      var event = OperationCatalogConformance.event(document, actor, operation, request);
+      apply(operation, OperationCatalogConformance.event(document, actor, operation, request));
+    }
+
+    void appliedPrepared(String actor, String operation, Object request) {
+      apply(operation, CollectionInputPreparation.event(packages, processor, document, actor, operation, request));
+    }
+
+    private void apply(String operation, Object event) {
       var result = processor.process(document, event, ++timestamp);
       equal("APPLIED", result.status(), () -> operation + " " + ClauseGasProbe.diagnostic(result));
       document = result.document();
@@ -136,7 +146,7 @@ public final class AmendmentCollectionConformance {
     var selected = root.resolve(args.length > 1 ? args[1] : "PACKAGES.json");
     var packages = CompositionPackages.published(root, selected);
     try (var runtime = new AuthoringRuntime(QualificationRuntime.bindings())) {
-      var test = new Scenario(runtime.processor(packages.language()));
+      var test = new Scenario(runtime.processor(packages.language()), packages);
       var discount = proposal("discount", 1, CATALOG, "patches", List.of(replace("/kayak/discount", 7)));
       test.applied("seller", "approve_seller", m("revision", 1));
       test.applied("partner", "approve_partner", m("revision", 1));
@@ -185,14 +195,26 @@ public final class AmendmentCollectionConformance {
       test.expect(CATALOG + "/bike/price", 4000);
       test.expect(REVISION, 2);
 
-      test.applied("partner", "proposeSections", proposal("sections", 1, SECTIONS, "patches", List.of(
-          m("op", "remove", "path", "/0"),
-          m("op", "add", "path", "/-", "replacement", m("id", "second", "body", "Updated")))));
-      test.applied("partner", "approveSectionsPartner", m("proposalId", "sections"));
-      test.applied("seller", "approveSectionsSeller", m("proposalId", "sections"));
-      test.expect(SECTIONS + "/0/id", "second");
-      test.expect(SECTIONS + "/1", Values.UNDEFINED);
-      test.expect("/sectionsAmendments/revision", 2);
+      var appended = m("title", "New title", "body", "Updated");
+      var withId = m("id", "second", "title", "With ID", "body", "Stable identity");
+      var edited = m("title", "New title", "body", "Edited");
+      var patches = m("type", "List", "items", List.of(
+          m("op", "add", "path", "/-", "replacement", appended),
+          m("op", "add", "path", "/-", "replacement", withId),
+          replace("/1/body", "Edited"), m("op", "remove", "path", "/0")));
+      test.appliedPrepared("partner", "proposeSections", proposal("sections", 1, SECTIONS, "patches", patches));
+      test.appliedPrepared("partner", "approveSectionsPartner", m("proposalId", "sections"));
+      test.appliedPrepared("seller", "approveSectionsSeller", m("proposalId", "sections"));
+      test.expect(SECTIONS, List.of(edited, withId));
+      test.appliedPrepared("partner", "proposeSections", proposal("replace-all", 2, SECTIONS, "replacement", List.of(withId)));
+      test.appliedPrepared("partner", "approveSectionsPartner", m("proposalId", "replace-all"));
+      test.appliedPrepared("seller", "approveSectionsSeller", m("proposalId", "replace-all"));
+      test.expect(SECTIONS, List.of(withId));
+      test.appliedPrepared("partner", "proposeSections", proposal("remove-all", 3, SECTIONS, "replacement", List.of()));
+      test.appliedPrepared("partner", "approveSectionsPartner", m("proposalId", "remove-all"));
+      test.appliedPrepared("seller", "approveSectionsSeller", m("proposalId", "remove-all"));
+      test.expect(SECTIONS, List.of());
+      test.expect("/sectionsAmendments/revision", 4);
 
       test.applied("partner", "proposeDiscount", proposal("stale-base", 2, CATALOG, "patches",
           List.of(replace("/kayak/discount", 8))));
@@ -209,11 +231,14 @@ public final class AmendmentCollectionConformance {
       var whole = proposal("whole", 2, CATALOG, "replacement",
           m("kayak", m("price", 17000, "discount", 5), "bike", m("price", 4000, "discount", 3)));
       test.rejected("partner", "proposeDiscount", whole, "INVALID_AMENDMENT_REPLACEMENT");
-      test.applied("seller", "proposeCatalog", whole);
-      test.applied("seller", "acceptSeller", m("proposalId", "whole"));
-      test.applied("partner", "acceptPartner", m("proposalId", "whole"));
+      test.appliedPrepared("seller", "proposeCatalog", whole);
+      test.appliedPrepared("seller", "acceptSeller", m("proposalId", "whole"));
+      test.appliedPrepared("partner", "acceptPartner", m("proposalId", "whole"));
       test.expect(CATALOG + "/kayak/price", 17000);
       test.expect(REVISION, 3);
+      test.appliedPrepared("seller", "proposeAlternate", proposal("scalar", 2, "/scalar", "replacement", 11));
+      test.appliedPrepared("seller", "approveAlternate", m("proposalId", "scalar"));
+      test.expect("/scalar", 11);
       test.expect("/activation/approved", accepted);
       System.out.println("PASS exact active collection amendments, proposer role and operation, two consents, refusal and stale-base handling");
     }
