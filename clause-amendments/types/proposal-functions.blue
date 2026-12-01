@@ -1,5 +1,5 @@
 name: Amendment Proposal Functions
-type: Parties/Party Mapping Functions
+type: Amendments/Collection Functions
 functions:
   # An optional validator may reject the proposed replacement or return false.
   # Duplicates and approvals that cannot apply it do not run this validation.
@@ -48,6 +48,75 @@ functions:
                 - key: value
                   val: {$unwrap: {$var: replacement}}
     - $return: true
+  collectionAmendmentProposal:
+    args:
+      proposal: {}
+      input: {}
+      bindings: {}
+    do:
+    - $let:
+        vars:
+          path: {$var: {name: proposal, path: /path}}
+          patches: {$var: {name: input, path: /patches}}
+          submitted: {$var: {name: input, path: /replacement}}
+    - $failIf:
+        cond: {$eq: [{$exists: {$var: patches}}, {$exists: {$var: submitted}}]}
+        message: AMENDMENT_COLLECTION_INPUT_REQUIRED
+    - $failIf:
+        cond:
+          $or:
+          - {$not: {$startsWith: [{$var: path}, /]}}
+          - {$eq: [{$var: path}, /]}
+        message: PROTECTED_COLLECTION_TERMS
+    - $let: {name: controls, expr: {$call: {function: collectionControlKeys, args: {}}}}
+    - $forEach:
+        in: {$split: {text: {$var: path}, separator: /}}
+        item: segment
+        index: index
+        do:
+        - $if:
+            cond: {$gt: [{$var: index}, 0]}
+            then:
+            - $failIf:
+                cond: {$includes: {list: {$var: controls}, val: {$var: segment}}}
+                message: PROTECTED_COLLECTION_TERMS
+            - $call: {function: validateCollectionSegment, args: {segment: {$var: segment}}}
+    - $forEach:
+        in: [{$var: {name: bindings, path: /state}}, {$var: {name: bindings, path: /editable}}]
+        item: binding
+        do:
+        - $failIf:
+            cond:
+              $or:
+              - {$eq: [{$var: path}, {$var: binding}]}
+              - {$startsWith: [{$var: path}, {$concat: [{$var: binding}, /]}]}
+              - {$startsWith: [{$var: binding}, {$concat: [{$var: path}, /]}]}
+            message: PROTECTED_COLLECTION_TERMS
+    - $let: {name: current, expr: {$document: {$var: path}}}
+    - $failIf:
+        cond: {$not: {$isKind: {val: {$var: current}, kind: [object, list]}}}
+        message: AMENDMENT_COLLECTION_REQUIRED
+    - $let: {name: replacement, expr: {$var: submitted}}
+    - $let: {name: candidate, expr: {$var: proposal}}
+    - $if:
+        cond: {$exists: {$var: patches}}
+        then:
+        - $set:
+            name: replacement
+            expr: {$call: {function: applyCollectionPatches, args: {input: {current: {$var: current}, patches: {$var: patches}}}}}
+        - $set: {name: candidate, expr: {$merge: [{$var: candidate}, {patches: {$var: patches}}]}}
+        else:
+        - $failIf:
+            cond: {$ne: [{$kind: {$var: submitted}}, {$kind: {$var: current}}]}
+            message: AMENDMENT_COLLECTION_REQUIRED
+        - $call: {function: validateCollectionData, args: {input: {collection: {$var: submitted}}}}
+    - $return:
+        $merge:
+        - {$var: candidate}
+        - baseBlueId: {$nodeBlueId: {$var: current}}
+          actor: {$binding: call/channel}
+          operation: {$binding: call/operation}
+          replacement: {$var: replacement}
   recordAmendmentProposal:
     args:
       input: {}
@@ -152,6 +221,22 @@ functions:
                 $var: input
               path: /replacement
           approvals: {}
+    - $let:
+        vars:
+          patches: {$var: {name: input, path: /patches}}
+          collection: {$includes: {list: {$list: {$var: {name: parameters, path: /collections}}}, val: {$var: {name: p, path: /path}}}}
+    - $failIf:
+        cond: {$and: [{$exists: {$var: patches}}, {$not: {$var: collection}}]}
+        message: FIELD_NOT_COLLECTION_AMENDABLE
+    - $failIf:
+        cond: {$and: [{$exists: {$var: patches}}, {$exists: {$var: {name: input, path: /replacement}}}]}
+        message: AMENDMENT_COLLECTION_INPUT_REQUIRED
+    - $failIf:
+        cond:
+          $and:
+          - {$not: {$var: collection}}
+          - {$not: {$exists: {$var: {name: input, path: /replacement}}}}
+        message: AMENDMENT_REPLACEMENT_REQUIRED
     - $if:
         cond:
           $eq:
@@ -165,15 +250,21 @@ functions:
             cond:
               $not:
                 $and:
+                - $eq: [{$var: {name: s, path: /proposal/patches}}, {$var: patches}]
+                - $or:
+                  - {$not: {$var: collection}}
+                  - $and:
+                    - {$eq: [{$var: {name: s, path: /proposal/actor}}, {$binding: call/channel}]}
+                    - {$eq: [{$var: {name: s, path: /proposal/operation}}, {$binding: call/operation}]}
                 - $eq:
                   - $pointerGet:
                       object:
                         $var: s
                       path: /proposal/replacement
-                  - $pointerGet:
-                      object:
-                        $var: input
-                      path: /replacement
+                  - $choose:
+                      cond: {$exists: {$var: patches}}
+                      then: {$var: {name: s, path: /proposal/replacement}}
+                      else: {$var: {name: input, path: /replacement}}
                 - $eq:
                   - $pointerGet:
                       object:
@@ -227,6 +318,12 @@ functions:
                 path: /proposal/id
             - $var: id
         message: PROPOSAL_PENDING
+    - $if:
+        cond: {$var: collection}
+        then:
+        - $set:
+            name: p
+            expr: {$call: {function: collectionAmendmentProposal, args: {proposal: {$var: p}, input: {$var: input}, bindings: {$var: bindings}}}}
     - $call:
         function: checkAmendmentReplacement
         args: {parameters: {$var: parameters}, proposal: {$var: p}}
@@ -251,6 +348,38 @@ functions:
             $var: id
     - $return:
         outcome: acceptedNew
+  rejectAmendmentProposal:
+    args:
+      input: {}
+      parameters: {}
+      bindings: {}
+      clauseKey: {type: Text}
+      state: {}
+    do:
+    - $failIf:
+        cond:
+          $not: {$includes: {list: {$var: {name: parameters, path: /approvers}}, val: {$binding: call/channel}}}
+        message: APPROVER_REQUIRED
+    - $let: {name: id, expr: {$var: {name: state, path: /proposal/id}}}
+    - $failIf:
+        cond: {$or: [{$not: {$exists: {$var: id}}}, {$ne: [{$var: id}, {$var: {name: input, path: /proposalId}}]}]}
+        message: PROPOSAL_CHANGED
+    - $let: {name: statePath, expr: {$var: {name: bindings, path: /state}}}
+    - $appendChange:
+        op: add
+        path: {$concat: [{$var: statePath}, {$pointerJoin: [history, {$var: id}]}]}
+        val: rejected
+    - $appendChange:
+        op: replace
+        path: {$concat: [{$var: statePath}, /proposal]}
+        val: {}
+    - $appendEvent:
+        $merge:
+        - type: Commerce/Domain Event
+        - kind: Amendment Rejected
+          clause: {$var: clauseKey}
+          proposalId: {$var: id}
+    - $return: {outcome: acceptedNew}
   approveAmendmentProposal:
     args:
       input: {}
@@ -307,15 +436,9 @@ functions:
             outcome: duplicate
     - $failIf:
         cond:
-          $ne:
-          - $pointerGet:
-              object:
-                $var: input
-              path: /proposalId
-          - $pointerGet:
-              object:
-                $var: p
-              path: /id
+          $or:
+          - {$not: {$exists: {$var: {name: p, path: /id}}}}
+          - {$ne: [{$var: {name: input, path: /proposalId}}, {$var: {name: p, path: /id}}]}
         message: PROPOSAL_CHANGED
     - $failIf:
         cond:
@@ -327,6 +450,16 @@ functions:
                 path: /editable
           - true
         message: TERMS_FROZEN
+    - $if:
+        cond: {$exists: {$var: {name: p, path: /baseBlueId}}}
+        then:
+        - $let: {name: current, expr: {$document: {$var: {name: p, path: /path}}}}
+        - $failIf:
+            cond:
+              $or:
+              - {$not: {$exists: {$var: current}}}
+              - {$ne: [{$nodeBlueId: {$var: current}}, {$var: {name: p, path: /baseBlueId}}]}
+            message: AMENDMENT_BASE_CHANGED
     - $let:
         name: a
         expr:

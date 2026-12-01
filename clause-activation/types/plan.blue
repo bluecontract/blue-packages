@@ -286,6 +286,9 @@ functions:
                 message: INVALID_REPRESENTATIVE_NAME
             key: repId
         key: role
+    - $call:
+        function: validateCollectionConfiguration
+        args: {p: {$var: p}}
     - $let:
         name: seenPaths
         expr: []
@@ -405,6 +408,112 @@ functions:
     - $return:
         allowed: true
         code: ''
+  validateCollectionConfiguration:
+    args:
+      p: {}
+    do:
+    - $let:
+        name: collections
+        expr: {$var: {name: p, path: /negotiation/collectionPaths}}
+    - $if:
+        cond: {$not: {$exists: {$var: collections}}}
+        then:
+        - $return: true
+    - $failIf:
+        cond: {$not: {$isKind: {val: {$var: collections}, kind: object}}}
+        message: INVALID_NEGOTIATION_COLLECTIONS
+    - $if:
+        cond: {$eq: [{$size: {$var: collections}}, 0]}
+        then:
+        - $return: true
+    - $let: {name: paths, expr: {$var: {name: p, path: /negotiation/allowedPaths}}}
+    - $let: {name: protectedKeys, expr: {$call: {function: collectionControlKeys, args: {}}}}
+    - $forEach:
+        in: {$var: paths}
+        item: path
+        do:
+        - $forEach:
+            in: {$split: {text: {$var: path}, separator: /}}
+            item: segment
+            do:
+            - $call:
+                function: validateCollectionSegment
+                args: {segment: {$var: segment}}
+            - $failIf:
+                cond: {$includes: {list: {$var: protectedKeys}, val: {$var: segment}}}
+                message: PROTECTED_COLLECTION_TERMS
+    - $forEach:
+        in: {$var: collections}
+        item: kind
+        key: scope
+        do:
+        - $failIf:
+            cond:
+              $not:
+                $and:
+                - {$includes: {list: {$var: paths}, val: {$var: scope}}}
+                - {$includes: {list: [object, list], val: {$var: kind}}}
+            message: INVALID_NEGOTIATION_COLLECTION
+        - $forEach:
+            in: {$var: paths}
+            item: path
+            do:
+            - $failIf:
+                cond:
+                  $or:
+                  - {$startsWith: [{$var: path}, {$concat: [{$var: scope}, /]}]}
+                  - {$startsWith: [{$var: scope}, {$concat: [{$var: path}, /]}]}
+                message: OVERLAPPING_NEGOTIATION_PATHS
+        - $forEach:
+            in: {$pointerGet: {object: {$var: p}, path: /accessPaths, default: []}}
+            item: accessPath
+            do:
+            - $failIf:
+                cond: {$startsWith: [{$var: accessPath}, {$concat: [{$var: scope}, /]}]}
+                message: ACCESS_IS_NOT_COMMERCIAL_TERMS
+    - $failIf:
+        cond: {$not: {$isKind: {val: {$var: {name: p, path: /negotiation/collectionValidator}}, kind: object}}}
+        message: COLLECTION_TERMS_VALIDATOR_REQUIRED
+    - $return: true
+  negotiationComputeType:
+    args:
+      p: {}
+    do:
+    - $if:
+        cond:
+          $or:
+          - {$eq: [{$size: {$var: {name: p, path: /negotiation/collectionPaths}}}, 0]}
+          - {$not: {$exists: {$var: {name: p, path: /negotiation/collectionValidatorLibrary}}}}
+        then:
+        - $return: {type: Contracts/Compute Definition}
+    - $let:
+        name: definition
+        expr:
+          $document:
+            path: {$pointerJoin: [clauseRuntime, work, candidate, {$const: clauseKey}, parameters, negotiation, collectionValidatorLibrary, type]}
+            view: definition
+    - $failIf:
+        cond: {$not: {$is: {node: {$var: definition}, pattern: {type: Contracts/Compute Definition}}}}
+        message: COLLECTION_TERMS_VALIDATOR_LIBRARY_REQUIRED
+    - $return:
+        $pointerSet:
+          object: {type: Contracts/Compute Definition}
+          path: /type
+          val: {$var: definition}
+  collectionValidationFunctions:
+    args:
+      p: {}
+      library: {}
+    do:
+    - $if:
+        cond: {$eq: [{$size: {$var: {name: p, path: /negotiation/collectionPaths}}}, 0]}
+        then:
+        - $return: {$var: library}
+    - $return:
+        $merge:
+        - {$object: {$var: {name: p, path: /negotiation/collectionValidatorFunctions}}}
+        - {$var: library}
+        - validateTermsCollections: {$var: {name: p, path: /negotiation/collectionValidator}}
   validateTransition:
     args: {}
     do:
@@ -822,32 +931,6 @@ functions:
                   $document: /type
             message: NEGOTIATION_TARGET_TYPE_REQUIRED
         - $let:
-            name: matcher
-            expr:
-              $literal:
-                args:
-                  candidate: {}
-                do:
-                - $return:
-                    $is:
-                      node:
-                        $var: candidate
-                      pattern: {}
-        - $set:
-            name: matcher
-            expr:
-              $pointerSet:
-                object:
-                  $var: matcher
-                path: /do/0/$return/$is/pattern
-                op: set
-                val:
-                  $objectSet:
-                    object: {}
-                    key: type
-                    val:
-                      $document: /type
-        - $let:
             name: library
             expr:
               $pointerGet:
@@ -866,16 +949,27 @@ functions:
                   key: proposeChanges
             message: NEGOTIATION_FUNCTION_LIBRARY_REQUIRED
         - $let:
+            name: matcher
+            expr:
+              $pointerSet:
+                object: {$get: {object: {$var: library}, key: validateCandidate}}
+                path: /do/0/$failIf/cond/$not/$is/pattern
+                val: {$objectSet: {object: {}, key: type, val: {$document: /type}}}
+        - $let:
             name: definition
             expr:
-              type: Contracts/Compute Definition
-              functions:
-                $objectSet:
-                  object:
-                    $var: library
-                  key: validTermsCandidate
-                  val:
-                    $var: matcher
+              $merge:
+              - $call:
+                  function: negotiationComputeType
+                  args: {p: {$var: p}}
+              - functions:
+                  $objectSet:
+                    object:
+                      $call:
+                        function: collectionValidationFunctions
+                        args: {p: {$var: p}, library: {$var: library}}
+                    key: validateCandidate
+                    val: {$var: matcher}
         - $set:
             name: contributions
             expr:
@@ -937,6 +1031,11 @@ functions:
                                 $var: p
                               path: /negotiation/allowedPaths
                               default: []
+                          collectionPaths:
+                            $pointerGet:
+                              object: {$var: p}
+                              path: /negotiation/collectionPaths
+                              default: {}
                           parameters:
                             approvers:
                               $var: negotiators

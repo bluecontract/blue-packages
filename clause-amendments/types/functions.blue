@@ -33,8 +33,6 @@ functions:
           description: New proposal identifier without slash or tilde.
           schema:
             minLength: 1
-        replacement:
-          description: Exact replacement value chosen by the user for the selected editable path.
     do:
     - $let:
         name: actor
@@ -105,6 +103,22 @@ functions:
                 $const:
                   name: bindings
                   path: /state
+  reject:
+    args:
+      input:
+        proposalId:
+          type: Text
+          schema: {minLength: 1}
+    do:
+    - $return:
+        $call:
+          function: rejectAmendmentProposal
+          args:
+            input: {$var: input}
+            parameters: {$const: parameters}
+            bindings: {$const: bindings}
+            clauseKey: {$const: clauseKey}
+            state: {$document: {$const: {name: bindings, path: /state}}}
   proposePublic:
     args:
       input:
@@ -122,12 +136,10 @@ functions:
           description: New proposal identifier without slash or tilde.
           schema:
             minLength: 1
-        replacement:
-          description: Exact replacement value chosen by the user for the selected editable path.
     do:
     - $return:
         $call:
           function: propose
           args:
             input:
-              $var: input
+              $pointerSet: {object: {$var: input}, path: /type, op: remove}

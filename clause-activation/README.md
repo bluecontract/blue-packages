@@ -169,3 +169,64 @@ canonical ordering and durable rejection of requests during suspension. It does
 not drop a history dependency merely because access is temporarily unavailable.
 Recovery still comes only from embedded access updates; it neither replays
 rejected business requests nor repeats first-activation startup.
+
+## Negotiable collections before activation
+
+Place initial commercial terms under the agreement's typed data fields. Select
+the exact field pointers in `negotiation.allowedPaths`. A field accepts a
+collection only when `negotiation.collectionPaths` declares that pointer as
+`object` or `list`. Each pointer is a single scope, including all of its
+items. Keep mutable terms used after activation in separate fields and
+initialize them from the accepted initial terms when the agreement first
+activates.
+
+For example, a template can configure the following initial terms and
+validate them with its own authored BEX program.
+
+```yaml
+negotiation:
+  allowedPaths: [/terms/initialProducts, /terms/initialSections, /terms/initialCommissionBps]
+  collectionPaths:
+    /terms/initialProducts: object
+    /terms/initialSections: list
+  collectionValidator:
+    args:
+      candidate: {}
+      current: {}
+      role: {type: Text}
+    expr: {$call: {function: validateTemplateTerms, args: {candidate: {$var: candidate}, current: {$var: current}, role: {$var: role}}}}
+  collectionValidatorLibrary:
+    type: {blueId: <exact-template-compute-definition>}
+```
+
+The validator receives the full candidate, current document and proposer role.
+It returns true after checking the template's permitted data shapes, values and
+roles. It runs before storing the proposal and on separate approvals, using the
+original proposer role. A single propose-and-sign operation uses the validation
+it just performed on the same candidate. Compute effects from the validator
+cause the operation to fail. Templates can declare an exact validator library
+or supply helper functions in `collectionValidatorFunctions`.
+
+Each change identifies one allowed pointer and supplies exactly one input.
+
+- `replacement` with the complete value.
+- `patches` with an ordered, nonempty list of typed
+  `Activation/Collection Patch` items for a collection field.
+
+A patch supplies `op` (`add`, `replace` or `remove`) and a JSON Pointer
+relative to that collection. `replacement` is required for add and replace.
+An object's add target must be absent. Replace and remove require a present
+target. An array add inserts at the selected index or appends at `/-`. Array
+remove shifts later entries. When several edits are submitted together,
+each pointer resolves against the result of the preceding edits. For example,
+one product's discount can be set by supplying
+`{op: replace, path: /entries/kayak/guestDiscountPercent, replacement: 7}`
+under the selected catalogue field.
+
+Activation materializes the complete candidate before recording it. The
+proposal's `termsRef` commits to that exact value. Each required role signs
+its proposal ID and terms reference. A replaced or withdrawn proposal's votes
+cannot count toward a new selection. Runtime and protected document controls
+are outside collection selection. Submitted replacements contain passive
+data through eight nested container levels. The template's authored field
+types continue to govern the materialized candidate.
