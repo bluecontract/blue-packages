@@ -649,6 +649,20 @@ with the salt of M and exactly the bytes the mandate processor signed (§6).
 salt, or the means to derive it again, the attestation and the mandate
 processor's signature over it.
 
+**Attesting an earlier state.** S is the mandate's state strictly before K, and
+the signer attests S whenever it signs, which may be after the mandate has taken
+later inputs, timer firings, cancellations or replacements. For S it MUST
+determine the latest timer firing applied in S (`lastTimerFiring`) and the
+registrations pending in S (Time §5), of which `nextTimerFiring` is the
+earliest: those created by an input at or before S and not fired, cancelled,
+replaced or invalidated by an input at or before S. Likewise `position` and
+`documents` describe S, not a later state of the mandate. A host whose Time
+runtime keeps only its current pending queue cannot do this. A host that runs a
+signer keeps, with each registration's durable progress (Time §8), the logical
+position of the input that created it and of the input that gave it its
+terminal disposition, or recomputes them from the history it retains. A signer
+that cannot determine them for S gives no verdict.
+
 **Resources.** The Language sets no ceiling on the size, depth or count of valid
 content (LANG-LIMIT), and this text sets none. The represented party MAY write a
 Rejection Entry for an operation whose evaluation would exceed the signer's own

@@ -7,7 +7,7 @@ processor writes a signed statement on the party's evidence timeline. The rules 
 
 ## The package
 
-`blue-private-mandates` `0.1.0-preview.7` (namespace `PrivateMandates`) requires the
+`blue-private-mandates` `0.1.0-preview.8` (namespace `PrivateMandates`) requires the
 unchanged `blue-coordination` `0.2.0-access-events.1` and `blue-mandates`
 `0.3.0-preview.1`. No other source, archive, identity, lock or catalogue row
 changes. It exports five types:
@@ -23,14 +23,14 @@ changes. It exports five types:
 
 | Item | Version | BlueId |
 | --- | --- | --- |
-| Private Mandates package | 0.1.0-preview.7 | `3EhXhR6qnaAqkUpV67ZvhFdg17przoBGLB1L9nXHhYrm` |
-| Private Mandates protocol | | `8d1Ssow698ecUhiEALwxSGKApB2b7ZzmDr8zEc8NQr6N` |
-| Private Mandates rules | | `BQHyd7Ud28DAHqx3MdjNQiU9Ws3hXmjS8xZc1rB2MY47` |
-| `Timeline Channel with Evidence` | | `7vqctXU3U1BbjA5rckBEq2kcbyVh4NS5SedLufqj3D6p` |
-| `Statement Entry` | | `BoDKoCxew51cZPQV4X3wCHcyb5usVQiXbm3b9yxeKv2C` |
-| `Rejection Entry` | | `CqyZJ6fChFVbsZnHSNnGt8mK4CJBbS2kZhtEFLHXt2y8` |
-| `Mandate Commitment Authority` | | `5AbS74YTyTRDX79DbUUZ51DAztCqULdPZZG9WFBQ7nm5` |
-| `Mandate State Attestation` | | `DGBMBRz7XyKDLpAUrL9p93ooW6QccGjGJK1uE6furoh4` |
+| Private Mandates package | 0.1.0-preview.8 | `7fEcmWijvdv6K5Jfdr8tKmJ8dM3fvbXG3P4g7E5BTYVL` |
+| Private Mandates protocol | | `FejziV7pxJ7t1yoKXA5X4xfnCh7yH4Ja5XXYuSKH1meg` |
+| Private Mandates rules | | `5Qr3jkR6R3HqRo57zgbjyZx7sbSWEmpWeZxLgg5V3nC4` |
+| `Timeline Channel with Evidence` | | `vjY9ddsxaqGwn5kLeRwagV9DWb8ZahEHC39JsC9oKL6` |
+| `Statement Entry` | | `DJuym4uAV1KLu7bQLPNL8SjRnQQgoFP6CBxSzhgAgDEA` |
+| `Rejection Entry` | | `W4eJvGwU3viyupnvkfc4nQvV7QWX2RTQctYecWuZtLz` |
+| `Mandate Commitment Authority` | | `7hc6wHrTbUS5DVcw3xDLvC7yQg3RNw5A3SFyacdeSxkE` |
+| `Mandate State Attestation` | | `EgCtT33CG6PLNcRj4E9UGQoqyjtnPvNfZZ94Ft8JJEPN` |
 | Coordination package (required, unchanged) | 0.2.0-access-events.1 | `4gmSjwn3DCYBVeDieXxuXgsPvvz2dU6ovFXnnuyv2RjA` |
 | Coordination protocol (unchanged) | | `4YRV74QByZidyvspvbhZvx9Mfod16dHNCqCVbkKditGc` |
 | Coordination rules (unchanged) | | `26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG` |
@@ -82,6 +82,14 @@ anything a contract reads when it runs), the two timer bounds and
 `authorityPackage`. The attestation chain shows equivocation (two attestations with
 one `previous` or one `sequence`) without the mandate's content, but not that every
 attestation was handed over.
+
+The signer may sign after the mandate has moved on: a timer fired, a timer was
+cancelled or replaced, or the owner wrote to the mandate after K. The attestation
+still describes S, the state strictly before K, including the timer firing applied
+in S and the firings pending in S (§9 of the rules, Attesting an earlier state). A
+host that runs a signer therefore keeps, for each timer registration, where in the
+mandate's history it was created and where it ended; a signer that cannot tell
+gives no verdict and the operation waits.
 
 ## Confidentiality and known limits
 
