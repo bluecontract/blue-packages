@@ -228,9 +228,11 @@ skipped (§7).
 An admitted Statement Entry is well formed only if all hold:
 
 - its fields are exactly `statement` and `signature`;
-- the exact type of the node in `statement` is `Mandate Statement` of this
-  package; ancestry does not count, so a node of a type that extends it is not
-  well formed;
+- the node in `statement` names its own `type`, and that type is exactly
+  `Mandate Statement` of this package. The type is not taken from the schema of
+  `Statement Entry`: a node without `type` is not well formed, although the field
+  is typed `Mandate Statement`. Ancestry does not count, so a node of a type that
+  extends it is not well formed;
 - the node has no part beside its type and exactly the seven fields of §8.1: no
   `name`, `description`, `contracts`, `schema` or other part;
 - each value of §8.1 has the form §8.1 gives;

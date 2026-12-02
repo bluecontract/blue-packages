@@ -7,7 +7,7 @@ processor writes a signed statement on the party's evidence timeline. The rules 
 
 ## The package
 
-`blue-private-mandates` `0.1.0-preview.10` (namespace `PrivateMandates`) requires the
+`blue-private-mandates` `0.1.0-preview.11` (namespace `PrivateMandates`) requires the
 unchanged `blue-coordination` `0.2.0-access-events.1` and `blue-mandates`
 `0.3.0-preview.1`. No other source, archive, identity, lock or catalogue row
 changes. It exports six types:
@@ -25,15 +25,15 @@ changes. It exports six types:
 
 | Item | Version | BlueId |
 | --- | --- | --- |
-| Private Mandates package | 0.1.0-preview.10 | `DiFKXMT9bfvqLayyE8UCn89YEHZKZE3TatfFLJpRcudf` |
-| Private Mandates protocol | | `D4jJpkZ5c35VevsZzMWPsj3yLxqtTDddufA5dftkciLz` |
-| Private Mandates rules | | `MkUgTZqUxaEQTYd3dkmfhwRUBzTKubfDCpZstP77y3t` |
-| `Timeline Channel with Evidence` | | `2JAsstNKxBCFtZbMXWZmnAUsD4bvTEbAiW9smr7c6HpB` |
-| `Statement Entry` | | `A6oEyg5FEuCSgrv9poygkADXcbWoH7CDvkusRZxhPmek` |
-| `Mandate Statement` | | `5XgZfm9bW82749qcYNHGAt9BMdsDH46uje6CCDYm5f2V` |
-| `Rejection Entry` | | `F1FEBPDyzZioqTd5nepxNmsR8rWK9qYJgTLGnbe8vpSB` |
-| `Mandate Commitment Authority` | | `BDGSYNHZELMm7oUGJ8fYXbC2RpWxqbFqmvzBQjDGozuc` |
-| `Mandate State Attestation` | | `3vx1Zrpi6cySahjnpKo9QvoqHDbTgoFtatKshnreYAZR` |
+| Private Mandates package | 0.1.0-preview.11 | `ByhP8kEDrVoVvZm1NQ82wmReVgAA9qK11yjzV5n8bht5` |
+| Private Mandates protocol | | `GXA6e5rf1wcEhiv4qt4UeL1ocotBxmWS2FSdE9jg52qY` |
+| Private Mandates rules | | `8Y5sd68NuPzw6Pb2tLtjiV7MEqeD4mqKS9z4j3gXFcjr` |
+| `Timeline Channel with Evidence` | | `AfNQsGn7ZooWogGZq7G2LoA4Cu3ouHDoB5Nt5b2ncFhC` |
+| `Statement Entry` | | `HYfVry3isYjmJ4feNrzZgf78GvvwuF91voSr63KKQ5jU` |
+| `Mandate Statement` | | `7GHmmVyJhkD7P2jtE2Hw2J4iQRxAYokhM9uMVsLrBbEh` |
+| `Rejection Entry` | | `3pgAcAxYN2h5xFBcyNqUEDSmzPohjQF8pRU23jJsweLb` |
+| `Mandate Commitment Authority` | | `Hntx91CycTSA1dPQFBRpA3ypvRA1nUcdC6kJLVWaS82Z` |
+| `Mandate State Attestation` | | `7T4ahJreVdYAaFJzbM3BGigDx6vJMBMtmmxkawvsCHTu` |
 | Coordination package (required, unchanged) | 0.2.0-access-events.1 | `4gmSjwn3DCYBVeDieXxuXgsPvvz2dU6ovFXnnuyv2RjA` |
 | Coordination protocol (unchanged) | | `4YRV74QByZidyvspvbhZvx9Mfod16dHNCqCVbkKditGc` |
 | Coordination rules (unchanged) | | `26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG` |
@@ -163,8 +163,8 @@ statement id and the signature with the secret key of RFC 8032 §7.1 test 1. The
 conformance tool below computes it (`statementTestVector` in its output).
 
 ```yaml
-type: {blueId: 5XgZfm9bW82749qcYNHGAt9BMdsDH46uje6CCDYm5f2V}   # PrivateMandates/Mandate Statement
-channelType: 2JAsstNKxBCFtZbMXWZmnAUsD4bvTEbAiW9smr7c6HpB
+type: {blueId: 7GHmmVyJhkD7P2jtE2Hw2J4iQRxAYokhM9uMVsLrBbEh}   # PrivateMandates/Mandate Statement
+channelType: AfNQsGn7ZooWogGZq7G2LoA4Cu3ouHDoB5Nt5b2ncFhC
 targetState: HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso
 entry: HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur
 mandateCommitment: 7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d
@@ -173,10 +173,10 @@ statementCommitment: c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b11
 verdict: true
 ```
 
-    statement id                       = Tw7zrZdWgfwXtp9b4VVvsbgzHWoS92WwNRycLtNaRyi
-    SHA-256( statement signing input ) = 43c6004f299dbe1c5e4af2e9e8a3eec96ea89ef717dddbb15049c3325a7b5306
+    statement id                       = Hq4ouz5TYKew95LkAvMkv3VXriJRWiUVzA7BdWEah8SW
+    SHA-256( statement signing input ) = f3ceef294efdb213e29bfdba2befda212993d8a5db0bfce3d98fc578a8977e65
     statementSignerKey                 = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
-    signature                          = e071472dae39c63d487269eea499a4a09f2244f563f7e2f057521d48126957e3b3494a2486d8a5990aca097cb42df4dd8c837e5e6569bc16ff6d286d7fea7c03
+    signature                          = 5da9767416719859aa86bb67d0040e2071cac922edfcf3dea9c5b187fde2a784a3bb48991d7044b9b19ebb5ebd0d7a93f0796c7f043ed0b2da500a32a1404b0d
 
 ## Build and verify
 
