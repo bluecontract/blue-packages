@@ -205,33 +205,43 @@ also on an evidence channel.
 
 ## 5. Entries on the evidence timeline
 
-Both entry kinds are the `message` of an ordinary `Timeline Entry` on T. Their
-schemas, and that of `Mandate Statement`, name the fields and constrain nothing,
-so they never make a message inadmissible as Blue content. Whether a message of
-one of the two types is well formed is decided by the processor from the entry
-alone; an entry that is not well formed is skipped (§7).
+Both entry kinds are the `message` of an ordinary `Timeline Entry` on T. The
+schemas of `Statement Entry` and `Mandate Statement` type their fields: `statement`
+is a `Mandate Statement`, `signature` a Text, and the values of §8.1 are Text and
+Boolean. Whether content conforms to them is decided by the type rules of the
+Language when the entry is admitted, also for a value whose type extends Text or
+Boolean. Content that does not conform is not Blue content: the entry that holds
+it cannot be admitted and blocks the reading of T at that entry (References in
+entries below, §7 step 4, §11). The schema of `Rejection Entry` names its fields
+and constrains nothing: they name any document and any entry, so no narrower type
+fits them. Whether an admitted message of one of the two types is well formed is
+decided by the processor from the entry alone; an entry that is not well formed is
+skipped (§7).
 
 **Statement Entry.**
 
 | Field | Content |
 |---|---|
-| `statement` | The statement: a node of the exact type `Mandate Statement` of this package (§8.1) |
-| `signature` | The signer's signature over the statement (§8.3): 128 hex characters |
+| `statement` | The statement: a `Mandate Statement` (§8.1) |
+| `signature` | The signer's signature over the statement (§8.3): a Text of 128 hex characters |
 
-A Statement Entry is well formed only if all hold:
+An admitted Statement Entry is well formed only if all hold:
 
 - its fields are exactly `statement` and `signature`;
 - the exact type of the node in `statement` is `Mandate Statement` of this
-  package, ancestry does not count, and its fields are exactly the seven of §8.1,
-  each a value in the form §8.1 gives;
-- `signature` is a Text of 128 hex characters.
+  package; ancestry does not count, so a node of a type that extends it is not
+  well formed;
+- the node has no part beside its type and exactly the seven fields of §8.1: no
+  `name`, `description`, `contracts`, `schema` or other part;
+- each value of §8.1 has the form §8.1 gives;
+- `signature` is 128 hex characters.
 
-This is decided on Blue content. A `statement` written as a reference
+That each value is a Text or a Boolean is decided by admission (above), not by
+this list. This is decided on Blue content. A `statement` written as a reference
 `{blueId: …}` is the node it names, with the same BlueId and the same meaning as
-the node written in full. A value of another type than the one required is not
-well formed, also when written as a reference; in particular a value of §8.1
-written as a reference to a document is that document, not a Text, and is not well
-formed.
+the node written in full. A value written as a reference is the content it names:
+a reference to a Text is that Text, while a reference to a document is that
+document, which does not conform to Text, so the entry cannot be admitted.
 
 **Rejection Entry.**
 
@@ -408,8 +418,10 @@ them changes the BlueId of any state.
 ### 8.1 Values
 
 A *statement* is a node of the exact type `Mandate Statement` of this package with
-exactly these seven fields. Each value is the value itself: an id is written as
-its text, not as a reference `{blueId: …}` (§5).
+exactly these seven fields and no other part (§5). The schema of `Mandate
+Statement` types the first six as Text and `verdict` as Boolean; the Form column
+adds what the processor checks. An id is written as its text: a reference
+`{blueId: …}` names the content it refers to, not the text of its id (§5).
 
 | Field | Content | Form |
 |---|---|---|
@@ -425,10 +437,10 @@ its text, not as a reference `{blueId: …}` (§5).
 
 The *statement id* is the final id (§1) of the node in `statement`, as text. It
 is the same for the node written in full and for a reference to it (§5), and any
-change of the node's content gives another one. A statement holds no reference,
-so it is never a member of a cyclic set and its statement id is a plain id. The
-statement id is written nowhere in the entry; whoever needs it computes it from
-the node.
+change of the node's content gives another one. The node has no part beside its
+type and its seven values, Texts and a Boolean (§5), so it is never a member of a
+cyclic set and its statement id is a plain id. The statement id is written
+nowhere in the entry; whoever needs it computes it from the node.
 
 ### 8.3 Signature
 
@@ -726,6 +738,7 @@ when the two keys are equal.
 - Whether a processor records an entry of T that comes after the entry that
   decided E.
 - How a participant supplies T, and how a channel added later gets its T.
-- Skipping an entry of T that cannot be admitted (§5); today it blocks T.
+- Skipping an entry of T that cannot be admitted (§5); today it blocks T, also
+  a Statement Entry whose content does not conform to its typed schema.
 - The retention period of what the signer keeps and the procedure of a review of
   a disclosed mandate.

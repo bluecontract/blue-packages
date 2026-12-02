@@ -7,7 +7,7 @@ processor writes a signed statement on the party's evidence timeline. The rules 
 
 ## The package
 
-`blue-private-mandates` `0.1.0-preview.9` (namespace `PrivateMandates`) requires the
+`blue-private-mandates` `0.1.0-preview.10` (namespace `PrivateMandates`) requires the
 unchanged `blue-coordination` `0.2.0-access-events.1` and `blue-mandates`
 `0.3.0-preview.1`. No other source, archive, identity, lock or catalogue row
 changes. It exports six types:
@@ -25,15 +25,15 @@ changes. It exports six types:
 
 | Item | Version | BlueId |
 | --- | --- | --- |
-| Private Mandates package | 0.1.0-preview.9 | `CsanFrZdRdSP8D8SjTQe79mYPaCinfh6gCFcVLeHexBu` |
-| Private Mandates protocol | | `EA5GYAnEcQR72tXK8M1TyKaWki6GqGMwdVxH1GjmqH6c` |
-| Private Mandates rules | | `2iHFTdKCCnkeEEUxAuQHisf1DXfwFEjYxt6CpEogwbyc` |
-| `Timeline Channel with Evidence` | | `C4EYozTGGYnaPptBXeQksyu4ehg4rpgCNYvgzSX3QPbe` |
-| `Statement Entry` | | `6Xnnvn3RWwPy1S1XoPvAF91VRH8tWGtY29iiTGtrAq1N` |
-| `Mandate Statement` | | `FKAym7hwy6m9pftURySzGe4KsDgtVVSYLqwbPz7zpUQP` |
-| `Rejection Entry` | | `9jokdmo2zaeoCny5ZZZUzmusk2q2DQUW2CPiod1gNucd` |
-| `Mandate Commitment Authority` | | `FfDJjHRKBgiuNNXJuTHSVvMuB3bKByGSX6UCdzpiN25W` |
-| `Mandate State Attestation` | | `6vLrUApcLkPu6DEaazcfzTbNUp8ba9EkuSgHfddGWQWo` |
+| Private Mandates package | 0.1.0-preview.10 | `DiFKXMT9bfvqLayyE8UCn89YEHZKZE3TatfFLJpRcudf` |
+| Private Mandates protocol | | `D4jJpkZ5c35VevsZzMWPsj3yLxqtTDddufA5dftkciLz` |
+| Private Mandates rules | | `MkUgTZqUxaEQTYd3dkmfhwRUBzTKubfDCpZstP77y3t` |
+| `Timeline Channel with Evidence` | | `2JAsstNKxBCFtZbMXWZmnAUsD4bvTEbAiW9smr7c6HpB` |
+| `Statement Entry` | | `A6oEyg5FEuCSgrv9poygkADXcbWoH7CDvkusRZxhPmek` |
+| `Mandate Statement` | | `5XgZfm9bW82749qcYNHGAt9BMdsDH46uje6CCDYm5f2V` |
+| `Rejection Entry` | | `F1FEBPDyzZioqTd5nepxNmsR8rWK9qYJgTLGnbe8vpSB` |
+| `Mandate Commitment Authority` | | `BDGSYNHZELMm7oUGJ8fYXbC2RpWxqbFqmvzBQjDGozuc` |
+| `Mandate State Attestation` | | `3vx1Zrpi6cySahjnpKo9QvoqHDbTgoFtatKshnreYAZR` |
 | Coordination package (required, unchanged) | 0.2.0-access-events.1 | `4gmSjwn3DCYBVeDieXxuXgsPvvz2dU6ovFXnnuyv2RjA` |
 | Coordination protocol (unchanged) | | `4YRV74QByZidyvspvbhZvx9Mfod16dHNCqCVbkKditGc` |
 | Coordination rules (unchanged) | | `26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG` |
@@ -121,8 +121,12 @@ gives no verdict and the operation waits.
 - **What an observer learns.** `AUTHORITY_EVIDENCE_DENIED` tells that a signer
   stated a denial; `AUTHORITY_EVIDENCE_REJECTED` tells nothing about why. The time
   between the operation and the deciding entry is visible to the readers of T.
-- **An entry on T that cannot be admitted** (an unresolvable or invalid reference)
-  blocks T until timeline import can skip an entry it cannot read.
+- **An entry on T that cannot be admitted** (an unresolvable or invalid reference,
+  or a Statement Entry whose content does not conform to its typed schema, such as
+  a verdict that is not a Boolean) blocks T until timeline import can skip an entry
+  it cannot read. A timeline provider accepts such an entry: it computes only the
+  entry's identity. Every reader then refuses the range that holds it, and an
+  operation decided from T waits, with nothing recorded.
 - **Ed25519 on the host.** A host that implements the protocol needs a working
   Ed25519 routine. A host without one does not support the protocol: it refuses a
   document with an evidence channel as §2 of the rules states, or does not start
@@ -141,11 +145,38 @@ gives no verdict and the operation waits.
 The Language schemas enforce the required fields, the key and commitment lengths,
 at most two valued fields of the claim, and the attestation's required fields, id
 lengths, at least one position row and the three parts of a timer bound. The
-schemas of the two entries and of `Mandate Statement` are open, so a malformed
-statement is skipped by the processor, never inadmissible. Everything else is a
-native rule. The conformance tool below records the exact Language outcome
+schemas of `Statement Entry` and `Mandate Statement` type their fields (six Text
+values and a Boolean verdict, `statement` a `Mandate Statement`, `signature` a
+Text); the Language decides conformance, also for subtypes of Text and Boolean.
+Everything else is a native rule: the exact type of the statement node, its exact
+field set with no other part, the forms of ids, hex values and the signature, and
+the five comparisons. The conformance tool below records the exact Language outcome
 of each boundary case: schema rejections, values the schema admits and the processor
 rejects or skips, references that leave admission incomplete, and member-id forms.
+
+## A statement test vector
+
+The worked example of §8.5 of the rules uses made-up statement ids: a real one
+depends on the BlueId of `Mandate Statement`, which names the rules text. This is
+the same statement with the real channel type of this publication, its real
+statement id and the signature with the secret key of RFC 8032 §7.1 test 1. The
+conformance tool below computes it (`statementTestVector` in its output).
+
+```yaml
+type: {blueId: 5XgZfm9bW82749qcYNHGAt9BMdsDH46uje6CCDYm5f2V}   # PrivateMandates/Mandate Statement
+channelType: 2JAsstNKxBCFtZbMXWZmnAUsD4bvTEbAiW9smr7c6HpB
+targetState: HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso
+entry: HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur
+mandateCommitment: 7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d
+mandateProcessorKey: 3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c
+statementCommitment: c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c
+verdict: true
+```
+
+    statement id                       = Tw7zrZdWgfwXtp9b4VVvsbgzHWoS92WwNRycLtNaRyi
+    SHA-256( statement signing input ) = 43c6004f299dbe1c5e4af2e9e8a3eec96ea89ef717dddbb15049c3325a7b5306
+    statementSignerKey                 = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
+    signature                          = e071472dae39c63d487269eea499a4a09f2244f563f7e2f057521d48126957e3b3494a2486d8a5990aca097cb42df4dd8c837e5e6569bc16ff6d286d7fea7c03
 
 ## Build and verify
 

@@ -67,6 +67,42 @@ public final class PrivateMandatesTypesConformance {
     require(NativeRuntime.ancestry(type, new NativeRuntime(blue)).contains(ancestor), what + " must extend its base type");
   }
 
+  /**
+   * A real test vector of Private Mandates section 8 for this publication: the values of the worked
+   * example of section 8.5 with the real channel type, the statement node, its final id (the statement
+   * id), the signing input and the signature with the secret key of RFC 8032 section 7.1 test 1. The
+   * spec cannot carry it: the statement id depends on the BlueId of Mandate Statement, which names the
+   * rules text.
+   */
+  static Map<String, Object> statementVector(Blue blue, BluePackage privateMandates) throws Exception {
+    var node = new TreeMap<String, Object>(Map.of("type", "PrivateMandates/Mandate Statement",
+        "channelType", privateMandates.exportId("Timeline Channel with Evidence"),
+        "targetState", "HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso",
+        "entry", "HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur",
+        "mandateCommitment", "7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d",
+        "mandateProcessorKey", "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+        "statementCommitment", "c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c",
+        "verdict", true));
+    String id = blue.createJson(WireData.write(node)).blueId();
+    var wire = new TreeMap<String, Object>(node);
+    wire.put("type", Map.of("blueId", privateMandates.exportId("Mandate Statement")));
+    require(id.equals(blue.createJson(WireData.write(wire)).blueId()), "The alias and the BlueId of the type give one statement id");
+    byte[] input = ("blue.private-mandates.statement\n" + id).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+    var key = java.security.KeyFactory.getInstance("Ed25519").generatePrivate(new java.security.spec.EdECPrivateKeySpec(
+        java.security.spec.NamedParameterSpec.ED25519,
+        HexFormat.of().parseHex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")));
+    var signer = java.security.Signature.getInstance("Ed25519");
+    signer.initSign(key);
+    signer.update(input);
+    var vector = new TreeMap<String, Object>();
+    vector.put("statement", wire);
+    vector.put("statementId", id);
+    vector.put("signingInputSha256", HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(input)));
+    vector.put("statementSignerKey", "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+    vector.put("signature", HexFormat.of().formatHex(signer.sign()));
+    return vector;
+  }
+
   public static void main(String[] args) throws Exception {
     Path root = Path.of(args[0]);
     var open = new TreeMap<String, BluePackage>();
@@ -179,32 +215,20 @@ public final class PrivateMandatesTypesConformance {
       expect(blue, authorityNative, "mandate as a reference whose content is unavailable",
           with(authority, "mandate", Map.of("blueId", UNHELD_MANDATE)), INCOMPLETE);
 
-      // 3. Statement Entry and Rejection Entry have open schemas: every malformed entry below is admitted as
-      // Blue content. The processor skips it.
+      // 3. Entries that conform to their schemas (Rejection Entry's is open; Statement Entry's and Mandate
+      // Statement's type their fields) and are not well formed: admitted as Blue content, skipped by the processor.
       var skipped = new TreeMap<String, Object>();
       expect(blue, skipped, "statement entry with an extra field", with(statement, "note", "x"), ADMITTED);
       expect(blue, skipped, "statement entry with a document field", with(statement, "document", document), ADMITTED);
       expect(blue, skipped, "statement entry without statement", with(statement, "statement", null), ADMITTED);
       expect(blue, skipped, "statement entry without signature", with(statement, "signature", null), ADMITTED);
-      expect(blue, skipped, "statement entry with an integer statement", with(statement, "statement", 7), ADMITTED);
-      expect(blue, skipped, "statement entry with a text statement (the base64 form of preview.8)",
-          with(statement, "statement", "AAECAw=="), ADMITTED);
-      expect(blue, skipped, "statement entry with a list statement", with(statement, "statement", List.of(said)), ADMITTED);
       expect(blue, skipped, "statement entry whose statement has no type", with(statement, "statement", with(said, "type", null)), ADMITTED);
-      expect(blue, skipped, "statement entry whose statement is another type",
-          with(statement, "statement", with(said, "type", "PrivateMandates/Rejection Entry")), ADMITTED);
       expect(blue, skipped, "statement with an extra field", with(statement, "statement", with(said, "note", "x")), ADMITTED);
       for (String field : List.of("channelType", "targetState", "entry", "mandateCommitment", "mandateProcessorKey",
           "statementCommitment", "verdict"))
         expect(blue, skipped, "statement without " + field, with(statement, "statement", with(said, field, null)), ADMITTED);
-      expect(blue, skipped, "statement whose verdict is a text", with(statement, "statement", with(said, "verdict", "true")), ADMITTED);
-      expect(blue, skipped, "statement whose commitment is an integer",
-          with(statement, "statement", with(said, "mandateCommitment", 7)), ADMITTED);
-      expect(blue, skipped, "statement whose entry is a reference to a document",
-          with(statement, "statement", with(said, "entry", operationEntry)), ADMITTED);
       expect(blue, skipped, "statement whose commitment is upper-case hex",
           with(statement, "statement", with(said, "mandateCommitment", "AB".repeat(32))), ADMITTED);
-      expect(blue, skipped, "statement entry with an integer signature", with(statement, "signature", 7), ADMITTED);
       expect(blue, skipped, "statement entry with a short signature", with(statement, "signature", "5e"), ADMITTED);
       expect(blue, skipped, "statement entry with an upper-case signature", with(statement, "signature", "5E".repeat(64)), ADMITTED);
       expect(blue, skipped, "statement entry with only its type", Map.of("type", "PrivateMandates/Statement Entry"), ADMITTED);
@@ -216,6 +240,30 @@ public final class PrivateMandatesTypesConformance {
       expect(blue, skipped, "rejection with an object that names nothing as document",
           with(rejection, "document", Map.of("id", "x")), ADMITTED);
 
+      // 3b. Statement Entry and Mandate Statement type their fields (preview.9, owner decision of round 10): content
+      // that does not conform is not Blue content, so an entry on T that holds it cannot be admitted and blocks T.
+      var typeConflicts = new TreeMap<String, Object>();
+      expect(blue, typeConflicts, "statement entry with an integer statement", with(statement, "statement", 7), TYPE);
+      expect(blue, typeConflicts, "statement entry with a text statement (the base64 form of preview.8)",
+          with(statement, "statement", "AAECAw=="), TYPE);
+      expect(blue, typeConflicts, "statement entry with a list statement", with(statement, "statement", List.of(said)), TYPE);
+      expect(blue, typeConflicts, "statement entry whose statement is another type",
+          with(statement, "statement", with(said, "type", "PrivateMandates/Rejection Entry")), TYPE);
+      expect(blue, typeConflicts, "statement whose verdict is a text", with(statement, "statement", with(said, "verdict", "true")), TYPE);
+      expect(blue, typeConflicts, "statement whose commitment is an integer",
+          with(statement, "statement", with(said, "mandateCommitment", 7)), TYPE);
+      expect(blue, typeConflicts, "statement whose entry is a reference to a document",
+          with(statement, "statement", with(said, "entry", operationEntry)), TYPE);
+      expect(blue, typeConflicts, "statement entry with an integer signature", with(statement, "signature", 7), TYPE);
+      expect(blue, typeConflicts, "statement entry whose statement is a reference to content that is not a statement",
+          with(statement, "statement", document), TYPE);
+      // Conformance follows the Language's type rules: a value of a type that extends Text conforms.
+      expect(blue, skipped, "statement whose processor key is an Ed25519 Public Key (a Text subtype)",
+          with(statement, "statement", with(said, "mandateProcessorKey", Map.of("type", "Coordination/Ed25519 Public Key",
+              "value", "ef".repeat(32)))), ADMITTED);
+      // Parts beside the type and the seven fields conform to the schema; the processor skips the entry.
+      expect(blue, skipped, "statement with a name", with(statement, "statement", with(said, "name", "A statement")), ADMITTED);
+
       // 4. Naming is by BlueId, never by wire form: a reference and the same content written in full
       // give the same entry BlueId, so no rule can ask whether a field "is a reference".
       var records = map(WireData.json(Files.readString(root.resolve("blue-coordination/dist/package-records.json"))));
@@ -225,13 +273,10 @@ public final class PrivateMandatesTypesConformance {
       String byContent = admitted(blue, "rejection naming by content", with(rejection, "document", inline));
       require(byReference.equals(byContent), "A reference and its inlined content must give the same BlueId");
       require(!byReference.equals(ids.get("rejectionEntry")), "Another named document must give another entry BlueId");
-      // The same for a statement: written as a reference to content the reader holds, it is the node it names.
-      String statementRecord = coordination.exportId("Signed Timeline");
+      // The same for a statement: written as a reference to the statement node, admitted above, it is the node it names.
       String saidByReference = admitted(blue, "statement entry whose statement is a reference",
-          with(statement, "statement", Map.of("blueId", statementRecord)));
-      String saidByContent = admitted(blue, "statement entry whose statement is the same content in full",
-          with(statement, "statement", inline));
-      require(saidByReference.equals(saidByContent), "A statement by reference and in full must give the same entry BlueId");
+          with(statement, "statement", Map.of("blueId", ids.get("mandateStatement"))));
+      require(saidByReference.equals(ids.get("statementEntry")), "A statement by reference and in full must give the same entry BlueId");
       require(!admitted(blue, "a changed verdict", with(said, "verdict", false)).equals(ids.get("mandateStatement")),
           "Another verdict must give another statement BlueId");
 
@@ -275,9 +320,6 @@ public final class PrivateMandatesTypesConformance {
       // Typing of evidenceTimeline is structural; "by ancestry a Signed Timeline" is a native rule.
       expect(blue, nativeRules, "channel whose evidence timeline is typed as a plain Timeline",
           with(channel, "evidenceTimeline", with(evidenceTimeline, "type", "Coordination/Timeline")), ADMITTED);
-      // A statement written as a reference to content that is not a Mandate Statement is admitted; the native rule skips it.
-      expect(blue, nativeRules, "statement entry whose statement is a reference to content that is not a statement",
-          with(statement, "statement", document), ADMITTED);
       // Id forms inside a statement are native rules: an id that is not canonical base58 is a text like any other.
       expect(blue, nativeRules, "statement whose channel type is not an id",
           with(statement, "statement", with(said, "channelType", "not-a-blue-id")), ADMITTED);
@@ -385,12 +427,14 @@ public final class PrivateMandatesTypesConformance {
       result.put("schemaDecisions", schema);
       result.put("authorityAdmittedBySchemaRejectedByProcessorRule", authorityNative);
       result.put("entriesAdmittedBySchemaSkippedByProcessor", skipped);
+      result.put("statementTypeConflictsInadmissible", typeConflicts);
       result.put("referenceAndInlinedContentSameBlueId", byReference.equals(byContent));
       result.put("referenceAdmissionOutcomes", references);
       result.put("leftToNativeRules", nativeRules);
       result.put("attestationSchemaDecisions", attestationCases);
       result.put("memberIdReferenceOutcomes", memberIds);
       result.put("attestationAdmittedBySchemaLeftToVerifier", attestationVerifier);
+      result.put("statementTestVector", statementVector(blue, privateMandates));
       result.put("scope", "Language schema, inheritance and unchanged default-edition identities; not native execution qualification");
       System.out.println(WireData.write(result));
     }

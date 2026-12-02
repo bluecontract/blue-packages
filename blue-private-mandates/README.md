@@ -1,6 +1,6 @@
 # Blue Private Mandates
 
-`blue-private-mandates` **0.1.0-preview.9** lets the participants of a document
+`blue-private-mandates` **0.1.0-preview.10** lets the participants of a document
 decide an agent's operation without reading the mandate. The agent's operation
 carries a salted commitment to the mandate, and the document processor of the
 represented party writes a signed statement on the party's evidence timeline that
@@ -15,12 +15,15 @@ transport type and no Mandates type has a new identity.
 - `Timeline Channel with Evidence`: a `Coordination/Timeline Channel` that also
   names `evidenceTimeline`, `statementSignerKey` and `mandateProcessorKey`.
 - `Statement Entry` (`statement`, `signature`) and `Rejection Entry` (`document`,
-  `operationEntry`): the two messages on an evidence timeline. Their schemas are
-  open; the processor checks an entry and skips one that is not well formed.
-- `Mandate Statement`: the statement, a Blue node with seven values (channel
-  type, target state, operation entry, mandate commitment, mandate processor key,
-  statement commitment, verdict). The signer signs its BlueId; its schema is open
-  as well.
+  `operationEntry`): the two messages on an evidence timeline. The Statement Entry
+  schema types its fields; the Rejection Entry schema is open. The processor
+  checks an admitted entry and skips one that is not well formed; an entry whose
+  content does not conform to its schema cannot be admitted and blocks the
+  evidence timeline.
+- `Mandate Statement`: the statement, a Blue node with seven typed values (channel
+  type, target state, operation entry, mandate commitment, mandate processor key
+  and statement commitment as Text, verdict as Boolean). The signer signs its
+  BlueId.
 - `Mandate Commitment Authority`: a `Mandates/Authority` that carries the salted
   mandate commitment and the holder actor, with no `mandate` reference.
 - `Mandate State Attestation`: the document a mandate processor signs about one
