@@ -1,0 +1,120 @@
+{
+  "blueId": "8fGPcMAWVsq4ZerwVbmPbwqd8A8GBh6SJqBEA8kXvHRU",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Status Clause",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": [
+      {
+        "component": "field",
+        "label": "Current status",
+        "value": "stateValue",
+        "when": {
+          "present": "stateValue"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "statePath",
+      "businessMeaning": "Current state of this bounded state machine. A label has only the meaning established by its transitions and any connected rule.",
+      "reads": [
+        "stateValue"
+      ]
+    }
+  ],
+  "reads": {
+    "permittedTargets": {
+      "from": "clause",
+      "path": "/parameters/transitions",
+      "type": "map<state,list<state>>"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings/transition",
+      "type": "map<route,connection>"
+    },
+    "statePath": {
+      "defaultIfOmitted": "/status",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    },
+    "stateValue": {
+      "atPointer": "statePath",
+      "from": "document",
+      "path": "",
+      "type": "text"
+    },
+    "subject": {
+      "from": "clause",
+      "path": "/parameters/subject",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "effect": {
+      "dependsOn": [
+        "subject",
+        "statePath"
+      ],
+      "source": [
+        "transition",
+        "contract"
+      ],
+      "text": "An accepted new transition writes the destination status and reports its subject, old and new state and reason (empty if omitted). The label alone establishes no external delivery or payment. No starting status or fixed terminal state is supplied by this clause."
+    },
+    "transition": {
+      "dependsOn": [
+        "permittedTargets",
+        "routes"
+      ],
+      "source": [
+        "transition",
+        "planner"
+      ],
+      "text": "For each configured source state identify its allowed successors and the routes that can request them. A different target outside that source’s own list is refused. Requesting the exact current state is a duplicate even when it is absent from the allowed list."
+    }
+  },
+  "semanticText": {
+    "summary": "Controls changes to a document’s configured status through the `transition` action. State names and their business meanings come from configuration; the type defines no fixed lifecycle, terminal state or starting status.",
+    "topics": {
+      "display": {
+        "sources": [
+          "contract",
+          "transition"
+        ],
+        "text": "Read only the status at the configured pointer in this document. Show a descriptive business label from the exact route or connected owner where evidenced. A list of possible successors establishes no current action for the viewer; a fixed-target workflow and a form offering several choices need different arguments."
+      },
+      "route": {
+        "sources": [
+          "planner",
+          "transition"
+        ],
+        "text": "Resolve the incoming to and optional reason from the actual connection’s parameters, forwarded input and projections. A false when skips; a failing action condition rejects. Configured before steps can run even on an action duplicate. Only a new accepted transition runs after steps and consumes a once connection. A timer request does not establish a transition."
+      }
+    }
+  },
+  "sources": {
+    "contract": "clause-state-machine/types/clause.blue",
+    "definition": "clause-state-machine/dist/package.bluepkg::package-records.json#/8fGPcMAWVsq4ZerwVbmPbwqd8A8GBh6SJqBEA8kXvHRU",
+    "planner": "clause-connections/types/planning-functions.blue#/functions/planConnections",
+    "transition": "clause-state-machine/types/functions.blue#/functions/transition"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "transition",
+          "effect"
+        ],
+        "title": "Changing status"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

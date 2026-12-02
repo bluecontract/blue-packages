@@ -1,0 +1,292 @@
+{
+  "blueId": "DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "checksReservationIn",
+      "targetFrom": "binding-commission"
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Commission Account Payouts Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Payout fee rate (basis points)",
+        "value": "feeRate",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "feePolicy",
+                "myos-commission-fee-v1"
+              ]
+            },
+            {
+              "present": "feeRate"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "list",
+        "label": "Payout preparation progress",
+        "value": "preparationStages",
+        "when": {
+          "knownNonempty": "preparationStages"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "binding-collection": {
+      "defaultIfOmitted": "/payouts",
+      "defaultSource": "declared-default-collection",
+      "from": "clause",
+      "path": "/bindings/collection",
+      "source": "declared-binding-collection",
+      "type": "documentPointer"
+    },
+    "binding-commission": {
+      "defaultIfOmitted": "/commission",
+      "from": "clause",
+      "path": "/bindings/commission",
+      "source": "stateFact-commissionReserved",
+      "type": "documentPointer"
+    },
+    "binding-parties": {
+      "defaultIfOmitted": {},
+      "defaultSource": "declared-default-parties",
+      "from": "clause",
+      "path": "/bindings/parties",
+      "source": "declared-binding-parties",
+      "type": "blueValue"
+    },
+    "binding-sources": {
+      "defaultIfOmitted": {},
+      "defaultSource": "declared-default-sources",
+      "from": "clause",
+      "path": "/bindings/sources",
+      "source": "declared-binding-sources",
+      "type": "blueValue"
+    },
+    "binding-template": {
+      "from": "clause",
+      "path": "/bindings/template",
+      "source": "declared-binding-template",
+      "type": "documentPointer"
+    },
+    "commissionReserved": {
+      "atPointer": "binding-commission",
+      "from": "document",
+      "meaning": "Commission funds reserved for unresolved payouts, in the commission obligation currency minor units.",
+      "path": "/reserved",
+      "source": "stateFact-commissionReserved",
+      "type": "money-minor"
+    },
+    "feePolicy": {
+      "from": "document",
+      "path": "/terms/payoutFeePolicy",
+      "type": "text"
+    },
+    "feeRate": {
+      "from": "document",
+      "path": "/terms/payoutFeeBps",
+      "type": "integer"
+    },
+    "operator": {
+      "from": "document",
+      "path": "/terms/payoutOperator",
+      "type": "text"
+    },
+    "parameter-allowedFields": {
+      "defaultIfOmitted": [],
+      "from": "clause",
+      "path": "/parameters/allowedFields",
+      "source": "declared-parameter-allowedFields",
+      "type": "blueValue"
+    },
+    "parameter-fieldPaths": {
+      "defaultIfOmitted": {
+        "amountMinor": "/paymentTerms/amountMinor",
+        "limitMinor": "/paymentTerms/limitMinor",
+        "payoutTerms": "/paymentDetails/payoutTerms"
+      },
+      "from": "clause",
+      "path": "/parameters/fieldPaths",
+      "source": "declared-parameter-fieldPaths",
+      "type": "blueValue"
+    },
+    "parameter-obtain": {
+      "defaultIfOmitted": "provide",
+      "from": "clause",
+      "path": "/parameters/obtain",
+      "source": "declared-parameter-obtain",
+      "type": "text"
+    },
+    "parameter-prepareFor": {
+      "defaultIfOmitted": "bootstrap",
+      "from": "clause",
+      "path": "/parameters/prepareFor",
+      "source": "declared-parameter-prepareFor",
+      "type": "text"
+    },
+    "parameter-suppliedBy": {
+      "defaultIfOmitted": "seller",
+      "from": "clause",
+      "path": "/parameters/suppliedBy",
+      "source": "declared-parameter-suppliedBy",
+      "type": "text"
+    },
+    "parameter-suppliedParties": {
+      "defaultIfOmitted": [
+        "guarantor"
+      ],
+      "from": "clause",
+      "path": "/parameters/suppliedParties",
+      "source": "declared-parameter-suppliedParties",
+      "type": "blueValue"
+    },
+    "preparationStages": {
+      "from": "document",
+      "pathByOccurrence": "/process_{{clauseKey}}/entries",
+      "pickEach": "/status",
+      "source": "stateFact-preparedItemStatus",
+      "type": "map<key,text>"
+    }
+  },
+  "rules": {
+    "admission": {
+      "dependsOn": [
+        "binding-commission",
+        "operator"
+      ],
+      "source": [
+        "exact"
+      ],
+      "text": "Each new process key needs gross commission of 1–100,000,000 minor units, fewer than 20 existing preparation entries, zero reserved commission at its bound ledger and valid account routing for TEST or LIVE. Only test or stripe operators are accepted. Reusing an existing process key skips the new-entry capacity and reserved-balance gates but still validates the input and correlation."
+    },
+    "authority": {
+      "dependsOn": [
+        "parameter-suppliedBy",
+        "binding-collection"
+      ],
+      "source": [
+        "exact",
+        "ledger",
+        "profile"
+      ],
+      "text": "The prepared account instruction fixes the seller payer, partner recipient, guarantor operator, originating agreement and split. The declared bootstrap/provision flow names seller as supplier. Use the mounted effective preparation route and its authenticated actor. The admitted candidate must preserve the type, terms, account routing, profile and required seller approval. Before link, a correlated preparation cancellation may release the reserved gross. Only separate execution and settlement evidence establish payment."
+    },
+    "split": {
+      "dependsOn": [
+        "feeRate",
+        "feePolicy"
+      ],
+      "source": [
+        "exact",
+        "rounding",
+        "reserve"
+      ],
+      "text": "Fee policy myos-commission-fee-v1 admits an integer rate from 0 through 9,999 basis points. Round gross times the rate half up to minor units. Net equals gross less fee and must be positive even after rounding. The prepared payment target and limit are net. The agreement reserves gross upon a qualified new opening."
+    }
+  },
+  "semanticText": {
+    "summary": "A new fixed account payout freezes a gross commission debit, a fee and a positive net transfer to the partner.",
+    "topics": {
+      "applying-preparation-status": {
+        "sources": [
+          "stateFact-preparedItemStatus",
+          "exact"
+        ],
+        "text": "In the commission section show the state of each distinct preparation on demand. An unresolved payout can reserve accrued commission. A prepared or selected instruction is not a confirmed transfer to its recipient. The accounting clause owns recognized settlement totals."
+      },
+      "authorityAndAdmission": {
+        "sources": [
+          "exact",
+          "profile",
+          "reserve"
+        ],
+        "text": "The configured seller supplies the prepared instruction with the agreement operator as guarantor and the matching payer and partner bindings. Admission checks the frozen split, source agreement, exact instruction type and consent. A second unresolved payout is refused. Before the payout is linked, the seller can cancel preparation through the configured route, releasing that gross reservation once."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`preparePayout` accepts `key`, `amountMinor` and account context. Gross commission must be an integer from 1 through 100,000,000. Account context requires payer/payee bindings, platform account and `TEST` or `LIVE` environment. New preparations are limited to 20 process entries and refused while commission is reserved.\n\nThe prepared instruction freezes gross commission, fee and net partner transfer, agreement origin, currency, operator and seller/partner account routing. Gross reservation is distinct from net instruction amount and fee. The seller bootstraps and provides the instruction; the operator executes only after the Agreement links it. Pre-link native cancellation releases the gross reservation once. An opening event is emitted only for a new accepted preparation, never as proof of settlement.\n\nConfiguration references: `bindings.collection` defaults to `/payouts`; `bindings.commission` defaults to `/commission`; `bindings.parties` is configured by the caller/type context; `bindings.sources` is configured by the caller/type context; `bindings.template` is configured by the caller/type context; `parameters.allowedFields` declares `[]`; `parameters.fieldPaths` declares `{\"amountMinor\":\"/paymentTerms/amountMinor\",\"limitMinor\":\"/paymentTerms/limitMinor\",\"payoutTerms\":\"/paymentDetails/payoutTerms\"}`; `parameters.obtain` declares `\"provide\"`; `parameters.prepareFor` declares `\"bootstrap\"`; `parameters.suppliedBy` declares `\"seller\"`; `parameters.suppliedParties` declares `[\"guarantor\"]`."
+      },
+      "feePolicy": {
+        "sources": [
+          "exact",
+          "rounding"
+        ],
+        "text": "This exact preparation enforces version 1 of the MyOS commission payout fee policy and accepts a rate from zero through 9,999 basis points. It reserves the gross commission, rounds the fee against that gross and requires positive net transfer after the fee. Treat the fee policy as an executable constraint distinct from a private operator account reference."
+      },
+      "outcome": {
+        "sources": [
+          "exact",
+          "attestation",
+          "ledger"
+        ],
+        "text": "Preparation freezes gross, fee and net. Linked provider execution and the operator's correlated settlement report establish what was debited and transferred. Maintain gross commission paid separately from the net recipient transfer. Do not copy account or settlement references into visible text."
+      },
+      "stageEvidence": {
+        "sources": [
+          "definition"
+        ],
+        "text": "A visible stage identifies a preparation in this occurrence. Show waiting, linked or cancellation progress using its observed value. A usable linked instruction still needs its own payment outcome. Incomplete entries cannot establish that there are no other payouts. Process-map keys are correlation keys, not names of payees."
+      }
+    }
+  },
+  "sources": {
+    "attestation": "clause-reseller/dist/package.bluepkg!/package-records.json#/7JZ813os29YvPn5FCG1gY4bw4JhJ7RMnM7ZHnRR3NUR6/text",
+    "declared-binding-collection": "blue-exact:DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z#/bindingTypes/collection",
+    "declared-binding-parties": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/parties",
+    "declared-binding-sources": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/sources",
+    "declared-binding-template": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/template",
+    "declared-default-collection": "blue-exact:DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z#/defaultBindings/collection",
+    "declared-default-parties": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/defaultBindings/parties",
+    "declared-default-sources": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/defaultBindings/sources",
+    "declared-parameter-allowedFields": "blue-exact:DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z#/parameters/allowedFields",
+    "declared-parameter-fieldPaths": "blue-exact:DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z#/parameters/fieldPaths",
+    "declared-parameter-obtain": "blue-exact:DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z#/parameters/obtain",
+    "declared-parameter-prepareFor": "blue-exact:DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z#/parameters/prepareFor",
+    "declared-parameter-suppliedBy": "blue-exact:DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z#/parameters/suppliedBy",
+    "declared-parameter-suppliedParties": "blue-exact:DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z#/parameters/suppliedParties",
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z",
+    "exact": "clause-reseller/dist/package.bluepkg!/package-records.json#/DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z/text",
+    "ledger": "clause-reseller/dist/package.bluepkg!/package-records.json#/6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq/text",
+    "nativeFunctionSet": "clause-reseller/dist/package.bluepkg!/package-records.json#/Cr31P1rpz27B8tvQZ5h1JJqQcBz1iryQ4tGbsHmBbqgy/text",
+    "nativeParent": "clause-reseller/dist/package.bluepkg!/package-records.json#/3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W/text",
+    "nativeType": "clause-reseller/dist/package.bluepkg!/package-records.json#/DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z/text",
+    "profile": "clause-reseller/dist/package.bluepkg!/package-records.json#/BA58waZYpASfMSZRZ2XzBqGNjGMjW56VMDusDXM4d3FW/text",
+    "publishedCard": "semantics/cards/DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z.json#/semanticText",
+    "publishedMetadata": "semantics/cards/DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z.json#/metadata",
+    "reserve": "clause-reseller/dist/package.bluepkg!/package-records.json#/8RZsD9TREaVADn3r7GSR6WgCZBb8ZMDH27RJ32GkvWvz/text/functions/reserve",
+    "rounding": "blue-money/dist/package.bluepkg!/package-records.json#/868Uc5RNCk85BMMQpwU6TRUEnt5TTcBQ1Ss8TiUdSU5q/text/functions/roundBps",
+    "stateFact-commissionReserved": "publishedMetadata#/stateFacts/2",
+    "stateFact-preparedItemStatus": "publishedMetadata#/stateFacts/0",
+    "stateFact-selectedOrigin": "publishedMetadata#/stateFacts/1"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "admission",
+          "split",
+          "authority"
+        ],
+        "title": "Preparing an account payout"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

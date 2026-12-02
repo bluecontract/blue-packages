@@ -1,0 +1,231 @@
+{
+  "blueId": "9WQdCTZ1bRt8CyxfaiANWVaPY2N9LXAnTzqZGurhh3d3",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "checksReservationIn",
+      "targetFrom": "binding-commission"
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Commission Payouts Clause",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {
+          "amountMinor": {
+            "input": "integer"
+          },
+          "key": {
+            "new": "uniqueText"
+          }
+        },
+        "intent": "preparePayout",
+        "kind": "openForm",
+        "label": "Prepare commission payout",
+        "onUnknown": "omit",
+        "operation": "preparePayout",
+        "requiresOffer": "currentViewerOccurrenceAndRevision"
+      }
+    ],
+    "details": [],
+    "main": [
+      {
+        "component": "list",
+        "label": "Payout preparation progress",
+        "value": "preparationStages",
+        "when": {
+          "knownNonempty": "preparationStages"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "binding-collection": {
+      "from": "clause",
+      "path": "/bindings/collection",
+      "source": "declared-binding-collection",
+      "type": "documentPointer"
+    },
+    "binding-commission": {
+      "defaultIfOmitted": "/commission",
+      "from": "clause",
+      "path": "/bindings/commission",
+      "source": "stateFact-commissionReserved",
+      "type": "documentPointer"
+    },
+    "binding-parties": {
+      "defaultIfOmitted": {},
+      "defaultSource": "declared-default-parties",
+      "from": "clause",
+      "path": "/bindings/parties",
+      "source": "declared-binding-parties",
+      "type": "blueValue"
+    },
+    "binding-sources": {
+      "defaultIfOmitted": {},
+      "defaultSource": "declared-default-sources",
+      "from": "clause",
+      "path": "/bindings/sources",
+      "source": "declared-binding-sources",
+      "type": "blueValue"
+    },
+    "binding-template": {
+      "from": "clause",
+      "path": "/bindings/template",
+      "source": "declared-binding-template",
+      "type": "documentPointer"
+    },
+    "commissionPointer": {
+      "from": "clause",
+      "path": "/bindings/commission",
+      "type": "documentPointer"
+    },
+    "commissionReserved": {
+      "atPointer": "binding-commission",
+      "from": "document",
+      "meaning": "Commission obligation reserved for unresolved payouts, in minor units. It records no securing of funds.",
+      "path": "/reserved",
+      "source": "stateFact-commissionReserved",
+      "type": "money-minor"
+    },
+    "parameter-allowedFields": {
+      "defaultIfOmitted": [
+        "amountMinor"
+      ],
+      "from": "clause",
+      "path": "/parameters/allowedFields",
+      "source": "declared-parameter-allowedFields",
+      "type": "blueValue"
+    },
+    "parameter-parties": {
+      "defaultIfOmitted": [],
+      "from": "clause",
+      "path": "/parameters/parties",
+      "source": "declared-parameter-parties",
+      "type": "blueValue"
+    },
+    "preparationStages": {
+      "from": "document",
+      "pathByOccurrence": "/process_{{clauseKey}}/entries",
+      "pickEach": "/status",
+      "source": "stateFact-preparedItemStatus",
+      "type": "map<key,text>"
+    }
+  },
+  "rules": {
+    "accounting": {
+      "dependsOn": [
+        "commissionPointer"
+      ],
+      "source": [
+        "exact",
+        "reserve"
+      ],
+      "text": "The optional consuming commission ledger can reserve only available accrued less paid and reserved; it handles the opening by its payout key. Preparation, linkage and reservation have different evidence. Separate financial settlement decides what was paid."
+    },
+    "prepare": {
+      "dependsOn": [
+        "binding-collection",
+        "binding-commission"
+      ],
+      "source": [
+        "exact"
+      ],
+      "text": "The connected initiator supplies only a payout key and integer amount of 1–100,000,000 minor units. When that destination entry does not yet exist, the destination collection must have fewer than 20 entries and the bound reserved commission must equal zero. A retry before the destination exists still faces those gates."
+    },
+    "process": {
+      "dependsOn": [
+        "parameter-parties",
+        "binding-template"
+      ],
+      "source": [
+        "exact"
+      ],
+      "text": "The inherited preparation requires a valid nonempty party mapping. The permitted template, field, destination and process correlation determine what is prepared and who may provide it. Only a newly accepted preparation emits the payout-opened event. Identical prepared requests do not emit another opening."
+    }
+  },
+  "semanticText": {
+    "summary": "An authorized preparation opens one keyed commission payout. The bound ledger and selected payout document establish reservation and settlement separately.",
+    "topics": {
+      "applying-preparation-status": {
+        "sources": [
+          "stateFact-preparedItemStatus",
+          "exact"
+        ],
+        "text": "In the commission section show the state of each distinct preparation on demand. An unresolved payout can reserve accrued commission. A prepared or selected instruction is not a confirmed transfer to its recipient. The accounting clause owns recognized settlement totals."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "For a new destination entry, preparation rejects a collection with 20 or more existing entries or a nonzero amount in the bound commission ledger's `reserved` field. This is the guard against another unresolved payout. The companion Commission Clause independently limits a new reservation to accrued commission less amounts already paid or still reserved.\n\nA newly accepted preparation emits `Commission Payout Opened`, which the companion clause can use to reserve the amount. A matching retry does not open another payout and still encounters the new-destination preflight when its destination is absent. Opening, preparing or linking a payout does not prove that funds were transferred. Preparation requires a nonempty party mapping and applies the ordinary Documents correlation, cancellation, access and readiness checks.\n\nConfiguration references: `bindings.collection` and `bindings.template` select the destination and construction template; `bindings.commission` defaults to `/commission`; `bindings.parties` and `bindings.sources` configure the native preparation; `parameters.allowedFields` declares `[\"amountMinor\"]`; `parameters.parties` declares `[]`."
+      },
+      "form": {
+        "sources": [
+          "exact"
+        ],
+        "text": "Offer a form only on the current authenticated preparation workflow that accepts a new key and integer amount. The host selects the actor and arguments. An automatic preparation or transformation with different public inputs does not justify this form."
+      },
+      "prepare": {
+        "sources": [
+          "exact",
+          "reserve"
+        ],
+        "text": "Use the configured initiating workflow and a positive integer amount in minor units, with a payout key. A still unresolved payout or insufficient unreserved balance can refuse a new preparation. The exact admitted payout and its stable key determine what each subsequent operation can affect."
+      },
+      "stage": {
+        "sources": [
+          "exact",
+          "reserve",
+          "close"
+        ],
+        "text": "An accepted new preparation reserves the proposed amount once. Bootstrap, provision or outcome recognition follows according to the configured method. A prepared payout is evidence of a reservation only when the matching ledger entry is visible."
+      },
+      "stageEvidence": {
+        "sources": [
+          "definition"
+        ],
+        "text": "A visible stage identifies a preparation in this occurrence. Show waiting, linked or cancellation progress using its observed value. A usable linked instruction still needs its own payment outcome. Incomplete entries cannot establish that there are no other payouts. Process-map keys are correlation keys, not names of payees."
+      }
+    }
+  },
+  "sources": {
+    "close": "clause-reseller/dist/package.bluepkg!/package-records.json#/H7DZcqxhANyw2PJEwVs8wqykqjFseKA1eoUvViDemWcu/text/functions/reconcileManualPayout",
+    "declared-binding-collection": "blue-exact:5HQrPjC9MfMBQkyB6x6DHVGVmbqF4LRkY6Ft6usWiU89#/bindingTypes/collection",
+    "declared-binding-parties": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/parties",
+    "declared-binding-sources": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/sources",
+    "declared-binding-template": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/template",
+    "declared-default-parties": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/defaultBindings/parties",
+    "declared-default-sources": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/defaultBindings/sources",
+    "declared-parameter-allowedFields": "blue-exact:9WQdCTZ1bRt8CyxfaiANWVaPY2N9LXAnTzqZGurhh3d3#/parameters/allowedFields",
+    "declared-parameter-parties": "blue-exact:9WQdCTZ1bRt8CyxfaiANWVaPY2N9LXAnTzqZGurhh3d3#/parameters/parties",
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/9WQdCTZ1bRt8CyxfaiANWVaPY2N9LXAnTzqZGurhh3d3",
+    "exact": "clause-reseller/dist/package.bluepkg!/package-records.json#/9WQdCTZ1bRt8CyxfaiANWVaPY2N9LXAnTzqZGurhh3d3/text",
+    "nativeParent": "clause-reseller/dist/package.bluepkg!/package-records.json#/5HQrPjC9MfMBQkyB6x6DHVGVmbqF4LRkY6Ft6usWiU89/text",
+    "nativeType": "clause-reseller/dist/package.bluepkg!/package-records.json#/9WQdCTZ1bRt8CyxfaiANWVaPY2N9LXAnTzqZGurhh3d3/text",
+    "publishedCard": "semantics/cards/9WQdCTZ1bRt8CyxfaiANWVaPY2N9LXAnTzqZGurhh3d3.json#/semanticText",
+    "publishedMetadata": "semantics/cards/9WQdCTZ1bRt8CyxfaiANWVaPY2N9LXAnTzqZGurhh3d3.json#/metadata",
+    "reserve": "clause-reseller/dist/package.bluepkg!/package-records.json#/8RZsD9TREaVADn3r7GSR6WgCZBb8ZMDH27RJ32GkvWvz/text/functions/reserve",
+    "stateFact-commissionReserved": "publishedMetadata#/stateFacts/2",
+    "stateFact-preparedItemStatus": "publishedMetadata#/stateFacts/0",
+    "stateFact-selectedOrigin": "publishedMetadata#/stateFacts/1"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "prepare",
+          "process",
+          "accounting"
+        ],
+        "title": "Preparing a commission payout"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

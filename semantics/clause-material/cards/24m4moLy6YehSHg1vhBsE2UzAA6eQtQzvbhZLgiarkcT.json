@@ -1,0 +1,387 @@
+{
+  "blueId": "24m4moLy6YehSHg1vhBsE2UzAA6eQtQzvbhZLgiarkcT",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Legacy Payment Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Instruction limit",
+        "value": "instructionLimit",
+        "when": {
+          "present": "instructionLimit"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "instructionDecision",
+        "text": "The guarantor declined the payment instruction.",
+        "when": {
+          "equals": [
+            "rejected",
+            true
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "instructionDecision",
+        "text": "The guarantor accepted the payment instruction.",
+        "when": {
+          "equals": [
+            "accepted",
+            true
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Instruction amount",
+        "value": "instructionAmount",
+        "when": {
+          "present": "instructionAmount"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Collected",
+        "value": "completed",
+        "when": {
+          "present": "completed"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Refunded",
+        "value": "refunded",
+        "when": {
+          "present": "refunded"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Remaining authorization",
+        "value": "held",
+        "when": {
+          "present": "held"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "binding-instruction",
+      "meaning": "Instruction created at this occurrence’s bound destination, when its recorded identity matches."
+    }
+  ],
+  "reads": {
+    "accepted": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Recorded instruction acceptance, required before recording an initiation failure; does not confirm capture.",
+      "path": "/payment/accepted",
+      "source": "stateFact-accepted",
+      "type": "boolean"
+    },
+    "binding-amount": {
+      "defaultIfOmitted": "/product/totalMinor",
+      "defaultSource": "declared-default-amount",
+      "from": "clause",
+      "path": "/bindings/amount",
+      "source": "declared-binding-amount",
+      "type": "documentPointer"
+    },
+    "binding-instruction": {
+      "defaultIfOmitted": "/payment",
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "source": "stateFact-instructionAmount",
+      "type": "documentPointer"
+    },
+    "completed": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/completed",
+      "source": "stateFact-completed",
+      "type": "money-minor"
+    },
+    "currency": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Currency of the instruction's monetary terms and confirmed payment amounts.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-currency",
+      "type": "currency"
+    },
+    "held": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/secured",
+      "source": "childProtocol",
+      "type": "money-minor"
+    },
+    "instructionAmount": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Instruction term amount in minor units of its paymentTerms.currency.",
+      "path": "/paymentTerms/amountMinor",
+      "source": "stateFact-instructionAmount",
+      "type": "money-minor"
+    },
+    "instructionLimit": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Ceiling for finalAmount proposals, in paymentTerms.currency minor units; initially the setup amount.",
+      "path": "/paymentTerms/limitMinor",
+      "source": "stateFact-instructionLimit",
+      "type": "money-minor"
+    },
+    "payee": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Payee channel recorded in the terms; initially the configured payee, not evidence of a later assignment outcome.",
+      "path": "/paymentTerms/payeeChannel",
+      "source": "stateFact-payee",
+      "type": "text"
+    },
+    "payer": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Payer channel recorded in the instruction terms.",
+      "path": "/paymentTerms/payerChannel",
+      "source": "stateFact-payer",
+      "type": "text"
+    },
+    "recipientApproval": {
+      "defaultIfOmitted": false,
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/recipientApprovalRequired",
+      "source": "buildInstruction",
+      "type": "boolean"
+    },
+    "recipientApprovalRequired": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "When true, capture requires the current payee to approve the selected recipient on this instruction.",
+      "path": "/paymentTerms/recipientApprovalRequired",
+      "source": "stateFact-recipientApprovalRequired",
+      "type": "boolean"
+    },
+    "refunded": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/reversed",
+      "source": "stateFact-refunded",
+      "type": "money-minor"
+    },
+    "rejected": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Instruction rejection flag; when true, control requests are rejected.",
+      "path": "/payment/rejected",
+      "source": "childProtocol",
+      "type": "boolean"
+    },
+    "startingAmount": {
+      "defaultIfOmitted": 0,
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/amountMinor",
+      "source": "buildInstruction",
+      "type": "money-minor"
+    },
+    "startingCurrency": {
+      "defaultIfOmitted": "EUR",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/currency",
+      "source": "buildInstruction",
+      "type": "currency"
+    },
+    "startingGuarantor": {
+      "defaultIfOmitted": "guarantor",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/guarantor",
+      "source": "buildInstruction",
+      "type": "text"
+    },
+    "startingPayee": {
+      "defaultIfOmitted": "seller",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/payee",
+      "source": "buildInstruction",
+      "type": "text"
+    },
+    "startingPayer": {
+      "defaultIfOmitted": "customer",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/payer",
+      "source": "buildInstruction",
+      "type": "text"
+    },
+    "transaction": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Attached guarantor transaction identifier; attachment is distinct from payment completion.",
+      "path": "/payment/transactionId",
+      "source": "stateFact-transaction",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "initialTerms": {
+      "dependsOn": [
+        "startingAmount",
+        "binding-amount",
+        "startingCurrency"
+      ],
+      "source": [
+        "buildInstruction"
+      ],
+      "text": "The instruction starts with the positive configured amount, otherwise the amount at the agreed fallback location when the instruction is created. The initial amount and limit are equal, between 1 and 1,000,000,000,000 minor units of the configured currency."
+    },
+    "lifecycle": {
+      "dependsOn": [
+        "startingPayer",
+        "startingPayee",
+        "startingGuarantor",
+        "binding-instruction"
+      ],
+      "source": [
+        "base",
+        "exact",
+        "instruction",
+        "buildInstruction"
+      ],
+      "text": "On an eligible start connection the active host creates a single instruction for the agreed roles. A repeat at the same destination returns the existing instance; a different instance at that path prevents creation. Its attached guarantor accepts or rejects it and reports financial outcomes on that instruction."
+    },
+    "payeeApproval": {
+      "dependsOn": [
+        "recipientApproval"
+      ],
+      "source": [
+        "buildInstruction",
+        "childProtocol"
+      ],
+      "text": "Collection also requires approval from the currently selected payee. An accepted change of payee clears that approval.",
+      "whenConfigured": {
+        "equals": [
+          "recipientApproval",
+          true
+        ]
+      }
+    },
+    "requests": {
+      "source": [
+        "base",
+        "buildInstruction"
+      ],
+      "text": "Configured payment request connections run in the instruction. A connection that explicitly observes the containing agreement needs its initialized source; host events or changes can trigger work but do not grant the host a guarantor operation."
+    }
+  },
+  "semanticText": {
+    "summary": "Mount the earlier standard single-payment setup and child request actions.",
+    "topics": {
+      "admission": {
+        "sources": [
+          "exact",
+          "base"
+        ],
+        "text": "Look up the actual mounted legacy instruction and its latest authorized ledger. This type does not supply the newer prepare or provide contract merely because both use a payment instruction."
+      },
+      "amount-and-identity": {
+        "sources": [
+          "buildInstruction"
+        ],
+        "text": "Use the declared price source when a fixed positive amount is absent. Its current value may have changed since creation. Display the instruction’s own agreed amount and currency and its confirmed ledger at the bound path. The idempotent start returns the existing instruction for the same occurrence identity and refuses an occupied destination with a different identity. A host start route never confers the child guarantor’s authority."
+      },
+      "composing-the-overview": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "These values concern the payment at the configured instruction binding, when visible inside this document. Read amount and currency from that same instruction. A reference alone identifies an instruction but supplies no balance. An accepted instruction or a request reservation does not prove that money has moved. Merge amounts with an existing panel for that exact instruction."
+      },
+      "configuration": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `bindings.amount` defaults to `/product/totalMinor`; `bindings.instruction` defaults to `/payment`. Both are non-root JSON pointers. The first supplies a fallback amount; the second identifies the child instruction’s destination and observation source.\n- `amountMinor` defaults to `0`. A positive value overrides the bound amount; otherwise setup reads `bindings.amount`. The effective amount must be an integer from 1 through 1,000,000,000,000, in minor units of `currency`. `currency` defaults to `EUR` and must be nonempty text. Setup initially gives `paymentTerms.amountMinor` and `paymentTerms.limitMinor` this same amount.\n- `payer`, `payee` and `guarantor` default to `customer`, `seller` and `guarantor`. Each must name an existing host Activation party and remain included in the child. Names cannot be empty or contain `.`, `/` or `~`. A differently named guarantor is also exposed through the child’s `guarantor` channel. Initially, `allowedPayees` contains the configured payee.\n- `recipientApprovalRequired` defaults to `false` and is copied into the instruction’s terms. \n- `parties` defaults to `[]`, which selects all host Activation parties. A nonempty list selects particular host roles. `readers` defaults to `[]` and selects additional named host reader groups. Setup carries over access-document references and prepares the child with a frozen party roster; this does not itself create new permissions.\n- `instructionClauses` defaults to `{}` and adds child clauses. Keys `activation` and `payment` are reserved. `recipient` is accepted as a parameter but is not consumed by this standard setup. Other parameter names are rejected."
+      },
+      "creation-and-connections": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`start` requires an explicitly configured connection; it has no automatic trigger. Setup checks host activation and participant access, and a workflow invocation also checks the invoking channel’s continuing party authority. It stores an instruction identity and creates the child at `bindings.instruction`. An existing destination with the same `instanceKey` produces a duplicate result without rebuilding it; a different identity is rejected.\n\nNamed connections select workflow, event, channel, change, embedded-document, collection, initialization, activation or timer triggers. Workflow connections name an authenticated `channel` or `party`. `params`, `input`, `inputParams` and `documentParams` supply action arguments; document projections read the document where that action executes. `when` can skip execution. `once` defaults to `false`; for `start` and payment-request actions it is consumed only by a new accepted result. `before` runs before the action, while `after` runs only after its new accepted result.\n\nThe forwarded actions are `approveRecipient`, `requestAuthorize`, `requestCapture`, `requestRefund`, `requestVoid`, `requestPayeeAssignment`, `requestTransactionDetailsUpdate`, `requestFinalAmountResolution`, `requestPaymentCompletionLock`, `requestPaymentCompletionUnlock`, `requestPaymentReversalLock`, `requestPaymentReversalUnlock`, `requestTransactionDetailsUpdateLock` and `requestTransactionDetailsUpdateUnlock`.\n\nThese connections default to `in: \"instruction\"`. Explicit `in: \"agreement\"` supports `event`, `change`, `embedded` and `collection` sources, read through the child’s `/sources/order` back-reference. Agreement-scoped workflows are rejected. For timers, scope also applies to `afterEvent` and `cancelOn` selectors. An agreement source requires an initialized host and creates a reference cycle between host and child. Absolute timer `timestamp` values are Unix microseconds; relative timers use positive `delayMs` milliseconds and `policy` of `first` by default or `latest`.\n\nAutomatic `observe` forwards child events that satisfy the Event type as Payment Event Received, carrying `clause`, an `event` reference, `instructionPath` and `kind`. This notification preserves the underlying event’s meaning; it does not turn an intention into a confirmed outcome."
+      },
+      "requests-and-recorded-outcomes": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`requestAuthorize` requests securing funds; capture requests seek completion, refund requests seek reversal after completion, and void requests seek cancellation before completion. A void is not a refund. Instruction acceptance, rejection, transaction attachment and financial completion are separate facts.\n\nGuarantor financial responses must match the recorded request’s action. Optional `amount`, `amountMinor`, `amountSecured`, `amountCompleted` and `amountReversed` assertions must equal its recorded amount. Declined, failed and unknown outcomes require a nonempty reason. Financial-request statuses `pending` and `unknown` identify unresolved work awaiting guarantor resolution.\n\nControl requests record `pending` before a guarantor response. Payee proposals must belong to `paymentTerms.allowedPayees`; `transactionDetails` must be an object; `finalAmount` must be an integer from zero through `paymentTerms.limitMinor`. Rejected instructions cannot request these changes. Reusing an identifier with different intent, or sharing it with a financial request, is rejected. Successful responses invoke the requested configuration change. Payee and final-amount responses support `succeeded` or `declined`; details updates additionally support `failed`; lock changes support `succeeded` or `failed`. Identical terminal control responses are duplicates; conflicting responses are rejected.\n\nThe child owns its payment state. Within `bindings.instruction`, `payment.completed` denotes gross confirmed captures before refunds, while `payment.reversed` denotes confirmed refunds, both in `paymentTerms.currency` minor units. This clause does not maintain a separate net-receipts total. Missing state is unknown, not zero or false."
+      }
+    }
+  },
+  "sources": {
+    "base": "clause-payment/dist/package.bluepkg!/package-records.json#/HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs/text",
+    "buildInstruction": "clause-payment/dist/package.bluepkg!/package-records.json#/6yYvQ8ARaZWXCrhQKC8Hk8jQRR8VLoHS63n4WmQoY5jg/text",
+    "childProtocol": "clause-payment/dist/package.bluepkg!/package-records.json#/mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM/text",
+    "declared-binding-amount": "blue-exact:HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs#/bindingTypes/amount",
+    "declared-default-amount": "blue-exact:HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs#/defaultBindings/amount",
+    "definition": "clause-payment/dist/package.bluepkg::package-records.json#/24m4moLy6YehSHg1vhBsE2UzAA6eQtQzvbhZLgiarkcT",
+    "exact": "clause-payment/dist/package.bluepkg!/package-records.json#/24m4moLy6YehSHg1vhBsE2UzAA6eQtQzvbhZLgiarkcT/text",
+    "instruction": "payment-instruction/dist/package.bluepkg!/package-records.json#/ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh/text",
+    "paymentBase": "clause-payment/dist/package.bluepkg!/package-records.json#/HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs/text",
+    "publishedCard": "semantics/cards/24m4moLy6YehSHg1vhBsE2UzAA6eQtQzvbhZLgiarkcT.json#/semanticText",
+    "publishedMetadata": "semantics/cards/24m4moLy6YehSHg1vhBsE2UzAA6eQtQzvbhZLgiarkcT.json#/metadata",
+    "stateFact-accepted": "publishedMetadata#/stateFacts/6",
+    "stateFact-completed": "publishedMetadata#/stateFacts/9",
+    "stateFact-controlAction": "publishedMetadata#/stateFacts/14",
+    "stateFact-controlStatus": "publishedMetadata#/stateFacts/15",
+    "stateFact-currency": "publishedMetadata#/stateFacts/2",
+    "stateFact-financialAction": "publishedMetadata#/stateFacts/11",
+    "stateFact-financialAmount": "publishedMetadata#/stateFacts/12",
+    "stateFact-financialStatus": "publishedMetadata#/stateFacts/13",
+    "stateFact-instructionAmount": "publishedMetadata#/stateFacts/0",
+    "stateFact-instructionLimit": "publishedMetadata#/stateFacts/1",
+    "stateFact-payee": "publishedMetadata#/stateFacts/4",
+    "stateFact-payer": "publishedMetadata#/stateFacts/3",
+    "stateFact-recipientApprovalRequired": "publishedMetadata#/stateFacts/5",
+    "stateFact-refunded": "publishedMetadata#/stateFacts/10",
+    "stateFact-rejected": "publishedMetadata#/stateFacts/7",
+    "stateFact-transaction": "publishedMetadata#/stateFacts/8"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "initialTerms",
+          "lifecycle",
+          "requests",
+          "payeeApproval"
+        ],
+        "title": "Payment instruction"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

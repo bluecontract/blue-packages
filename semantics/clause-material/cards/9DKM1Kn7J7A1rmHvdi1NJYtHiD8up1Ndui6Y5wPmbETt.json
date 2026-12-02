@@ -1,0 +1,253 @@
+{
+  "blueId": "9DKM1Kn7J7A1rmHvdi1NJYtHiD8up1Ndui6Y5wPmbETt",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "requiresForFinish",
+      "targetFrom": "readyPath",
+      "use": [
+        "businessMeaning",
+        "conditionsForTrue"
+      ]
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Termination Clause",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {},
+        "kind": "execute",
+        "label": "Request wind-down",
+        "onUnknown": "omit",
+        "operation": "request",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "equals": [
+            "state",
+            "Active"
+          ]
+        }
+      },
+      {
+        "arguments": {},
+        "kind": "execute",
+        "label": "Complete termination",
+        "onUnknown": "omit",
+        "operation": "finish",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "state",
+                "WindingDown"
+              ]
+            },
+            {
+              "equals": [
+                "ready",
+                true
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "details": [],
+    "main": [
+      {
+        "component": "status",
+        "slot": "closure",
+        "text": "Terminated.",
+        "when": {
+          "equals": [
+            "state",
+            "Terminated"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "closure",
+        "text": "Winding down. Ready for final closure.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "state",
+                "WindingDown"
+              ]
+            },
+            {
+              "equals": [
+                "ready",
+                true
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "closure",
+        "text": "Winding down. The closure condition is outstanding.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "state",
+                "WindingDown"
+              ]
+            },
+            {
+              "equals": [
+                "ready",
+                false
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "closure",
+        "text": "Winding down.",
+        "when": {
+          "equals": [
+            "state",
+            "WindingDown"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "closure",
+        "text": "Active.",
+        "when": {
+          "equals": [
+            "state",
+            "Active"
+          ]
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "statePath",
+      "businessMeaning": "Active, winding-down or terminated business lifecycle"
+    }
+  ],
+  "reads": {
+    "finishRoutes": {
+      "from": "clause",
+      "path": "/bindings/finish",
+      "type": "map<route,connection>"
+    },
+    "ready": {
+      "atPointer": "readyPath",
+      "from": "document",
+      "path": "",
+      "type": "boolean"
+    },
+    "readyPath": {
+      "defaultIfOmitted": "/canTerminate",
+      "from": "clause",
+      "path": "/bindings/ready",
+      "type": "documentPointer"
+    },
+    "requestRoutes": {
+      "from": "clause",
+      "path": "/bindings/request",
+      "type": "map<route,connection>"
+    },
+    "state": {
+      "atPointer": "statePath",
+      "from": "document",
+      "path": "",
+      "type": "text"
+    },
+    "statePath": {
+      "defaultIfOmitted": "/lifecycle",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "finish": {
+      "dependsOn": [
+        "finishRoutes",
+        "readyPath"
+      ],
+      "source": [
+        "behavior"
+      ],
+      "text": "The finish route closes a winding-down lifecycle only when its bound readiness value is exactly true. In every other nonterminal phase or without readiness it refuses. A completed termination is a duplicate before the readiness check. This transition emits Terminated; it does not by itself settle obligations or stop document processing."
+    },
+    "request": {
+      "dependsOn": [
+        "requestRoutes",
+        "statePath"
+      ],
+      "source": [
+        "behavior"
+      ],
+      "text": "The request route moves an Active lifecycle into wind-down and emits Termination Requested without testing readiness. For every other state the action returns duplicate, which alone does not demonstrate an earlier successful request."
+    },
+    "scope": {
+      "dependsOn": [
+        "requestRoutes",
+        "finishRoutes",
+        "readyPath"
+      ],
+      "source": [
+        "contract",
+        "behavior"
+      ],
+      "text": "Determine each initiating actor or automatic signal separately. Describe outstanding work only from the actual provider of the readiness flag. Becoming ready authorizes no automatic finish unless an installed connection actually handles that signal."
+    }
+  },
+  "semanticText": {
+    "summary": "Separates a request to wind down from final closure once the configured readiness check passes.",
+    "topics": {
+      "controls": {
+        "sources": [
+          "contract",
+          "behavior",
+          "planner"
+        ],
+        "text": "The state and readiness bindings redirect independent values; they do not initialize them. Follow the exact readiness writer to identify which outstanding work matters. A workflow on request may belong to a different actor from finish, or either can be automatic. Configured before steps precede a duplicate, and only a new transition runs after steps and consumes once."
+      },
+      "display": {
+        "sources": [
+          "behavior"
+        ],
+        "text": "During wind-down, show readiness separately from the recorded lifecycle. A known winding-down state survives an unreadable readiness flag. Only a positive readable flag supports “ready for final closure”. An offered finish operation still requires a signed qualifying workflow for this reader and revision. Closure already recorded takes priority."
+      }
+    }
+  },
+  "sources": {
+    "behavior": "clause-termination/types/functions.blue",
+    "contract": "clause-termination/types/clause.blue",
+    "definition": "clause-termination/dist/package.bluepkg::package-records.json#/9DKM1Kn7J7A1rmHvdi1NJYtHiD8up1Ndui6Y5wPmbETt",
+    "planner": "clause-connections/types/planning-functions.blue#/functions/planConnections"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "request",
+          "finish",
+          "scope"
+        ],
+        "title": "Wind-down and final closure"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

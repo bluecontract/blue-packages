@@ -1,0 +1,528 @@
+{
+  "blueId": "Dm7RSKsudNMdcVcopgKBkyQCjksLdK8ABEqJqL28irt4",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Payout Ledger Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "format": "integer",
+        "label": "Reserved for settlement (minor units)",
+        "unitMeaning": "ledger minor units; only convert to money with a proven same-ledger currency",
+        "value": "reserved",
+        "when": {
+          "present": "reserved"
+        }
+      },
+      {
+        "component": "list",
+        "label": "Payout entries by status",
+        "value": "settlementStatuses",
+        "when": {
+          "knownNonempty": "settlementStatuses"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "format": "integer",
+        "label": "Accrued obligation (minor units)",
+        "unitMeaning": "ledger minor units; only convert to money with a proven same-ledger currency",
+        "value": "accrued",
+        "when": {
+          "present": "accrued"
+        }
+      },
+      {
+        "component": "field",
+        "format": "integer",
+        "label": "Amount recognized as paid (minor units)",
+        "unitMeaning": "ledger minor units; only convert to money with a proven same-ledger currency",
+        "value": "paid",
+        "when": {
+          "present": "paid"
+        }
+      }
+    ]
+  },
+  "overviewExtension": {
+    "overviewMoney": {
+      "at": "clause",
+      "fields": [
+        {
+          "paths": [
+            "/accrued",
+            "/targets/*"
+          ],
+          "planes": [
+            "current"
+          ],
+          "source": {
+            "expectedCurrency": {
+              "fallback": "/terms/currency",
+              "name": "currency"
+            },
+            "kind": "linked-state",
+            "linkedType": "Eu7G85oiFYPFkzwYaZ8TBYvuZenBAw1EvhD4Y5rNdmXU",
+            "ownCurrencyPath": "/currency",
+            "path": "/currency",
+            "stateBinding": "receipts",
+            "trigger": {
+              "binding": "accruePercent",
+              "eventType": "HTAdHVkjPAbr15Mx8L6zcndb7hknyHrdtZoUVnpmAWbq",
+              "kind": "Confirmed Receipts Changed",
+              "on": "event"
+            },
+            "unbound": [
+              "setTarget"
+            ]
+          }
+        },
+        {
+          "paths": [
+            "/reserved",
+            "/paid",
+            "/settlements/*/amountMinor",
+            "/settlements/*/paidMinor",
+            "/settlements/*/feeMinor",
+            "/settlements/*/transferredMinor"
+          ],
+          "planes": [
+            "current"
+          ],
+          "source": {
+            "expectedCurrency": {
+              "fallback": "/terms/currency",
+              "name": "currency"
+            },
+            "kind": "linked-state",
+            "linkedType": "Eu7G85oiFYPFkzwYaZ8TBYvuZenBAw1EvhD4Y5rNdmXU",
+            "ownCurrencyPath": "/currency",
+            "path": "/currency",
+            "rowCurrency": {
+              "collection": "/settlements",
+              "paths": [
+                "/currency"
+              ]
+            },
+            "settlement": {
+              "childCollectionBinding": "collection",
+              "childDenominationPath": "/currency",
+              "childPreparationType": "Hi2UMpAbaZT6Axpkdx7AD3RJ4nHFc8p9dyxihrWgEN8M",
+              "childPreparationTypePath": "/parameters/preparationDefinition/type/blueId",
+              "childTargetPath": "/parameters/ledger",
+              "childTermsPath": "/parameters/transferTerms",
+              "childType": "3ZugrpKGtj7sCSdEcnLfCokUadLffFmWfKrepuzpo2cJ",
+              "collectionBinding": "payouts",
+              "entriesBinding": "payoutEntries",
+              "entriesPrefix": "process_",
+              "entriesSuffix": "/entries",
+              "reserve": {
+                "binding": "reserve",
+                "eventType": "HTAdHVkjPAbr15Mx8L6zcndb7hknyHrdtZoUVnpmAWbq",
+                "kind": "Commission Payout Opened",
+                "on": "event"
+              },
+              "unbound": [
+                "settle",
+                "closeReservation"
+              ]
+            },
+            "stateBinding": "receipts",
+            "trigger": {
+              "binding": "accruePercent",
+              "eventType": "HTAdHVkjPAbr15Mx8L6zcndb7hknyHrdtZoUVnpmAWbq",
+              "kind": "Confirmed Receipts Changed",
+              "on": "event"
+            },
+            "unbound": [
+              "setTarget"
+            ]
+          }
+        }
+      ],
+      "settlementTotals": {
+        "balanceInvariant": "sum-nonnegative-closed-gross",
+        "closed": "closed",
+        "collection": "/settlements",
+        "fee": "/feeMinor",
+        "gross": "/paid",
+        "rowCurrency": "/currency",
+        "rowGross": "/paidMinor",
+        "status": "/status",
+        "transferred": "/transferredMinor"
+      },
+      "state": {
+        "fallback": "/balance",
+        "name": "state"
+      }
+    },
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "display": "metric",
+            "id": "paid",
+            "label": "Settled commission before fees",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/balance",
+              "from": "binding",
+              "name": "state",
+              "path": "/paid"
+            }
+          },
+          {
+            "derived": "settled-fee-total",
+            "display": "metric",
+            "id": "charged-payout-fees",
+            "label": "Payout fees charged",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/balance",
+              "from": "binding",
+              "name": "state",
+              "path": "/paid"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "reserved",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/balance",
+              "from": "binding",
+              "name": "state",
+              "path": "/reserved"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "payout-instructions",
+            "label": "Payout instructions",
+            "plane": "current",
+            "positiveWithSectionContext": true,
+            "read": {
+              "from": "binding",
+              "name": "payouts",
+              "path": ""
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "commission",
+        "join": "owner",
+        "label": "Commission",
+        "main": [
+          {
+            "display": "metric",
+            "id": "accrued",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/balance",
+              "from": "binding",
+              "name": "state",
+              "path": "/accrued"
+            }
+          },
+          {
+            "derived": "settled-net-total",
+            "display": "metric",
+            "id": "net-paid-out",
+            "label": "Paid out to partner",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/balance",
+              "from": "binding",
+              "name": "state",
+              "path": "/paid"
+            }
+          }
+        ]
+      },
+      {
+        "collection": {
+          "defaultPath": "/balance",
+          "from": "binding",
+          "name": "state",
+          "path": "/settlements"
+        },
+        "detail": [
+          {
+            "display": "metric",
+            "id": "paid",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/paidMinor"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "transfer",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/transferredMinor"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "fee",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/feeMinor"
+            }
+          }
+        ],
+        "detailOf": {
+          "label": "Payout history",
+          "plane": "current",
+          "section": "commission"
+        },
+        "display": "standard",
+        "id": "settlement-row",
+        "label": "Settlement",
+        "main": [
+          {
+            "display": "metric",
+            "id": "outcome",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/status"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "reserved",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/amountMinor"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "ledgerPointer",
+      "meaning": "Ledger obligations, reservations and recognized payouts",
+      "reads": [
+        "accrued",
+        "reserved",
+        "paid"
+      ]
+    }
+  ],
+  "reads": {
+    "accrued": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/accrued",
+      "type": "integer"
+    },
+    "agreementActive": {
+      "from": "document",
+      "meaning": "Agreement activation gate checked before reconciliation can queue or record payout settlements.",
+      "path": "/activation/active",
+      "source": "stateFact-agreementActive",
+      "type": "boolean"
+    },
+    "binding-frozenRate": {
+      "from": "clause",
+      "path": "/bindings/frozenRate",
+      "source": "declared-binding-frozenRate",
+      "type": "documentPointer"
+    },
+    "binding-orderEntries": {
+      "from": "clause",
+      "path": "/bindings/orderEntries",
+      "source": "declared-binding-orderEntries",
+      "type": "documentPointer"
+    },
+    "binding-orders": {
+      "from": "clause",
+      "path": "/bindings/orders",
+      "source": "declared-binding-orders",
+      "type": "documentPointer"
+    },
+    "binding-payoutEntries": {
+      "from": "clause",
+      "path": "/bindings/payoutEntries",
+      "source": "declared-binding-payoutEntries",
+      "type": "documentPointer"
+    },
+    "binding-payouts": {
+      "from": "clause",
+      "path": "/bindings/payouts",
+      "source": "declared-binding-payouts",
+      "type": "documentPointer"
+    },
+    "binding-receipts": {
+      "from": "clause",
+      "path": "/bindings/receipts",
+      "source": "declared-binding-receipts",
+      "type": "documentPointer"
+    },
+    "ledgerPointer": {
+      "defaultIfOmitted": "/balance",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    },
+    "paid": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/paid",
+      "type": "integer"
+    },
+    "reserved": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/reserved",
+      "type": "integer"
+    },
+    "settlementStatuses": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/settlements",
+      "pickEach": "/status",
+      "type": "map<key,text>"
+    }
+  },
+  "rules": {
+    "account": {
+      "dependsOn": [
+        "ledgerPointer"
+      ],
+      "source": [
+        "recognition",
+        "result"
+      ],
+      "text": "A qualifying settled account transfer records the reserved gross obligation as paid and the recipient transfer and fee separately. It requires a reserved entry, matching instruction origin, frozen split, transaction and settlement, full net completion, zero reversals, and no unresolved requests or reservations. A qualifying no-transfer return releases the reservation with zero paid."
+    },
+    "catchup": {
+      "dependsOn": [
+        "binding-payouts",
+        "binding-payoutEntries"
+      ],
+      "source": [
+        "recognition"
+      ],
+      "text": "A configured recovery scan only runs while the agreement is active, has both payout collection and entry bindings, and has an outstanding reservation. It queues an eligible, usable, origin-matched account candidate. The automatic handler checks the configured recovery connection, clause, key, current result and origin again before writing. A stale signal, unreadable outcome or duplicate cannot settle a second time."
+    },
+    "manual": {
+      "dependsOn": [
+        "binding-payouts"
+      ],
+      "source": [
+        "recognition",
+        "recipientResult",
+        "unresolved"
+      ],
+      "text": "The manual route needs a relayed event from the selected child payment path, a native payment instruction with a completed counter and no pending or unknown financial request or outstanding financial reservation. Only retirement, rejection, closure or completed equal to the reserved amount allows recognition of completed less reversed. Attachment alone cannot supply this recipient-confirmed event."
+    }
+  },
+  "semanticText": {
+    "summary": "A payout ledger can recognize matched account transfers and recipient-confirmed payments. Eligible account settlements can be recovered after the agreement is active again.",
+    "topics": {
+      "amountEvidence": {
+        "sources": [
+          "definition"
+        ],
+        "text": "Show accrued and recognized paid independently. Reserved is a separate commitment. Use integer minor units unless the denomination of this ledger is established. Keep totals separate from keyed entries. A partial list cannot justify a total, a zero balance, or a statement that nothing remains unpaid."
+      },
+      "bindings-and-amounts": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`state` is a required pointer binding defaulting to `/balance`. Structural initialization establishes `accrued`, `paid` and `reserved` as zero, with empty `targets` and `settlements`. Missing state does not establish those initialized values.\n\nThe other pointer bindings are optional and have no defaults:\n\n- `receipts` identifies receipt state; `orders` and `orderEntries` identify order documents and their admission records. `accruePercent` reads a matching receipt target's `netReceivedMinor` and an admitted order entry's frozen rate. `frozenRate` is the pointer used **within that entry**, specifying basis points.\n- `payouts` identifies payout documents; `payoutEntries` identifies their admission records. Attachment catch-up and reconciliation require matching usable entries, collection paths and original document identities.\n\nAmounts are integer minor currency units. The supplied definitions do not establish a currency field or currency-consistency check."
+      },
+      "denomination-and-settlement": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "The accrued, paid and reserved counters are distinct. Gross recognized paid can include a fee. A transfer to the recipient is its own settlement fact, with a recorded transfer amount. These counters alone do not determine currency. A composed display can use a common denomination only after proving that the related receipts or settlement set uses the same currency for the same ledger; otherwise the amounts remain in minor units. Do not combine balances across different denominations."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- The supplied definitions establish minor-unit amounts but no authoritative currency field, currency binding or currency-consistency check."
+      },
+      "ledger-actions": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`setTarget` accepts a nonempty `key` without `/` or `~` and a nonnegative integer `amountMinor`. It replaces that key's obligation target and adjusts `accrued` by the change. An absent previous target is treated as zero for this operation; an unchanged target is a duplicate. Decreases are permitted without checking whether existing paid or reserved amounts exceed the revised obligation.\n\n`accruePercent` requires a matching receipt-state event, a usable admitted order and both the receipt amount and frozen rate. Otherwise it skips. It rounds the percentage to the nearest minor unit, with halves rounded up; the receipt basis must be between 0 and 1,000,000,000,000 and the rate between 0 and 10,000 basis points, both integers. Order keys are escaped for ledger storage.\n\n`reserve` defaults `key` and `amountMinor` from the trigger. It requires a valid ledger key and a positive integer amount within the accrued obligation remaining after paid amounts and existing reservations. It creates a `reserved` settlement and increases `reserved`. Reusing a key with the same amount is a duplicate, including after settlement; a different amount is rejected.\n\n`settle` records the entire existing reservation as `paid`, releases its reservation and increases the ledger's `paid` total. An already `paid` settlement is a duplicate; unknown or `closed` settlements are rejected. This action itself does not verify an external transfer.\n\n`closeReservation` accepts `key` and `paidMinor` from its caller. The amount must be an integer from zero through the original reservation amount. It releases an outstanding reservation, adjusts the recorded paid total and sets status to `closed`. It can also revise a previously `paid` or `closed` settlement; an unchanged terminal amount is a duplicate. Thus `closed` can mean zero, partial or full payment and does not make the recorded amount immutable."
+      },
+      "recognizing-payout-outcomes": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`observePayout` reads a direct payout collection member identified by the source event. `catchUpPayout` requires a correlated `Document Attached` event and a usable admission record. Both skip when there is no matching ledger reservation.\n\nFor the exact MyOS Test and Stripe account-to-account instruction types, recognition checks the payout key, reserved gross amount and fee/net breakdown. Invalid payout terms are rejected. A successful result requires an initialized original document, no unresolved financial requests, and an `/accountSettlement` report matching the terms, transaction and instruction origin. Completed payment must equal the net transfer and reversals must be zero. The ledger then closes the reservation with the **gross** amount credited to `paidMinor`, recording `feeMinor` and the **net** `transferredMinor` separately.\n\nA terminal zero-payment result requires zero completed and secured amounts, an empty settlement report, no unresolved financial requests, and either rejection, a declined/failed `payout-secure` request, or a successful `payout-void` request. A void releases secured funds; it is not a refund. Account-transfer recognition applies only while the ledger settlement is `reserved`.\n\nFor other supported payment instructions, recipient-payment recognition requires a live `Payment Event Received` for `/payment`; attachment catch-up does not recognize this route. It requires a recorded completed amount, no unresolved financial requests, and retirement (`settlementOpen` is false), rejection, closure, or completion of the reserved amount. The recognized amount is completed payment net of reversals and must pass `closeReservation` validation. Here unresolved means a financial request is `pending` or `unknown`, or financial reservations remain outstanding.\n\n`reconcilePayouts` skips unless `/activation/active` is true, both payout bindings exist and `reserved` is not zero. A configured nonautomatic invocation scans reserved settlements and emits `MyOS Payout Settlement Ready` events for recognizable admitted account transfers. Emission queues reconciliation; it does not itself update the ledger or confirm a new external payment. The automatic handler rechecks the clause, key, instruction origin and candidate result, and requires a configured `reconcilePayouts` connection before recording settlement. Reactivation alone is not a declared trigger for that scan.\n\nAction connections determine triggers and workflow actors; no actor is fixed for the inherited ledger actions. Configured conditions can prevent execution. These actions use `outcome-v1`: only `acceptedNew` proceeds to connection `after` effects and consumes `once`; duplicate or skipped work does not. Callable actions do not establish a viewer's authority or personal obligation."
+      },
+      "scope": {
+        "sources": [
+          "ledger",
+          "recognition"
+        ],
+        "text": "An installation measures the obligations and payouts connected to that ledger. Call them commission only when the host establishes that business purpose. The fee split belongs to an admitted account transfer. A recipient-confirmed transfer uses its measured confirmed net."
+      }
+    }
+  },
+  "sources": {
+    "account": "myos/dist/package.bluepkg!/package-records.json#/6JxhnzsB1jAFtuth47x3pz5ctnjicWmYsBtHHGwTCwxB/text",
+    "declared-binding-frozenRate": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/frozenRate",
+    "declared-binding-orderEntries": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/orderEntries",
+    "declared-binding-orders": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/orders",
+    "declared-binding-payoutEntries": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/payoutEntries",
+    "declared-binding-payouts": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/payouts",
+    "declared-binding-receipts": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/receipts",
+    "definition": "myos/dist/package.bluepkg::package-records.json#/Dm7RSKsudNMdcVcopgKBkyQCjksLdK8ABEqJqL28irt4",
+    "exact": "myos/dist/package.bluepkg!/package-records.json#/Dm7RSKsudNMdcVcopgKBkyQCjksLdK8ABEqJqL28irt4/text",
+    "ledger": "clause-balance/dist/package.bluepkg!/package-records.json#/8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT/text",
+    "nativeFunctionSet": "myos/dist/package.bluepkg!/package-records.json#/2mThjTWqQSghgtjdRjWhvy1i9EUySyi2V7dTzhsrf3ht/text",
+    "nativeParent": "myos/dist/package.bluepkg!/package-records.json#/8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT/text",
+    "nativeType": "myos/dist/package.bluepkg!/package-records.json#/Dm7RSKsudNMdcVcopgKBkyQCjksLdK8ABEqJqL28irt4/text",
+    "publishedCard": "semantics/cards/Dm7RSKsudNMdcVcopgKBkyQCjksLdK8ABEqJqL28irt4.json#/semanticText",
+    "publishedMetadata": "semantics/cards/Dm7RSKsudNMdcVcopgKBkyQCjksLdK8ABEqJqL28irt4.json#/metadata",
+    "recipientResult": "myos/dist/package.bluepkg!/package-records.json#/9Upnd7HJhtfxFUbXZAcXZJ5fRY9Gtgs5hYzSv1bs6UPc/text",
+    "recognition": "myos/dist/package.bluepkg!/package-records.json#/2mThjTWqQSghgtjdRjWhvy1i9EUySyi2V7dTzhsrf3ht/text",
+    "result": "myos/dist/package.bluepkg!/package-records.json#/RXLPXgcyzM1EnFQehbTmGu9uNc12j8LMvZcHCkhrtyo/text/functions/accountTransferResult",
+    "stateFact-accrued": "publishedMetadata#/stateFacts/0",
+    "stateFact-agreementActive": "publishedMetadata#/stateFacts/10",
+    "stateFact-paid": "publishedMetadata#/stateFacts/1",
+    "stateFact-receiptNetBasis": "publishedMetadata#/stateFacts/9",
+    "stateFact-reserved": "publishedMetadata#/stateFacts/2",
+    "stateFact-settlementAmount": "publishedMetadata#/stateFacts/4",
+    "stateFact-settlementFee": "publishedMetadata#/stateFacts/7",
+    "stateFact-settlementPaid": "publishedMetadata#/stateFacts/6",
+    "stateFact-settlementStatus": "publishedMetadata#/stateFacts/5",
+    "stateFact-settlementTransferred": "publishedMetadata#/stateFacts/8",
+    "stateFact-targetAmount": "publishedMetadata#/stateFacts/3",
+    "unresolved": "myos/dist/package.bluepkg!/package-records.json#/DnxqasX4kahXxEFeX7snKKbkoQfHnotT2vgjED89ggTX/text"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "account",
+          "manual",
+          "catchup"
+        ],
+        "title": "Recognizing payout settlements"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

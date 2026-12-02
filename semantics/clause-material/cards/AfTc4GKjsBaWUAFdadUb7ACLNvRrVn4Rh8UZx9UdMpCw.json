@@ -1,0 +1,181 @@
+{
+  "blueId": "AfTc4GKjsBaWUAFdadUb7ACLNvRrVn4Rh8UZx9UdMpCw",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Usage Limit Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Configured usage limit",
+        "value": "limit",
+        "when": {
+          "present": "limit"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "label": "Counted uses",
+        "value": "used",
+        "when": {
+          "present": "used"
+        }
+      }
+    ]
+  },
+  "overviewExtension": {
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "display": "setting",
+            "id": "configured-limit",
+            "plane": "authored",
+            "read": {
+              "from": "mount",
+              "path": "/parameters/limit"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "usage",
+        "label": "Recorded uses",
+        "main": [
+          {
+            "display": "metric",
+            "id": "used",
+            "plane": "current",
+            "read": {
+              "from": "binding",
+              "name": "usage",
+              "path": "/used"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "limit",
+            "plane": "current",
+            "read": {
+              "from": "binding",
+              "name": "usage",
+              "path": "/limit"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "usage",
+      "businessMeaning": "Deduplicated usage of attributed effects",
+      "unit": "distinct effects"
+    }
+  ],
+  "reads": {
+    "configuredLimit": {
+      "from": "clause",
+      "path": "/parameters/limit",
+      "type": "integer"
+    },
+    "limit": {
+      "atPointer": "usage",
+      "from": "document",
+      "path": "/limit",
+      "type": "integer"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings/record",
+      "type": "map<route,connection>"
+    },
+    "usage": {
+      "from": "clause",
+      "path": "/bindings/usage",
+      "type": "documentPointer"
+    },
+    "used": {
+      "atPointer": "usage",
+      "from": "document",
+      "path": "/used",
+      "type": "integer"
+    }
+  },
+  "rules": {
+    "attribution": {
+      "dependsOn": [
+        "routes"
+      ],
+      "source": [
+        "contract"
+      ],
+      "text": "While Active, count only a qualifying delivery on the configured record connection whose actual actor is the delegate and whose source names this original mandate. Describe the observed effect and its conditions. A direct holder action or a delivery from another mandate is ignored."
+    },
+    "deduplication": {
+      "dependsOn": [
+        "routes",
+        "usage"
+      ],
+      "source": [
+        "contract",
+        "planner"
+      ],
+      "text": "The processing source identity is the default key. A route can supply another text key. A previously seen key has no further effect. Each new key increases used once and emits Usage Recorded with the cumulative count."
+    },
+    "enforcement": {
+      "dependsOn": [
+        "configuredLimit",
+        "usage"
+      ],
+      "source": [
+        "contract"
+      ],
+      "text": "The shared limit is {{configuredLimit}} uses. The recorder can continue beyond it. Only a separate grant predicate or termination connection that actually reads this budget can restrict future work. Registration itself spends no use."
+    }
+  },
+  "semanticText": {
+    "summary": "Counts distinct selected effects attributed to the authorized delegate acting under this exact mandate.",
+    "topics": {
+      "attribution": {
+        "sources": [
+          "contract"
+        ],
+        "text": "A record connection must select the intended committed effect. Identify its source and the business event actually counted. The action requires Active, the actual delegate as actor and the original identity of this same mandate in the source attribution. Direct holder actions, other mandates and mere attempts do not establish a successful use."
+      },
+      "enforcement": {
+        "sources": [
+          "contract"
+        ],
+        "text": "This counter never compares used with limit. It can pass the limit. A separate exact bound grant may check used < limit or a separately installed termination connection may react to the threshold; call out only the enforcement actually present. Counting a completed action cannot retrospectively revoke that action."
+      },
+      "overview": {
+        "sources": [
+          "contract"
+        ],
+        "text": "Display the current cumulative count, then the stored limit in the same unit. The initialized pair (zero, configured limit) describes the initial program only; it cannot supply missing reader state. Use an exact pointer match for any budget restriction and disclose its scope."
+      }
+    }
+  },
+  "sources": {
+    "contract": "clause-mandates/types/usage-limit.blue",
+    "definition": "clause-mandates/dist/package.bluepkg::package-records.json#/AfTc4GKjsBaWUAFdadUb7ACLNvRrVn4Rh8UZx9UdMpCw",
+    "planner": "clause-connections/types/planning-functions.blue#/functions/planConnections"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "attribution",
+          "deduplication",
+          "enforcement"
+        ],
+        "title": "Counting use of the mandate"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

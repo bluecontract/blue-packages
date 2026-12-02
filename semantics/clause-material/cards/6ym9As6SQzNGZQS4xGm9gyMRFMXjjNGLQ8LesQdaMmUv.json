@@ -1,0 +1,81 @@
+{
+  "blueId": "6ym9As6SQzNGZQS4xGm9gyMRFMXjjNGLQ8LesQdaMmUv",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Run On Manual Request Clause",
+  "overview": {
+    "actions": [
+      {
+        "kind": "execute",
+        "label": "Request task work",
+        "onUnknown": "omit",
+        "operation": "request",
+        "requiresOffer": "currentViewerOccurrenceAndRevision"
+      }
+    ],
+    "details": [],
+    "main": []
+  },
+  "provides": [],
+  "reads": {
+    "workKey": {
+      "defaultIfOmitted": "work",
+      "defaultSource": "policy",
+      "from": "clause",
+      "path": "/parameters/workClause",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "allocation": {
+      "dependsOn": [
+        "workKey"
+      ],
+      "source": "launch",
+      "text": "A launch must target the exact Task Work Clause {{workKey}} in this document, which must own the ledger. Each accepted launch allocates a new numbered request, records it as pending and sends the task instructions and mapped input to the performer. Another launch may precede an earlier result."
+    },
+    "route": {
+      "source": "typeSource",
+      "text": "Only a configured initialized trigger or workflow can issue a request. A workflow uses its named party or channel and may run repeatedly unless its own once guard is set. The policy adds no connection of its own."
+    }
+  },
+  "semanticText": {
+    "summary": "This policy exposes a work-request action. Each installed connection determines when it can launch and, for a workflow, whose channel can invoke it.",
+    "topics": {
+      "conditions": {
+        "sources": [
+          "connections",
+          "policy",
+          "launch"
+        ],
+        "text": "Connections may add a launch workflow even to the initialization policy. Choose the declared party before channel. A false when skips the connection. The action’s condition and every applicable group must pass. Input comes from the effective parameter mapping, including forwarded trigger fields only when configured. No input schema is imposed by the launch function. A once latch belongs to its own connection."
+      },
+      "ledger": {
+        "sources": [
+          "launch"
+        ],
+        "text": "Only initialized or workflow sources reach the allocation function successfully. The selected key must identify exactly the Work type and its ledger owner. A launch increments the counter and stores the request identity with pending disposition. Do not infer execution or completion from the counter or an initialization trigger. Report display belongs to the corresponding Work ledger and its per-request identities."
+      }
+    }
+  },
+  "sources": {
+    "connections": "clause-connections/types/planning-functions.blue#/functions",
+    "definition": "blue-tasks/dist/package.bluepkg::package-records.json#/6ym9As6SQzNGZQS4xGm9gyMRFMXjjNGLQ8LesQdaMmUv",
+    "launch": "blue-tasks/types/work-functions.blue#/functions/request",
+    "policy": "blue-tasks/types/task-launch-policy.blue#/parameters/workClause",
+    "typeSource": "blue-tasks/types/run-on-manual-request.blue"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "route",
+          "allocation"
+        ],
+        "title": "Configured work requests"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

@@ -1,0 +1,275 @@
+{
+  "blueId": "6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "usesCurrentCommissionRate",
+      "targetFrom": "binding-rate"
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Commission Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "format": "integer",
+        "label": "Reserved for settlement (minor units)",
+        "unitMeaning": "ledger minor units; only convert to money with a proven same-ledger currency",
+        "value": "reserved",
+        "when": {
+          "present": "reserved"
+        }
+      },
+      {
+        "component": "list",
+        "label": "Payout entries by status",
+        "value": "settlementStatuses",
+        "when": {
+          "knownNonempty": "settlementStatuses"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Current commission rate (basis points)",
+        "value": "rateBps",
+        "when": {
+          "present": "rateBps"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "format": "integer",
+        "label": "Commission accrued (minor units)",
+        "unitMeaning": "ledger minor units; only convert to money with a proven same-ledger currency",
+        "value": "accrued",
+        "when": {
+          "present": "accrued"
+        }
+      },
+      {
+        "component": "field",
+        "format": "integer",
+        "label": "Commission settled before fees (minor units)",
+        "unitMeaning": "ledger minor units; only convert to money with a proven same-ledger currency",
+        "value": "paid",
+        "when": {
+          "present": "paid"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "ledgerPointer",
+      "meaning": "Accrual, reservations and settlements",
+      "reads": [
+        "accrued",
+        "reserved",
+        "paid"
+      ]
+    }
+  ],
+  "reads": {
+    "accrued": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/accrued",
+      "type": "integer"
+    },
+    "binding-orders": {
+      "defaultIfOmitted": "/orders",
+      "defaultSource": "declared-default-orders",
+      "from": "clause",
+      "path": "/bindings/orders",
+      "source": "declared-binding-orders",
+      "type": "documentPointer"
+    },
+    "binding-payouts": {
+      "defaultIfOmitted": "/payouts",
+      "defaultSource": "declared-default-payouts",
+      "from": "clause",
+      "path": "/bindings/payouts",
+      "source": "declared-binding-payouts",
+      "type": "documentPointer"
+    },
+    "binding-rate": {
+      "defaultIfOmitted": "/terms/commissionBps",
+      "defaultSource": "declared-default-rate",
+      "from": "clause",
+      "path": "/bindings/rate",
+      "source": "declared-binding-rate",
+      "type": "documentPointer"
+    },
+    "ledgerPointer": {
+      "defaultIfOmitted": "/balance",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    },
+    "paid": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/paid",
+      "type": "integer"
+    },
+    "rateBps": {
+      "atPointer": "binding-rate",
+      "from": "document",
+      "path": "",
+      "type": "integer"
+    },
+    "reserved": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/reserved",
+      "type": "integer"
+    },
+    "settlementStatuses": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/settlements",
+      "pickEach": "/status",
+      "type": "map<key,text>"
+    }
+  },
+  "rules": {
+    "account": {
+      "dependsOn": [
+        "binding-payouts"
+      ],
+      "source": [
+        "accountReconcile",
+        "nativeFunctionSet"
+      ],
+      "text": "The account method requires an exact supported account-instruction type and method. It waits for pending or unknown financial requests and nonzero financial reservations. A correlated settlement must match frozen terms, origin, transaction and full completed net with zero reversals. Success records gross as paid, net transferred and the fee. Rejection, failed or declined secure, or successful void can close unpaid with both completed and secured zero."
+    },
+    "accrual": {
+      "dependsOn": [
+        "binding-rate",
+        "binding-orders"
+      ],
+      "source": [
+        "accrue",
+        "reversal",
+        "rounding",
+        "targets",
+        "exact"
+      ],
+      "text": "On a covered order’s completed or reversed-payment observation the commission target is the bound agreement rate in basis points times its confirmed captures less reversals, rounded half up per order. Replace the target by difference. The attachment path separately verifies the producing clause, usable correlated entry, matching initialized active order, named-source readiness and valid payment counters."
+    },
+    "manual": {
+      "dependsOn": [
+        "binding-payouts",
+        "ledgerPointer"
+      ],
+      "source": [
+        "settle",
+        "manual"
+      ],
+      "text": "For a manual payout the recognized amount is completed less reversed, within the original reservation. Retirement, rejection, closure or completion of the full reserved amount supplies terminality. All four financial reservation counters must sum to zero. A changed terminal net can adjust a previously closed payout by the difference."
+    },
+    "reserve": {
+      "source": [
+        "exact",
+        "reserve"
+      ],
+      "text": "A new payout-opened event reserves the gross against available commission. A correlated preparation cancellation before a document origin or destination exists can release an outstanding reservation exactly once with no payment. A linked payout needs its own financial outcome."
+    }
+  },
+  "semanticText": {
+    "summary": "Selected order payment observations change keyed commission targets. Manual and account payouts change the separate paid ledger through different settlement rules.",
+    "topics": {
+      "amountEvidence": {
+        "sources": [
+          "definition"
+        ],
+        "text": "Show accrued and recognized paid independently. Reserved is a separate commitment. Use integer minor units unless the denomination of this ledger is established. Keep totals separate from keyed entries. A partial list cannot justify a total, a zero balance, or a statement that nothing remains unpaid."
+      },
+      "availability": {
+        "sources": [
+          "exact",
+          "base"
+        ],
+        "text": "Report the authorized ledger's current balance and reconcile state. Keep external fund movement distinct from the agreement accounting. When a fee is verified, show the recipient transfer separately from the gross paid ledger amount."
+      },
+      "basis": {
+        "sources": [
+          "exact",
+          "base",
+          "accrue"
+        ],
+        "text": "Use the configured rate and the confirmed net receipts admitted for the relevant order. Captures and reversals can change that order's accrual target. Access and selected-source checks govern which order or payout results can be used. A current balance requires the authorized ledger."
+      },
+      "denomination-and-settlement": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "The accrued, paid and reserved counters are distinct. Gross recognized paid can include a fee. A transfer to the recipient is its own settlement fact, with a recorded transfer amount. These counters alone do not determine currency. A composed display can use a common denomination only after proving that the related receipts or settlement set uses the same currency for the same ledger; otherwise the amounts remain in minor units. Do not combine balances across different denominations."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Order capture and reversal observations update the commission target using completed less reversed amounts and the configured rounded basis-points rate. Attachment handling verifies the producing clause, matching prepared item, request correlation, initialized origin, active order and named-source readiness before using its payment totals.\n\nOn the manual payout path the ledger reconciles confirmed captures less reversals and may revise a previously closed payout. For an account-to-account payout it requires both matching settlement evidence and confirmed completion of the net transfer, with no unresolved requests, reservations or reversal. A successful account payout records the gross amount against commission paid and tracks the net transfer and fee separately. A qualifying rejected or returned account payout can release the reservation without recording a payment.\n\nThe inherited ledger initializes accrued, paid and reserved amounts to zero, with empty targets and settlements. It adds integer amounts in minor units. It neither compares the currencies of contributing documents nor converts between currencies.\n\nConfiguration references: `bindings.orders` defaults to `/orders`; `bindings.payouts` defaults to `/payouts`; `bindings.rate` defaults to `/terms/commissionBps`; `bindings.state` defaults to `/balance`."
+      },
+      "methods": {
+        "sources": [
+          "exact",
+          "manual",
+          "account"
+        ],
+        "text": "The reconciliation workflow distinguishes the supported fixed MyOS account instruction from the configured manual route. The exact linked origin and corresponding result select the correct method. A nonterminal payout does not establish paid commission. Paid, reserved and accrued amounts remain distinct."
+      }
+    }
+  },
+  "sources": {
+    "account": "clause-reseller/dist/package.bluepkg!/package-records.json#/DN26M3CbL8eFNiBwarUXqggneU7UdprszQdJVoXAoW7Z/text",
+    "accountReconcile": "clause-reseller/dist/package.bluepkg!/package-records.json#/H7DZcqxhANyw2PJEwVs8wqykqjFseKA1eoUvViDemWcu/text/functions/reconcileAccountPayout",
+    "accrue": "clause-reseller/dist/package.bluepkg!/package-records.json#/6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq/text/actions/confirmed",
+    "base": "clause-reseller/dist/package.bluepkg!/package-records.json#/Hh3FDuHUdfAETMEjKtUR6268f3BTGWcE7829mKidcoXw/text",
+    "declared-binding-orders": "blue-exact:6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq#/bindingTypes/orders",
+    "declared-binding-payouts": "blue-exact:6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq#/bindingTypes/payouts",
+    "declared-binding-rate": "blue-exact:6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq#/bindingTypes/rate",
+    "declared-default-orders": "blue-exact:6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq#/defaultBindings/orders",
+    "declared-default-payouts": "blue-exact:6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq#/defaultBindings/payouts",
+    "declared-default-rate": "blue-exact:6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq#/defaultBindings/rate",
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq",
+    "exact": "clause-reseller/dist/package.bluepkg!/package-records.json#/6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq/text",
+    "manual": "clause-reseller/dist/package.bluepkg!/package-records.json#/Cho63BV9XkrN2CkjzfUdToUDYxxUJyVvDNKHfGRRooqK/text",
+    "nativeFunctionSet": "clause-reseller/dist/package.bluepkg!/package-records.json#/H7DZcqxhANyw2PJEwVs8wqykqjFseKA1eoUvViDemWcu/text",
+    "nativeParent": "clause-reseller/dist/package.bluepkg!/package-records.json#/Hh3FDuHUdfAETMEjKtUR6268f3BTGWcE7829mKidcoXw/text",
+    "nativeType": "clause-reseller/dist/package.bluepkg!/package-records.json#/6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq/text",
+    "publishedCard": "semantics/cards/6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq.json#/semanticText",
+    "publishedMetadata": "semantics/cards/6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq.json#/metadata",
+    "reserve": "clause-reseller/dist/package.bluepkg!/package-records.json#/8RZsD9TREaVADn3r7GSR6WgCZBb8ZMDH27RJ32GkvWvz/text/functions/reserve",
+    "reversal": "clause-reseller/dist/package.bluepkg!/package-records.json#/6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq/text/actions/reversed",
+    "rounding": "blue-money/dist/package.bluepkg!/package-records.json#/868Uc5RNCk85BMMQpwU6TRUEnt5TTcBQ1Ss8TiUdSU5q/text/functions/roundBps",
+    "settle": "clause-reseller/dist/package.bluepkg!/package-records.json#/H7DZcqxhANyw2PJEwVs8wqykqjFseKA1eoUvViDemWcu/text/functions/reconcileManualPayout",
+    "stateFact-accrued": "publishedMetadata#/stateFacts/0",
+    "stateFact-paid": "publishedMetadata#/stateFacts/2",
+    "stateFact-reserved": "publishedMetadata#/stateFacts/1",
+    "targets": "clause-reseller/dist/package.bluepkg!/package-records.json#/8RZsD9TREaVADn3r7GSR6WgCZBb8ZMDH27RJ32GkvWvz/text/functions/setTarget"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "accrual",
+          "manual",
+          "account",
+          "reserve"
+        ],
+        "title": "Commission on receipts and payouts"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

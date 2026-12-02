@@ -1,0 +1,263 @@
+{
+  "blueId": "Cho63BV9XkrN2CkjzfUdToUDYxxUJyVvDNKHfGRRooqK",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Commission Payout Payment Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "status",
+        "slot": "captureWindow",
+        "text": "The payout capture window is closed.",
+        "when": {
+          "equals": [
+            "settlementOpen",
+            false
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Awaiting collection confirmation",
+        "value": "paymentReservedCapture",
+        "when": {
+          "present": "paymentReservedCapture"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Awaiting refund confirmation",
+        "value": "paymentReservedRefund",
+        "when": {
+          "present": "paymentReservedRefund"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Funds held",
+        "value": "paymentSecured",
+        "when": {
+          "present": "paymentSecured"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Collected",
+        "value": "paymentCompleted",
+        "when": {
+          "present": "paymentCompleted"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Refunded",
+        "value": "paymentReversed",
+        "when": {
+          "present": "paymentReversed"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "binding-amount": {
+      "defaultIfOmitted": "/product/totalMinor",
+      "defaultSource": "declared-default-amount",
+      "from": "clause",
+      "path": "/bindings/amount",
+      "source": "declared-binding-amount",
+      "type": "documentPointer"
+    },
+    "binding-instruction": {
+      "defaultIfOmitted": "/payment",
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "source": "stateFact-paymentAccepted",
+      "type": "documentPointer"
+    },
+    "instructionPointer": {
+      "defaultIfOmitted": "/payment",
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "type": "documentPointer"
+    },
+    "payee": {
+      "defaultIfOmitted": "seller",
+      "from": "clause",
+      "path": "/parameters/payee",
+      "type": "text"
+    },
+    "paymentAccepted": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Guarantor acceptance recorded for the instruction, distinct from payment completion.",
+      "path": "/payment/accepted",
+      "source": "stateFact-paymentAccepted",
+      "type": "boolean"
+    },
+    "paymentCompleted": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Cumulative confirmed captures in paymentTerms.currency minor units, before reversals.",
+      "path": "/payment/completed",
+      "source": "stateFact-paymentCompleted",
+      "type": "money-minor"
+    },
+    "paymentCurrency": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Currency of the instruction terms and its monetary ledger.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-paymentCurrency",
+      "type": "currency"
+    },
+    "paymentReservedCapture": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Pending capture reservation in paymentTerms.currency minor units; not confirmed capture.",
+      "path": "/payment/reserved/capture",
+      "source": "stateFact-paymentReservedCapture",
+      "type": "money-minor"
+    },
+    "paymentReservedRefund": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Pending refund reservation in paymentTerms.currency minor units; not confirmed reversal.",
+      "path": "/payment/reserved/refund",
+      "source": "stateFact-paymentReservedRefund",
+      "type": "money-minor"
+    },
+    "paymentReversed": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Confirmed reversals of completed payment in paymentTerms.currency minor units.",
+      "path": "/payment/reversed",
+      "source": "stateFact-paymentReversed",
+      "type": "money-minor"
+    },
+    "paymentSecured": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Remaining secured amount in paymentTerms.currency minor units; not historical authorization.",
+      "path": "/payment/secured",
+      "source": "stateFact-paymentSecured",
+      "type": "money-minor"
+    },
+    "settlementOpen": {
+      "atPointer": "instructionPointer",
+      "from": "document",
+      "path": "/settlementOpen",
+      "type": "boolean"
+    }
+  },
+  "rules": {
+    "manual": {
+      "dependsOn": [
+        "payee",
+        "binding-amount",
+        "binding-instruction"
+      ],
+      "source": [
+        "create",
+        "base"
+      ],
+      "text": "The payment build uses manual bank transfer with the configured payee (default seller) as guarantor to confirm the recipient’s outcome. The payout amount and instruction location use this occurrence’s bindings. The child instruction starts with its capture gate open."
+    },
+    "retire": {
+      "dependsOn": [
+        "binding-instruction"
+      ],
+      "source": [
+        "exact"
+      ],
+      "text": "The child instruction’s partner route refuses retirement for any pending or unknown financial request or nonzero total reserved for secure, capture, void and refund. Successful retirement closes its capture gate and emits a retirement event. It neither refunds past captures nor releases holds or proves the bank transfer."
+    }
+  },
+  "semanticText": {
+    "summary": "The recipient confirms a manual bank-transfer payout on its own instruction. The partner can retire that instruction after outstanding financial work clears.",
+    "topics": {
+      "application": {
+        "sources": [
+          "exact",
+          "instruction"
+        ],
+        "text": "Use the selected admitted payout and correlated outcome before recognizing commission as paid. A payer report, open window or issued instruction alone proves no completed transfer. Explain any retirement, release or remaining activity only if the effective mounted workflow and current facts support it."
+      },
+      "composing-the-overview": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "These values concern the payment at the configured instruction binding, when visible inside this document. Read amount and currency from that same instruction. A reference alone identifies an instruction but supplies no balance. An accepted instruction or a request reservation does not prove that money has moved. Merge amounts with an existing panel for that exact instruction."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The payout instruction starts open for capture. Its `partner` role can invoke retirement. Retirement is refused while a financial request is pending or has an unknown outcome, or while any amount is reserved for secure, capture, void or refund. Successful retirement closes the capture gate and emits `Payout Retired`. Retirement does not issue a refund or void.\n\nRequests execute inside the instruction, where guarantor acceptance and outcome operations are exposed. Preparation or retirement of the payout does not establish that the bank transfer took place. Confirmed completions, reversals and pending reservations remain separate instruction facts.\n\nConfiguration references: `bindings.amount` defaults to `/product/totalMinor`; `bindings.instruction` defaults to `/payment`."
+      },
+      "manual": {
+        "sources": [
+          "exact",
+          "base",
+          "instruction"
+        ],
+        "text": "The build path uses the manual-bank-transfer method and binds the configured recipient as guarantor. The payout instruction opens a settlement window and provides its own evidence. Actual financial completion is confirmed by the designated recipient under the mounted protocol."
+      },
+      "presentation": {
+        "sources": [
+          "exact",
+          "base"
+        ],
+        "text": "Show held, captured and reversed amounts separately in the selected instruction’s currency. Closed capture window belongs in details. Its retire operation belongs to the partner on the child instruction, never to this parent solely because it builds that child."
+      }
+    }
+  },
+  "sources": {
+    "base": "clause-reseller/dist/package.bluepkg!/package-records.json#/Cj6XHZr42k1NJZpBNzq3sD8YhUJxX5Rh4H645726TW1N/text",
+    "create": "clause-reseller/dist/package.bluepkg!/package-records.json#/EdKzAMW4W5fv68J9nALburxLnFfi2k31EXQguvJtZXEi/text/functions/build",
+    "declared-binding-amount": "blue-exact:Cj6XHZr42k1NJZpBNzq3sD8YhUJxX5Rh4H645726TW1N#/bindingTypes/amount",
+    "declared-default-amount": "blue-exact:Cj6XHZr42k1NJZpBNzq3sD8YhUJxX5Rh4H645726TW1N#/defaultBindings/amount",
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/Cho63BV9XkrN2CkjzfUdToUDYxxUJyVvDNKHfGRRooqK",
+    "exact": "clause-reseller/dist/package.bluepkg!/package-records.json#/Cho63BV9XkrN2CkjzfUdToUDYxxUJyVvDNKHfGRRooqK/text",
+    "instruction": "payment-instruction/dist/package.bluepkg!/package-records.json#/ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh/text",
+    "nativeFunctionSet": "clause-reseller/dist/package.bluepkg!/package-records.json#/EdKzAMW4W5fv68J9nALburxLnFfi2k31EXQguvJtZXEi/text",
+    "nativeParent": "clause-reseller/dist/package.bluepkg!/package-records.json#/Cj6XHZr42k1NJZpBNzq3sD8YhUJxX5Rh4H645726TW1N/text",
+    "nativeType": "clause-reseller/dist/package.bluepkg!/package-records.json#/Cho63BV9XkrN2CkjzfUdToUDYxxUJyVvDNKHfGRRooqK/text",
+    "publishedCard": "semantics/cards/Cho63BV9XkrN2CkjzfUdToUDYxxUJyVvDNKHfGRRooqK.json#/semanticText",
+    "publishedMetadata": "semantics/cards/Cho63BV9XkrN2CkjzfUdToUDYxxUJyVvDNKHfGRRooqK.json#/metadata",
+    "stateFact-paymentAccepted": "publishedMetadata#/stateFacts/0",
+    "stateFact-paymentCompleted": "publishedMetadata#/stateFacts/2",
+    "stateFact-paymentCurrency": "publishedMetadata#/stateFacts/6",
+    "stateFact-paymentReservedCapture": "publishedMetadata#/stateFacts/4",
+    "stateFact-paymentReservedRefund": "publishedMetadata#/stateFacts/5",
+    "stateFact-paymentReversed": "publishedMetadata#/stateFacts/3",
+    "stateFact-paymentSecured": "publishedMetadata#/stateFacts/1"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "manual",
+          "retire"
+        ],
+        "title": "Recipient-confirmed commission payout"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

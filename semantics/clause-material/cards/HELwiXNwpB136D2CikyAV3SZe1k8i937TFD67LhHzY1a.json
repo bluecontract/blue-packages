@@ -1,0 +1,513 @@
+{
+  "blueId": "HELwiXNwpB136D2CikyAV3SZe1k8i937TFD67LhHzY1a",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 1,
+  "name": "MyOS Stripe Customer Payment Instruction",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Currency",
+        "value": "currency",
+        "when": {
+          "present": "currency"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Current target",
+        "value": "target",
+        "when": {
+          "present": "target"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Payment limit",
+        "value": "ceiling",
+        "when": {
+          "present": "ceiling"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Currently secured",
+        "value": "secured",
+        "when": {
+          "present": "secured"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Collected",
+        "value": "collected",
+        "when": {
+          "present": "collected"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Refunded",
+        "value": "refunded",
+        "when": {
+          "present": "refunded"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Reserved for collection",
+        "value": "reservedCapture",
+        "when": {
+          "present": "reservedCapture"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Reserved for refund",
+        "value": "reservedRefund",
+        "when": {
+          "present": "reservedRefund"
+        }
+      }
+    ],
+    "main": []
+  },
+  "overviewExtension": {
+    "overviewMoney": {
+      "at": "document",
+      "fields": [
+        {
+          "paths": [
+            "/paymentTerms/amountMinor",
+            "/paymentTerms/limitMinor"
+          ],
+          "planes": [
+            "authored",
+            "current"
+          ],
+          "source": {
+            "kind": "immutable-document",
+            "path": "/paymentTerms/currency"
+          }
+        },
+        {
+          "paths": [
+            "/payment/secured",
+            "/payment/completed",
+            "/payment/reversed",
+            "/payment/targetMinor",
+            "/payment/reserved/secure",
+            "/payment/reserved/capture",
+            "/payment/reserved/refund",
+            "/payment/reserved/void"
+          ],
+          "planes": [
+            "current"
+          ],
+          "source": {
+            "kind": "immutable-document",
+            "path": "/paymentTerms/currency"
+          }
+        },
+        {
+          "paths": [
+            "/payment/requests/*/intent/amountMinor"
+          ],
+          "planes": [
+            "current"
+          ],
+          "source": {
+            "kind": "immutable-document",
+            "path": "/paymentTerms/currency",
+            "rowCurrency": {
+              "collection": "/payment/requests",
+              "paths": [
+                "/currency",
+                "/intent/currency"
+              ]
+            }
+          }
+        }
+      ],
+      "state": {
+        "path": ""
+      }
+    },
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "display": "metric",
+            "id": "reversed",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/reversed"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "target",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/targetMinor"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "reserved-void",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/reserved/void"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "cancellation-pending",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/cancellationPending"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "closed",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/closed"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "payment",
+        "label": "Payment",
+        "main": [
+          {
+            "display": "metric",
+            "id": "secured",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/secured"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "completed",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/completed"
+            }
+          }
+        ]
+      },
+      {
+        "detail": [
+          {
+            "display": "setting",
+            "id": "requested",
+            "plane": "authored",
+            "read": {
+              "from": "document",
+              "path": "/paymentTerms/amountMinor"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "maximum",
+            "plane": "authored",
+            "read": {
+              "from": "document",
+              "path": "/paymentTerms/limitMinor"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "recipient-approval",
+            "plane": "authored",
+            "read": {
+              "from": "document",
+              "path": "/paymentTerms/recipientApprovalRequired"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "payment-terms",
+        "label": "Payment terms",
+        "main": []
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "accepted": {
+      "from": "document",
+      "meaning": "Guarantor accepted the instruction. Initially false, awaiting acceptance or rejection.",
+      "path": "/payment/accepted",
+      "source": "stateFact-accepted",
+      "type": "boolean"
+    },
+    "amountAtIssue": {
+      "from": "document",
+      "path": "/paymentTerms/amountMinor",
+      "type": "integer"
+    },
+    "cancellationPending": {
+      "from": "document",
+      "meaning": "Void awaits a definitive guarantor outcome; blocks new secure and capture requests, including after unknown.",
+      "path": "/payment/cancellationPending",
+      "source": "stateFact-cancellationPending",
+      "type": "boolean"
+    },
+    "captureLocked": {
+      "from": "document",
+      "path": "/payment/locks/capture",
+      "type": "boolean"
+    },
+    "ceiling": {
+      "from": "document",
+      "path": "/paymentTerms/limitMinor",
+      "type": "integer"
+    },
+    "closed": {
+      "from": "document",
+      "meaning": "Successful void closed further charges; refunds may still be requested.",
+      "path": "/payment/closed",
+      "source": "stateFact-closed",
+      "type": "boolean"
+    },
+    "collected": {
+      "from": "document",
+      "path": "/payment/completed",
+      "type": "integer"
+    },
+    "currency": {
+      "from": "document",
+      "meaning": "Instruction currency for monetary terms, requests, reservations and confirmed ledger amounts.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-currency",
+      "type": "text"
+    },
+    "finalResolved": {
+      "from": "document",
+      "meaning": "Guarantor resolved the final target; a different subsequent final amount is prohibited.",
+      "path": "/payment/finalResolved",
+      "source": "stateFact-finalResolved",
+      "type": "boolean"
+    },
+    "fundingConfirmed": {
+      "from": "document",
+      "meaning": "Guarantor confirmed session funding, satisfying initiationGate; no financial ledger amount changes.",
+      "path": "/customerSession/funded",
+      "source": "stateFact-fundingConfirmed",
+      "type": "boolean"
+    },
+    "fundingRequested": {
+      "from": "document",
+      "meaning": "Payer requested funding for the session; this does not establish guarantor-confirmed funding.",
+      "path": "/customerSession/requested",
+      "source": "stateFact-fundingRequested",
+      "type": "boolean"
+    },
+    "payee": {
+      "from": "document",
+      "meaning": "Currently assigned recipient channel from paymentTerms.allowedPayees.",
+      "path": "/payment/payeeChannel",
+      "source": "stateFact-payee",
+      "type": "text"
+    },
+    "recipientApproved": {
+      "from": "document",
+      "meaning": "Current recipient approved; required for capture when recipientApprovalRequired is true; reset on payee change.",
+      "path": "/payment/recipientApproved",
+      "source": "stateFact-recipientApproved",
+      "type": "boolean"
+    },
+    "refundLocked": {
+      "from": "document",
+      "path": "/payment/locks/refund",
+      "type": "boolean"
+    },
+    "refunded": {
+      "from": "document",
+      "path": "/payment/reversed",
+      "type": "integer"
+    },
+    "rejected": {
+      "from": "document",
+      "meaning": "Guarantor rejected the instruction; subsequent acceptance is prohibited.",
+      "path": "/payment/rejected",
+      "source": "stateFact-rejected",
+      "type": "boolean"
+    },
+    "reservedCapture": {
+      "from": "document",
+      "path": "/payment/reserved/capture",
+      "type": "integer"
+    },
+    "reservedRefund": {
+      "from": "document",
+      "path": "/payment/reserved/refund",
+      "type": "integer"
+    },
+    "reservedSecure": {
+      "from": "document",
+      "path": "/payment/reserved/secure",
+      "type": "integer"
+    },
+    "reservedVoid": {
+      "from": "document",
+      "path": "/payment/reserved/void",
+      "type": "integer"
+    },
+    "secured": {
+      "from": "document",
+      "path": "/payment/secured",
+      "type": "integer"
+    },
+    "sessionExpiry": {
+      "from": "document",
+      "meaning": "Funding-request cutoff in Unix microseconds; provision defaults to execution time plus 15 minutes.",
+      "path": "/customerSession/expiresAt",
+      "source": "stateFact-sessionExpiry",
+      "type": "date-micros"
+    },
+    "sessionId": {
+      "from": "document",
+      "meaning": "Guarantor-provided funding session ID; later provision must use the same ID.",
+      "path": "/customerSession/id",
+      "source": "stateFact-sessionId",
+      "type": "text"
+    },
+    "target": {
+      "from": "document",
+      "meaning": "Current payment target in paymentTerms.currency minor units; initially amountMinor, later resolvable by guarantor.",
+      "path": "/payment/targetMinor",
+      "source": "stateFact-target",
+      "type": "integer"
+    },
+    "transaction": {
+      "from": "document",
+      "meaning": "The single guarantor-attached transaction identifier; attachment alone confirms no secured or completed amount.",
+      "path": "/payment/transactionId",
+      "source": "stateFact-transaction",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "inheritedLedger": {
+      "source": [
+        "protocol",
+        "ledger"
+      ],
+      "text": "This exact type inherits the upstream payment protocol. Separate the method, configured parties and terms from the current independently observed ledger. A workflow can request work, with the guarantor confirming each recorded financial result."
+    },
+    "method": {
+      "source": [
+        "exact",
+        "method"
+      ],
+      "text": "The selected customer-payment method can request a customer session. Session creation, opening and access are provider-side stages. The session is separate from instruction acceptance and the confirmed hold, collection or refund."
+    }
+  },
+  "semanticText": {
+    "summary": "Customer-facing Stripe instruction with the shared payment ledger and separately mounted provider workflow.",
+    "topics": {
+      "access": {
+        "sources": [
+          "exact",
+          "protocol"
+        ],
+        "text": "Read only the values available in the viewer's authorized instruction, including explicit zero. Redact provider references and account identifiers. Offer a payment or operator action only if its exact occurrence, viewer, arguments and revision are backed by a current authorized offer."
+      },
+      "controls-and-authority": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Control requests propose payee assignment, transaction details, final amount, or locking/unlocking completion, reversal and details updates. They remain `pending` until the matching guarantor decision. Only success applies the proposal; refusal or failure leaves the control unchanged. Payee and final-amount requests support success or rejection, details updates also support failure, and lock changes support success or failure.\n\nA payee must be predeclared and selected before any completed or reserved capture. Changing it clears `recipientApproved`; only the current recipient workflow can approve. The details lock blocks both payee and details changes. `transactionDetails` must be an object. A resolved `finalAmount` must cover completed and reserved captures and stay within `limitMinor`; after resolution, a different amount is rejected. Capture and refund locks govern new requests, without cancelling existing requests or their later outcomes.\n\nInherited clauses can add configured behavior. Clause amendments require applicable authority and validation before atomic installation. Where an operation invokes active-party checks, an existing activation state must be active, participant access must remain valid, and the workflow actor must remain authorized. An available operation does not establish the current reader's permission or personal obligation. Emitted requests establish intentions; confirmed ledger changes depend on validated guarantor responses."
+      },
+      "customer-funding-session": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `provideSession`, on the guarantor workflow, requires an accepted instruction and a nonempty `sessionId`. Optional `expiresAt` is an integer Unix-microsecond instant later than execution time; omission gives a deadline 900,000,000 microseconds later, or 15 minutes. The operation records the session and emits `Customer Payment Session Ready`. It also creates `paymentAction` with `kind: customer-funding`, the session `id`, and the payer as `party`. This action description grants no authority.\n- Once a session exists, providing the same ID is a duplicate and does not renew its expiry; a different ID is rejected.\n- `requestCustomerFunding`, on the payer workflow, requires the matching session and execution strictly before `expiresAt`. A new request also requires that payment is not closed. It sets `requested` and emits `Customer Funding Requested` with `paymentTerms.amountMinor` and `currency`. A repeated request is a duplicate only after the session and expiry checks pass.\n- `confirmFunding`, on the guarantor workflow, requires the matching existing session. It sets `funded`, removes `paymentAction`, and emits `Customer Funding Confirmed`; repeated confirmation is a duplicate. Its checks do not require a prior funding request, an unexpired session, or an open payment.\n\nFunding confirmation opens the initiation gate. It does not itself attach a transaction, secure funds, or complete payment. The session operations also enforce active-party checks when `/activation` exists."
+      },
+      "inheritedLedger": {
+        "sources": [
+          "protocol",
+          "ledger"
+        ],
+        "text": "This exact type inherits the upstream payment protocol. Separate the method, configured parties and terms from the current independently observed ledger. A workflow can request work, with the guarantor confirming each recorded financial result."
+      },
+      "method": {
+        "sources": [
+          "exact",
+          "method"
+        ],
+        "text": "The selected customer-payment method can request a customer session. Session creation, opening and access are provider-side stages. The session is separate from instruction acceptance and the confirmed hold, collection or refund."
+      },
+      "payment-requests-and-confirmed-outcomes": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The guarantor accepts or rejects the instruction; rejection requires a nonempty reason. Acceptance and rejection cannot replace each other, and conflicting repeated decisions fail. `recordTransactionInitiated` requires acceptance and the initiation gate, and attaches one transaction. `transactionId` must be nonempty and contain neither `/` nor `~`. Optional `initiatedAmount` defaults to `amountMinor` and must be between zero and `limitMinor`; `providerReference` defaults to `transactionId`, while `railType` and `attachmentPoint` default to `unspecified`. A repeated attachment must match exactly. An initiation failure can be recorded after acceptance while no transaction is attached; it does not establish initiation.\n\nFinancial requests may originate through configured participant operations or document rules. Each uses a nonempty `requestId` without `/` or `~`, shared uniquely across financial and control requests. An identical recorded intent is a duplicate; reuse with different content fails. `amount` takes precedence over `amountMinor`; void defaults to the entire remaining secured amount. Amounts must be positive integers no greater than 1,000,000,000,000, except that void may be zero.\n\nNew financial requests require an accepted, initiated transaction and reserve capacity without changing confirmed monetary totals:\n\n- `secure` reserves capacity within the target after completed payments, remaining secured funds and outstanding secure reservations.\n- `capture` requires an assigned payee, its approval when required, an unlocked completion action, sufficient unreserved secured funds, and room within the target.\n- `refund` requires an unlocked reversal action and completed funds not already reversed or reserved for reversal. Refunds remain possible after charges close.\n- `void` must release all remaining authorization. A pending cancellation or outstanding secure, capture or void reservations reject a new void attempt before the request is recorded. While cancellation is pending, further secure and capture requests are blocked.\n\nGuarantor outcome operations must match the recorded request and action. Optional `amount`, `amountMinor`, `amountSecured`, `amountCompleted` and `amountReversed` are assertions that must equal that request's amount; they cannot change it. Non-success outcomes require a nonempty reason.\n\nRequests start `pending`. `unknown` means unresolved and retains the reservation for reconciliation. `declined` means refused, and `failed` means definitive failure; both release the reservation without changing confirmed funds. `succeeded` releases the reservation and applies the recorded amount: secure increases `secured`; capture reduces `secured` and increases cumulative `completed`; refund increases cumulative `reversed`. Successful void clears `secured` and sets `closed`, without refunding completed payments. A definitive void outcome clears `cancellationPending`; an unknown outcome retains it. Identical responses are duplicates; conflicting terminal responses fail.\n\n`secured` is remaining confirmed authorization, including funds still reserved for pending capture or void. `completed` is cumulative successful capture, not net of refunds. `reversed` is cumulative successful refund. These are separate maintained amounts, all in `paymentTerms.currency`; there is no single payment-status field."
+      },
+      "terms-and-initialization": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`paymentTerms.amountMinor` is a positive integer in minor units of `paymentTerms.currency`. `limitMinor` must be at least `amountMinor` and at most 1,000,000,000,000; `currency` must be nonempty text. `payerChannel` and `guarantorChannel` identify declared participant contracts. `allowedPayees` must list declared recipient channels. Optional `payeeChannel` defaults to an empty string, meaning no recipient selected, and any initial selection must belong to `allowedPayees`. `recipientApprovalRequired` must be Boolean.\n\nInitialization requires an empty financial state. It sets `targetMinor` to `amountMinor`, initializes monetary totals and reservations to zero, initializes decision and control flags to false, and emits `Payment Instruction Acceptance Requested`. With clauses, initialization follows successful clause installation and waits for activation when an activation clause exists. These defaults describe initialized state; missing state remains unknown.\n\nThe inherited reservation operations support `paymentTerms.method` values `reservation`, `card` and `myos-customer`, defaulting to `reservation` when absent. This ledger-level method check is distinct from payment execution routing. A separately configured MyOS Payment Method Events clause reads `/paymentDetails/method` for its provider execution announcement. This type sets `paymentTerms.initiationGate` to `/customerSession/funded`. A configured `captureGate` requires its referenced document value to be exactly true for each new capture request."
+      }
+    }
+  },
+  "sources": {
+    "definition": "myos/dist/package.bluepkg::package-records.json#/HELwiXNwpB136D2CikyAV3SZe1k8i937TFD67LhHzY1a",
+    "exact": "myos/dist/package.bluepkg!/package-records.json#/HELwiXNwpB136D2CikyAV3SZe1k8i937TFD67LhHzY1a/text",
+    "ledger": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/confirm",
+    "method": "myos/dist/package.bluepkg!/package-records.json#/E7LRiTh19QD6CpRT1auSpyCoc98xoqU9WLDP7hTHJdn/text",
+    "protocol": "payment-instruction/dist/package.bluepkg!/package-records.json#/mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM/text",
+    "publishedCard": "semantics/cards/HELwiXNwpB136D2CikyAV3SZe1k8i937TFD67LhHzY1a.json#/semanticText",
+    "publishedMetadata": "semantics/cards/HELwiXNwpB136D2CikyAV3SZe1k8i937TFD67LhHzY1a.json#/metadata",
+    "stateFact-accepted": "publishedMetadata#/stateFacts/0",
+    "stateFact-cancellationPending": "publishedMetadata#/stateFacts/14",
+    "stateFact-closed": "publishedMetadata#/stateFacts/13",
+    "stateFact-completed": "publishedMetadata#/stateFacts/7",
+    "stateFact-currency": "publishedMetadata#/stateFacts/3",
+    "stateFact-finalResolved": "publishedMetadata#/stateFacts/5",
+    "stateFact-fundingConfirmed": "publishedMetadata#/stateFacts/18",
+    "stateFact-fundingRequested": "publishedMetadata#/stateFacts/17",
+    "stateFact-payee": "publishedMetadata#/stateFacts/19",
+    "stateFact-recipientApproved": "publishedMetadata#/stateFacts/20",
+    "stateFact-rejected": "publishedMetadata#/stateFacts/1",
+    "stateFact-reservedCapture": "publishedMetadata#/stateFacts/10",
+    "stateFact-reservedRefund": "publishedMetadata#/stateFacts/11",
+    "stateFact-reservedSecure": "publishedMetadata#/stateFacts/9",
+    "stateFact-reservedVoid": "publishedMetadata#/stateFacts/12",
+    "stateFact-reversed": "publishedMetadata#/stateFacts/8",
+    "stateFact-secured": "publishedMetadata#/stateFacts/6",
+    "stateFact-sessionExpiry": "publishedMetadata#/stateFacts/16",
+    "stateFact-sessionId": "publishedMetadata#/stateFacts/15",
+    "stateFact-target": "publishedMetadata#/stateFacts/4",
+    "stateFact-transaction": "publishedMetadata#/stateFacts/2",
+    "transfer": "myos/dist/package.bluepkg!/package-records.json#/6JxhnzsB1jAFtuth47x3pz5ctnjicWmYsBtHHGwTCwxB/text"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "method",
+          "inheritedLedger"
+        ],
+        "title": "MyOS Stripe Customer Payment Instruction"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

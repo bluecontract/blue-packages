@@ -1,0 +1,327 @@
+{
+  "blueId": "3DbWtQEjQQ8dAbyZojU3Mej6pyhGCKtFoWVqWrRECWEo",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "checksReadinessAt",
+      "targetFrom": "readyPath",
+      "use": [
+        "businessMeaning"
+      ]
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Shipment Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Child activation",
+        "onUnknown": "omit",
+        "value": "childActivation",
+        "when": {
+          "knownNonempty": "childActivation"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Carrier tracking identifier",
+        "onUnknown": "omit",
+        "value": "shipmentTrackingid",
+        "when": {
+          "knownNonempty": "shipmentTrackingid"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "onUnknown": "omit",
+        "slot": "relationship",
+        "text": "Instruction attached.",
+        "when": {
+          "equals": [
+            "attachmentStatus",
+            "attached"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "onUnknown": "omit",
+        "slot": "relationship",
+        "text": "Requirement prepared. Awaiting attachment.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "attachmentStatus",
+                "waiting"
+              ]
+            },
+            {
+              "knownNonempty": "requirementRef"
+            }
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "onUnknown": "omit",
+        "slot": "relationship",
+        "text": "Awaiting attachment.",
+        "when": {
+          "equals": [
+            "attachmentStatus",
+            "waiting"
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Shipment status",
+        "onUnknown": "omit",
+        "value": "shipmentStatus",
+        "when": {
+          "present": "shipmentStatus"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "instructionBinding",
+      "businessMeaning": "The child selected for this requirement. Its own ledger or work establishes subsequent outcomes."
+    },
+    {
+      "atPointer": "requestBinding",
+      "businessMeaning": "The reviewed source, terms, participants and relationship for this attachment."
+    }
+  ],
+  "reads": {
+    "actor": {
+      "defaultIfOmitted": "seller",
+      "defaultSource": "sharedPlan",
+      "from": "clause",
+      "path": "/parameters/payee",
+      "type": "text"
+    },
+    "attachmentStatus": {
+      "from": "document",
+      "pathByOccurrence": "/attachmentState_{{clauseKey}}/status",
+      "source": "attachAction"
+    },
+    "childActivation": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "path": "/activation/status"
+    },
+    "fieldPaths": {
+      "from": "clause",
+      "path": "/parameters/fieldPaths",
+      "type": "map<key,text>"
+    },
+    "frozenTerms": {
+      "atPointer": "requestBinding",
+      "from": "document",
+      "path": "/requirements/terms",
+      "type": "blueValue"
+    },
+    "instructionBinding": {
+      "defaultIfOmittedPattern": "/instruction_{{clauseKey}}",
+      "defaultSource": "sharedPlan",
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "type": "documentPointer"
+    },
+    "instructionRef": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Published child reference, if the visible representation is a reference.",
+      "path": "/blueId",
+      "type": "blueValue"
+    },
+    "readyExpected": {
+      "from": "clause",
+      "path": "/parameters/attachWhen/equals",
+      "type": "blueValue"
+    },
+    "readyPath": {
+      "from": "clause",
+      "path": "/parameters/attachWhen/path",
+      "type": "documentPointer"
+    },
+    "relationship": {
+      "atPointer": "requestBinding",
+      "from": "document",
+      "path": "/policy/relationship",
+      "type": "text"
+    },
+    "requestBinding": {
+      "defaultIfOmittedPattern": "/attachmentRequest_{{clauseKey}}",
+      "defaultSource": "sharedPlan",
+      "from": "clause",
+      "path": "/bindings/request",
+      "type": "documentPointer"
+    },
+    "requirementRef": {
+      "atPointer": "requestBinding",
+      "from": "document",
+      "path": "/documentBlueId",
+      "type": "blueValue"
+    },
+    "shipmentStatus": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Shipment state recorded by the instruction; a request alone does not establish delivery.",
+      "path": "/shipment/status",
+      "source": "stateFact-shipmentStatus",
+      "type": "text"
+    },
+    "shipmentTrackingid": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Tracking identifier recorded for this shipment when available.",
+      "path": "/shipment/trackingId",
+      "source": "stateFact-shipmentTrackingid",
+      "type": "text"
+    },
+    "templateTerms": {
+      "from": "clause",
+      "path": "/parameters/template/destination",
+      "type": "blueValue"
+    }
+  },
+  "rules": {
+    "mappedFields": {
+      "dependsOn": [
+        "fieldPaths",
+        "templateTerms"
+      ],
+      "source": "prepare",
+      "text": "The template supplies starting terms. Before freezing a requirement, preparation can replace only mapped fields with supplied values. Only paths beneath paymentTerms, destination or terms are allowed. Unlisted field names or unsupported target paths are rejected.",
+      "whenConfigured": {
+        "present": "fieldPaths"
+      }
+    },
+    "obtain": {
+      "dependsOn": [
+        "actor",
+        "templateTerms"
+      ],
+      "source": "sharedPlan",
+      "text": "{{actor}} can prepare the shipping instruction and attach an initialized, active instance whose original source, terms and parties match the reviewed requirement. An existing instruction must be supplied."
+    },
+    "readinessGate": {
+      "dependsOn": [
+        "readyPath",
+        "readyExpected"
+      ],
+      "source": "ready",
+      "text": "Selection by attachment requires the current value at {{readyPath}} to equal {{readyExpected}}. Preparing a requirement alone does not meet this condition.",
+      "whenConfigured": {
+        "present": "readyPath"
+      }
+    },
+    "relationship": {
+      "source": "hooks",
+      "text": "An instruction-side connection is one-way unless a hook observes the parent. A parent-side hook requires a return link to this initialized parent and the carrier on the parent roster with matching identity and access. A matching existing participant already satisfies the admission requirement."
+    },
+    "retry": {
+      "source": "attachAction",
+      "text": "Repeating the same prepared requirement or the same validated child origin adds no second attachment. Changed preparation and replacement by another origin are refused."
+    },
+    "shippingOutcome": {
+      "source": "shipResponse",
+      "text": "The carrier records acceptance, dispatch or delivery against the corresponding booking. A cancellation or change of destination takes effect only on its matching confirmation."
+    }
+  },
+  "semanticText": {
+    "summary": "The payee prepares the reviewed shipping instruction and attaches an existing initialized instance. The carrier has a separate role in the child.",
+    "topics": {
+      "authority-access": {
+        "sources": [
+          "sharedPlan",
+          "access"
+        ],
+        "text": "Authority management is a distinct exact-review workflow for the actor. It requires an unfrozen parent and a current party lead. An existing authority can be managed only through its own channel. Access registration checks transport evidence. Never infer authority admission from instruction selection alone."
+      },
+      "carrier": {
+        "sources": [
+          "shipResponse"
+        ],
+        "text": "A requested shipment is awaiting a carrier response. Carrier acceptance precedes dispatch and dispatch precedes delivery. A cancellation or address-change request can exist without changing the shipment status. Show tracking only from this child when nonempty."
+      },
+      "identity": {
+        "sources": [
+          "prepare",
+          "checkCandidate",
+          "roster",
+          "attachAction"
+        ],
+        "text": "The parent records the prepared source, instance key, terms and hooks for this occurrence. Normalize the original source as the native check does, then match current child terms, instance key, attachment policy, hooks, active state and required primary party identities. A cross-embedded child must also link to this initialized parent, with matching parties and authority. A repeat attachment with the same valid origin changes nothing. Another origin cannot replace it."
+      },
+      "read-scope": {
+        "sources": [
+          "sharedPlan",
+          "prepare",
+          "attachAction"
+        ],
+        "text": "Read the relationship on the parent and subsequent outcomes only from the child under this occurrence’s instruction binding. A published reference can prove selection without disclosing the child’s activation or business state. The request binding identifies the prepared terms. A similarly named parent or sibling field cannot establish a child outcome."
+      },
+      "reviewed-values": {
+        "sources": [
+          "prepare",
+          "checkCandidate"
+        ],
+        "text": "For each visible fieldPaths entry, identify the input field and destination. Preparation overlays supplied values onto the template before computing its identity, recording its terms and checking candidates. A template amount or delivery detail can therefore differ from the prepared requirement. Omitted fields retain their template values. Use the frozen terms on this occurrence’s request for what was reviewed."
+      },
+      "routes": {
+        "sources": [
+          "sharedPlan",
+          "prepare",
+          "caller",
+          "attachAction"
+        ],
+        "text": "The selected payee channel owns the occurrence-specific prepare and attach workflows. The actor supplies an authority profile when needed. Identical preparation is a duplicate and changed preparation is refused. Exact review is required on participant calls. Automatic triggers require an active parent. A prepared request leaves the relationship waiting until selection succeeds."
+      }
+    }
+  },
+  "sources": {
+    "access": "clause-attachments/types/access-functions.blue#/functions/addAuthority",
+    "attachAction": "clause-attachments/types/functions.blue#/functions/attach",
+    "caller": "clause-attachments/types/functions.blue#/functions/requireInvocation",
+    "checkCandidate": "clause-attachments/types/functions.blue#/functions/checkPreparedCandidate",
+    "definition": "clause-attachments/dist/package.bluepkg::package-records.json#/3DbWtQEjQQ8dAbyZojU3Mej6pyhGCKtFoWVqWrRECWEo",
+    "hooks": "clause-attachments/types/rules.blue#/functions/compileHooks",
+    "prepare": "clause-attachments/types/functions.blue#/functions/prepare",
+    "publishedMetadata": "semantics/cards/3DbWtQEjQQ8dAbyZojU3Mej6pyhGCKtFoWVqWrRECWEo.json#/metadata",
+    "ready": "clause-attachments/types/functions.blue#/functions/requireReady",
+    "roster": "clause-attachments/types/functions.blue#/functions/checkCandidate",
+    "sharedPlan": "clause-attachments/types/plan.blue#/functions/attachmentPlan",
+    "shipResponse": "shipping-instruction/types/functions.blue#/functions/respond",
+    "stateFact-shipmentStatus": "publishedMetadata#/stateFacts/0",
+    "stateFact-shipmentTrackingid": "publishedMetadata#/stateFacts/1",
+    "typeSource": "clause-attachments/types/shipping.blue"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "mappedFields",
+          "obtain",
+          "relationship",
+          "retry",
+          "readinessGate",
+          "shippingOutcome"
+        ],
+        "title": "Shipment"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

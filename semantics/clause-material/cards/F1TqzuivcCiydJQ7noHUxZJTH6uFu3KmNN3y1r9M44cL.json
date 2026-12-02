@@ -1,0 +1,191 @@
+{
+  "blueId": "F1TqzuivcCiydJQ7noHUxZJTH6uFu3KmNN3y1r9M44cL",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Remember First Timestamp",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": []
+  },
+  "provides": [
+    {
+      "atPointer": "resultPath",
+      "meaning": "First retained time at this binding. Native entry time is Unix microseconds. For supplied or fallback values confirm the units with their actual source.",
+      "reads": [
+        "result",
+        "primaryUnavailable"
+      ]
+    }
+  ],
+  "reads": {
+    "fallbackPath": {
+      "from": "clause",
+      "path": "/bindings/fallback",
+      "type": "documentPointer"
+    },
+    "primaryUnavailable": {
+      "atPointer": "unavailablePath",
+      "from": "document",
+      "type": "boolean"
+    },
+    "readyPath": {
+      "from": "clause",
+      "path": "/bindings/ready",
+      "type": "documentPointer"
+    },
+    "result": {
+      "atPointer": "resultPath",
+      "from": "document",
+      "type": "integer"
+    },
+    "resultPath": {
+      "from": "clause",
+      "path": "/bindings/result",
+      "type": "documentPointer"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings",
+      "type": "blueValue"
+    },
+    "sourceReadyPath": {
+      "from": "clause",
+      "path": "/bindings/sourceReady",
+      "type": "documentPointer"
+    },
+    "unavailablePath": {
+      "from": "clause",
+      "path": "/bindings/unavailable",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "fallback": {
+      "dependsOn": [
+        "fallbackPath",
+        "unavailablePath",
+        "readyPath",
+        "sourceReadyPath",
+        "resultPath"
+      ],
+      "source": [
+        "fallback"
+      ],
+      "text": "Fallback can fill an absent result only when a fallback and unavailability marker are bound, the marker is true, every configured readiness gate is exactly true and the candidate is a positive integer. The first retained value wins even if a later primary becomes available. Native entry time uses Unix microseconds. Other sources are copied without conversion.",
+      "whenConfigured": {
+        "all": [
+          {
+            "present": "fallbackPath"
+          },
+          {
+            "present": "unavailablePath"
+          }
+        ]
+      }
+    },
+    "primary": {
+      "dependsOn": [
+        "routes",
+        "resultPath",
+        "unavailablePath"
+      ],
+      "source": [
+        "value",
+        "entry"
+      ],
+      "text": "A connected action records the supplied time or the native entry time if positive and the result is absent. A present invalid time makes no change. A missing native time may mark the primary unavailable. A missing supplied time does so only when explicitly requested and an unused marker is bound."
+    }
+  },
+  "semanticText": {
+    "summary": "The first eligible positive integer time written here remains the start for consumers bound to that result.",
+    "topics": {
+      "actions": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- **`startAt`** reads `params.timestampMicros`. If it is a positive integer and `result` is absent, it records that value. If the parameter is absent, `params.recordUnavailable` is exactly `true`, and `unavailable` is configured but has no value, it records `true` there. A present but invalid timestamp causes no write and does not mark unavailability.\n- **`startFromEntry`** reads the native `timestamp` execution binding. It records a positive integer when `result` is absent. If the native timestamp is absent, it records `unavailable = true` only when that binding is configured and its destination is absent. A present but invalid native timestamp causes no write and does not mark unavailability.\n- **`startFromFallback`** requires an absent `result`, configured `fallback` and `unavailable` bindings, `unavailable` equal to `true`, and all configured readiness gates equal to `true`. It copies a positive integer from `fallback` into `result`; otherwise it makes no change.\n\nThese actions never clear `unavailable`, overwrite an existing unavailability value, or reset `result`. Consequently, `unavailable = true` can coexist with a recorded result. A later primary timestamp cannot replace a fallback already recorded. Primary preference depends on invocation order and the fallback gates, rather than a comparison between candidates.\n\nNative execution timestamps use Unix microseconds. The supplied and fallback values are copied without conversion; the actions check only that they are positive integers, not their provenance or unit correctness. They do not read a clock, and a retained timestamp is not necessarily the wall-clock time of recording.\n\nThe type declares no automatic connections. Configured named connections determine triggers and any workflow actor. Inherited connection guards and action conditions can prevent execution; `once`, when configured, applies per connection and defaults to `false`. Calling an action does not establish that a timestamp was recorded: its guards may leave state unchanged. The committed value at `result` establishes what was retained."
+      },
+      "bindings": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`result` is required. `unavailable`, `fallback`, `ready`, and `sourceReady` are optional. All are document pointers beginning with `/`, excluding the root pointer `/`; no default paths or initial values are defined.\n\n- `result`: destination for the remembered timestamp.\n- `unavailable`: records that an attempted primary source had no timestamp. It is not an invalid-timestamp flag.\n- `fallback`: location of a replacement timestamp candidate.\n- `ready` and `sourceReady`: independent fallback gates. Each configured gate must contain exactly `true`; an omitted binding imposes no gate, while a configured pointer with no value blocks fallback."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- The fallback source has no independent temporal-unit contract in the evidence. Supplied and fallback integers can populate result without verification that they match native Unix microseconds."
+      },
+      "fallback": {
+        "sources": [
+          "mount",
+          "fallback"
+        ],
+        "text": "The fallback route needs an explicit true unavailable marker, a valid positive bound fallback and true at each configured readiness pointer. The marker can remain true after the fallback writes the result. No fallback can overwrite the result. The primary and fallback routes require their own installed trigger or operation."
+      },
+      "presentation": {
+        "sources": [
+          "mount",
+          "entry",
+          "fallback"
+        ],
+        "text": "Follow the actual result binding and the configured trigger to label the time. A missing, masked or unread result is unknown. A visible stored value can set the start of an agreed window only where the consuming rule reads that same pointer."
+      },
+      "primary": {
+        "sources": [
+          "value",
+          "entry"
+        ],
+        "text": "The supplied-time route accepts a positive integer in microseconds. The entry-time route prefers the native time of that operation. Each stops if the result already exists. The first accepted write wins even if a later supplied value is earlier. A present but invalid time is not evidence that the source provided no time."
+      },
+      "render": {
+        "sources": [
+          "value",
+          "entry",
+          "fallback"
+        ],
+        "text": "Expose the recorded clock at its consuming condition or cutoff. A true unavailability marker may coexist with a retained time. Avoid asserting which source won without separate evidence."
+      }
+    }
+  },
+  "sources": {
+    "definition": "clause-connections/dist/package.bluepkg::package-records.json#/F1TqzuivcCiydJQ7noHUxZJTH6uFu3KmNN3y1r9M44cL",
+    "entry": "clause-connections/types/remember-first-timestamp.blue#/actions/startFromEntry",
+    "fallback": "clause-connections/types/remember-first-timestamp.blue#/actions/startFromFallback",
+    "mount": "clause-connections/types/remember-first-timestamp.blue",
+    "publishedCard": "semantics/cards/F1TqzuivcCiydJQ7noHUxZJTH6uFu3KmNN3y1r9M44cL.json#/semanticText",
+    "publishedMetadata": "semantics/cards/F1TqzuivcCiydJQ7noHUxZJTH6uFu3KmNN3y1r9M44cL.json#/metadata",
+    "stateFact-fallbackReadiness": "publishedMetadata#/stateFacts/3",
+    "stateFact-fallbackSourceReadiness": "publishedMetadata#/stateFacts/4",
+    "stateFact-fallbackTimestampCandidate": "publishedMetadata#/stateFacts/2",
+    "stateFact-primaryTimestampUnavailable": "publishedMetadata#/stateFacts/1",
+    "stateFact-rememberedTimestamp": "publishedMetadata#/stateFacts/0",
+    "value": "clause-connections/types/remember-first-timestamp.blue#/actions/startAt"
+  },
+  "surfacePolicy": {
+    "overview": {
+      "mode": "delegated",
+      "reason": "Delegate to any actual same-document consumer bound to the retained time. Its purpose determines the label, units and consequences. Without an exact consumer the helper has no independent business status.",
+      "sources": [
+        "mount",
+        "entry",
+        "fallback"
+      ]
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "primary",
+          "fallback"
+        ],
+        "title": "The start time used by linked rules"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

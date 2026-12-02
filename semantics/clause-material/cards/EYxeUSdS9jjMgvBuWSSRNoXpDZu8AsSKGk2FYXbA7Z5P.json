@@ -1,0 +1,338 @@
+{
+  "blueId": "EYxeUSdS9jjMgvBuWSSRNoXpDZu8AsSKGk2FYXbA7Z5P",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 1,
+  "name": "Bank Transfer Instruction",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": []
+  },
+  "overviewExtension": {
+    "overviewMoney": {
+      "at": "document",
+      "fields": [
+        {
+          "paths": [
+            "/paymentTerms/amountMinor",
+            "/paymentTerms/limitMinor"
+          ],
+          "planes": [
+            "authored",
+            "current"
+          ],
+          "source": {
+            "kind": "immutable-document",
+            "path": "/paymentTerms/currency"
+          }
+        },
+        {
+          "paths": [
+            "/payment/secured",
+            "/payment/completed",
+            "/payment/reversed",
+            "/payment/targetMinor",
+            "/payment/reserved/secure",
+            "/payment/reserved/capture",
+            "/payment/reserved/refund",
+            "/payment/reserved/void"
+          ],
+          "planes": [
+            "current"
+          ],
+          "source": {
+            "kind": "immutable-document",
+            "path": "/paymentTerms/currency"
+          }
+        },
+        {
+          "paths": [
+            "/payment/requests/*/intent/amountMinor"
+          ],
+          "planes": [
+            "current"
+          ],
+          "source": {
+            "kind": "immutable-document",
+            "path": "/paymentTerms/currency",
+            "rowCurrency": {
+              "collection": "/payment/requests",
+              "paths": [
+                "/currency",
+                "/intent/currency"
+              ]
+            }
+          }
+        }
+      ],
+      "state": {
+        "path": ""
+      }
+    },
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "display": "metric",
+            "id": "reversed",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/reversed"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "target",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/targetMinor"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "reserved-void",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/reserved/void"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "cancellation-pending",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/cancellationPending"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "closed",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/closed"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "payment",
+        "label": "Payment",
+        "main": [
+          {
+            "display": "metric",
+            "id": "completed",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/completed"
+            }
+          }
+        ]
+      },
+      {
+        "detail": [
+          {
+            "display": "setting",
+            "id": "requested",
+            "plane": "authored",
+            "read": {
+              "from": "document",
+              "path": "/paymentTerms/amountMinor"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "maximum",
+            "plane": "authored",
+            "read": {
+              "from": "document",
+              "path": "/paymentTerms/limitMinor"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "recipient-approval",
+            "plane": "authored",
+            "read": {
+              "from": "document",
+              "path": "/paymentTerms/recipientApprovalRequired"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "payment-terms",
+        "label": "Payment terms",
+        "main": []
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "activationActive": {
+      "from": "document",
+      "meaning": "Required active flag when Activation exists; current access and actor authority are checked separately.",
+      "path": "/activation/active",
+      "source": "stateFact-activationActive",
+      "type": "boolean"
+    },
+    "bankReference": {
+      "from": "document",
+      "meaning": "Guarantor reference for the recorded bank outcome; a reference alone does not establish completion.",
+      "path": "/bankTransfer/reference",
+      "source": "stateFact-bankReference",
+      "type": "text"
+    },
+    "completedAmount": {
+      "from": "document",
+      "meaning": "Bank-confirmed transfer amount in /paymentTerms/currency minor units; not net of separate refunds.",
+      "path": "/payment/completed",
+      "source": "stateFact-completedAmount",
+      "type": "money-minor"
+    },
+    "confirmedTransactionReference": {
+      "from": "document",
+      "meaning": "Bank reference copied on confirmed completion; unknown and declined bank outcomes do not set it.",
+      "path": "/payment/transactionId",
+      "source": "stateFact-confirmedTransactionReference",
+      "type": "text"
+    },
+    "documentSourcesReady": {
+      "from": "document",
+      "meaning": "Must be true to request or retry a transfer when /clauses/documentSources is installed.",
+      "path": "/sourceLinks/ready",
+      "source": "stateFact-documentSourcesReady",
+      "type": "boolean"
+    },
+    "guarantorChannel": {
+      "from": "document",
+      "meaning": "Channel authorized to accept or reject the instruction and report correlated bank outcomes.",
+      "path": "/paymentTerms/guarantorChannel",
+      "source": "stateFact-guarantorChannel",
+      "type": "text"
+    },
+    "instructionAccepted": {
+      "from": "document",
+      "meaning": "Guarantor acceptance required before requesting a transfer; acceptance does not confirm payment.",
+      "path": "/payment/accepted",
+      "source": "stateFact-instructionAccepted",
+      "type": "boolean"
+    },
+    "instructionRejected": {
+      "from": "document",
+      "meaning": "Guarantor rejection of the instruction, distinct from a later declined transfer.",
+      "path": "/payment/rejected",
+      "source": "stateFact-instructionRejected",
+      "type": "boolean"
+    },
+    "payerChannel": {
+      "from": "document",
+      "meaning": "Channel the public transfer requester must match, in addition to requestTransfer's payer binding.",
+      "path": "/paymentTerms/payerChannel",
+      "source": "stateFact-payerChannel",
+      "type": "text"
+    },
+    "paymentClosed": {
+      "from": "document",
+      "meaning": "True blocks a new bank request. Bank completion does not set this shared closure flag.",
+      "path": "/payment/closed",
+      "source": "stateFact-paymentClosed",
+      "type": "boolean"
+    },
+    "paymentLimit": {
+      "from": "document",
+      "meaning": "Shared approved limit in /paymentTerms/currency minor units; at least amountMinor and at most 1,000,000,000,000.",
+      "path": "/paymentTerms/limitMinor",
+      "source": "stateFact-paymentLimit",
+      "type": "money-minor"
+    },
+    "transferAmount": {
+      "from": "document",
+      "meaning": "Full transfer amount read by request and confirmation, in /paymentTerms/currency minor units.",
+      "path": "/paymentTerms/amountMinor",
+      "source": "stateFact-transferAmount",
+      "type": "money-minor"
+    },
+    "transferCurrency": {
+      "from": "document",
+      "meaning": "Instruction currency for requested and confirmed amounts; confirmation must match it exactly.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-transferCurrency",
+      "type": "currency"
+    },
+    "transferGate": {
+      "from": "document",
+      "meaning": "Optional document pointer whose value must be true for a new transfer request; retries bypass this check.",
+      "path": "/paymentTerms/transferGate",
+      "source": "stateFact-transferGate",
+      "type": "text"
+    },
+    "transferRequestId": {
+      "from": "document",
+      "meaning": "Identifier of the single bank transfer; all outcomes and retries correlate to it.",
+      "path": "/bankTransfer/requestId",
+      "source": "stateFact-transferRequestId",
+      "type": "text"
+    },
+    "transferStatus": {
+      "from": "document",
+      "meaning": "idle: no request; requested: awaits guarantor; unknown: awaits reconciliation; completed/declined: final.",
+      "path": "/bankTransfer/status",
+      "source": "stateFact-transferStatus",
+      "type": "text"
+    }
+  },
+  "rules": {},
+  "semanticText": {
+    "summary": "Represents one payer-requested bank transfer with a separate outcome reported by the guarantor. Requesting the transfer does not confirm payment. `paymentTerms.method` is `bank-transfer` and `paymentTerms.evidence` is `bankConfirmation`. There is no synthetic card authorization or capture; a refund requires a separate transfer instruction.",
+    "topics": {
+      "initialization-and-terms": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The included `clauses.bankTransferState` supplies structural state through its `state` binding, defaulting to `/bankTransfer`. Successful clause installation initializes absent state with `status: idle`, `requestId: \"\"` and `reference: \"\"`, even before Activation is ready. Existing object state is preserved. Bank operations use `/bankTransfer` directly; changing the structural binding alone does not redirect them.\n\nThe shared payment ledger initializes after `Clauses Initialized` or `Document Activated` only when `/payment/accepted` is absent and either no `activation` clause exists or `/activation/active` is true. Initialization requires an empty payment ledger and validates:\n\n- `paymentTerms.amountMinor`: a positive integer in minor units of `paymentTerms.currency`.\n- `paymentTerms.limitMinor`: an integer at least `amountMinor`, no greater than 1,000,000,000,000. `currency` must be nonempty text.\n- `payerChannel`, `guarantorChannel` and every entry in the required `allowedPayees` list: nonempty channel identifiers without `/` or `~`, with corresponding contracts.\n- `recipientApprovalRequired`: a Boolean. Optional `payeeChannel` defaults to `\"\"`; a nonempty value must belong to `allowedPayees`. The bank request itself does not require `recipientApproved`.\n\nInitialization sets `payment.accepted`, `payment.rejected` and `payment.closed` to false, `payment.completed` to zero and `payment.transactionId` to `\"\"`, and emits `Payment Instruction Acceptance Requested`. Missing state is unknown, not an initialized value.\n\nThe guarantor uses `acceptPaymentInstruction` or `rejectPaymentInstruction`. Acceptance allows an empty request and an optional `reason`, defaulting to `\"\"`; rejection requires a nonempty text reason. A recorded decision cannot be reversed, and only an identical repeat is a no-op. Acceptance is distinct from transfer completion.\n\nWith `/activation` present, acceptance and all four public bank-transfer operations require active status, valid participant access and a currently authorized party or representative channel. The inherited rejection operation has no active-party precheck."
+      },
+      "recording-the-outcome": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`confirmTransfer`, `declineTransfer` and `reportTransferUnknown` are bound to `guarantor` and also check `paymentTerms.guarantorChannel`. Each requires the recorded `requestId` and a nonempty bank `reference` of at most 256 characters. The permitted business fields are `requestId`, `reference`, `amountMinor` and `currency`.\n\n`confirmTransfer` requires `amountMinor` and `currency` to exactly match `paymentTerms`. The other two operations allow those fields to be omitted; supplied values are not checked against the terms or used to change financial amounts. Both requesting and confirming read the terms at execution: the bank record stores no amount or currency snapshot.\n\n`bankTransfer.status` distinguishes:\n\n- `idle`: structural initialization, with no recorded request.\n- `requested`: awaiting a guarantor outcome.\n- `unknown`: unresolved, awaiting reconciliation against the same request.\n- `completed`: confirmed transfer.\n- `declined`: definitive refusal of that transfer.\n\nA new outcome can replace `requested` or `unknown`. `completed` and `declined` are terminal. Repeating the same status requires the same reference and produces no changes or events; a repeated confirmation must still match the amount and currency. Conflicting terminal outcomes are rejected.\n\nConfirmation sets `payment.completed` to `paymentTerms.amountMinor`, copies the reference to `payment.transactionId`, and emits `Payment Completed` with `amountCompleted`, `evidence: bankConfirmation`, `reference` and `requestId`. Every newly recorded bank outcome also emits `Bank Transfer Event` with `kind: Transfer Outcome`. Unknown and declined outcomes do not record transferred money. Bank outcomes leave `payment.closed`, secured funds, reversal totals and reservation balances unchanged; the completed amount is not net of a separate refund.\n\nInherited reservation-based financial/control requests and transaction attachment reject this payment method. Inherited payment response operations still require their own matching recorded requests and do not substitute for bank confirmation. Separately, `recordTransactionInitiationFailed` can record a guarantor's nonempty reason against a request identifier while the instruction is accepted and `payment.transactionId` is empty. Identical repeats are harmless, conflicting repeats fail, and these reports do not change `bankTransfer.status`."
+      },
+      "requesting-the-transfer": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`requestTransfer` is bound to `payer` and also checks the caller against `paymentTerms.payerChannel`. Its only input is `requestId`, a nonempty string of at most 128 characters. It requires `payment.accepted` to be true. If `clauses.documentSources` exists, `sourceLinks.ready` must be true.\n\nA new request also requires `payment.closed` not to be true. If `paymentTerms.transferGate` exists, the document value at that pointer must be true. Success records the identifier, sets `bankTransfer.status` to `requested`, and emits a `Bank Transfer Event` with `kind: Transfer Requested`, the amount and currency from `paymentTerms`, and the request identifier. This records an intention, not money movement.\n\nOnce an identifier is recorded, a different identifier is rejected, including after a decline. Repeating the same identifier produces no new request or event. Such retries still check authority, acceptance and document-source readiness, but do not recheck closure or `transferGate`."
+      }
+    }
+  },
+  "sources": {
+    "definition": "acme-bank/dist/package.bluepkg::package-records.json#/EYxeUSdS9jjMgvBuWSSRNoXpDZu8AsSKGk2FYXbA7Z5P",
+    "publishedCard": "semantics/cards/EYxeUSdS9jjMgvBuWSSRNoXpDZu8AsSKGk2FYXbA7Z5P.json#/semanticText",
+    "publishedMetadata": "semantics/cards/EYxeUSdS9jjMgvBuWSSRNoXpDZu8AsSKGk2FYXbA7Z5P.json#/metadata",
+    "stateFact-activationActive": "publishedMetadata#/stateFacts/13",
+    "stateFact-bankReference": "publishedMetadata#/stateFacts/2",
+    "stateFact-completedAmount": "publishedMetadata#/stateFacts/5",
+    "stateFact-confirmedTransactionReference": "publishedMetadata#/stateFacts/6",
+    "stateFact-documentSourcesReady": "publishedMetadata#/stateFacts/14",
+    "stateFact-guarantorChannel": "publishedMetadata#/stateFacts/12",
+    "stateFact-initiationFailureCount": "publishedMetadata#/stateFacts/16",
+    "stateFact-instructionAccepted": "publishedMetadata#/stateFacts/3",
+    "stateFact-instructionRejected": "publishedMetadata#/stateFacts/4",
+    "stateFact-payerChannel": "publishedMetadata#/stateFacts/11",
+    "stateFact-paymentClosed": "publishedMetadata#/stateFacts/7",
+    "stateFact-paymentLimit": "publishedMetadata#/stateFacts/10",
+    "stateFact-transferAmount": "publishedMetadata#/stateFacts/8",
+    "stateFact-transferCurrency": "publishedMetadata#/stateFacts/9",
+    "stateFact-transferGate": "publishedMetadata#/stateFacts/15",
+    "stateFact-transferRequestId": "publishedMetadata#/stateFacts/1",
+    "stateFact-transferStatus": "publishedMetadata#/stateFacts/0"
+  },
+  "terms": {
+    "sections": []
+  }
+}

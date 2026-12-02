@@ -1,0 +1,159 @@
+{
+  "blueId": "934DN3CYEM5peFkFLfRBjmtUj16pn579zmbrvdVrKHs8",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 3,
+  "name": "Mandate Termination Clause",
+  "overview": {
+    "actions": [
+      {
+        "kind": "execute",
+        "label": "End delegation",
+        "onUnknown": "omit",
+        "operation": "terminate",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "equals": [
+            "status",
+            "Active"
+          ]
+        }
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Termination time (Unix microseconds)",
+        "value": "terminatedAt",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "status",
+                "Terminated"
+              ]
+            },
+            {
+              "present": "terminatedAt"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "slot": "termination",
+        "text": "The mandate has ended.",
+        "when": {
+          "equals": [
+            "status",
+            "Terminated"
+          ]
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "connections": {
+      "from": "clause",
+      "path": "/bindings/terminate",
+      "type": "map<route,connection>"
+    },
+    "status": {
+      "from": "document",
+      "path": "/status",
+      "type": "text"
+    },
+    "terminatedAt": {
+      "from": "document",
+      "path": "/terminatedAt",
+      "type": "integer"
+    }
+  },
+  "rules": {
+    "owner": {
+      "source": [
+        "lifecycle",
+        "protocol"
+      ],
+      "text": "Separately, the authority holder may terminate a Pending or Active mandate with a nonempty reason through its native operation. A pending mandate cannot be ended by this clause’s Active-only trigger."
+    },
+    "phases": {
+      "source": [
+        "contract",
+        "lifecycle",
+        "scopeType"
+      ],
+      "text": "Only while Active does an admitted clause action emit an internal termination request. The configured reason defaults to “Approved termination condition reached”. Native operation mandate processing clears the scope, records permanent termination and its causal timestamp, and stops. Previously committed actions stand."
+    },
+    "trigger": {
+      "dependsOn": [
+        "connections"
+      ],
+      "source": [
+        "contract",
+        "planner"
+      ],
+      "text": "Each installed connection has its own trigger, condition and reason. Use its named workflow caller, observed event or change, or timer deadline and policy. A timer reaching its nominal deadline alone grants no action and proves no termination."
+    }
+  },
+  "semanticText": {
+    "summary": "An installed connection may end an active mandate immediately.",
+    "topics": {
+      "owner": {
+        "sources": [
+          "lifecycle",
+          "contract"
+        ],
+        "text": "The inherited owner operation can separately terminate while Pending or Active with a nonempty reason. Its availability is independent of the Active-only action installed by this clause. Multiple routes act on the same mandate."
+      },
+      "timing": {
+        "sources": [
+          "contract",
+          "planner"
+        ],
+        "text": "Absolute deadlines are Unix microseconds. Relative deadlines add a positive delayMs in milliseconds to the selected event; first retains the first arming, latest replaces its pending keyed request. A cancellation request or arming alone is not proof of cancellation or firing. No workflow button belongs to an automatic source."
+      },
+      "trigger": {
+        "sources": [
+          "contract"
+        ],
+        "text": "Read each termination connection separately. A workflow has an eligible caller on its bound channel. A timer is automatic and uses its own timestamp. Document-change and event routes respond to their configured signals. Preserve each reason and each route’s own guard. Existence of a timer or passing its timestamp alone does not establish a committed termination."
+      }
+    }
+  },
+  "sources": {
+    "contract": "clause-mandates/types/termination.blue",
+    "definition": "clause-mandates/dist/package.bluepkg::package-records.json#/934DN3CYEM5peFkFLfRBjmtUj16pn579zmbrvdVrKHs8",
+    "lifecycle": "blue-mandates/types/mandate.blue",
+    "planner": "clause-connections/types/planning-functions.blue#/functions/planConnections",
+    "protocol": "blue-mandates/spec/mandates.md",
+    "scopeType": "blue-mandates/types/operation-mandate.blue"
+  },
+  "temporalFields": [
+    {
+      "from": "clause",
+      "path": "/bindings/terminate/*/timestamp",
+      "sibling": {
+        "equals": "timer",
+        "field": "on"
+      },
+      "unit": "unix-microseconds"
+    }
+  ],
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "trigger",
+          "phases",
+          "owner"
+        ],
+        "title": "Ending delegated authority"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

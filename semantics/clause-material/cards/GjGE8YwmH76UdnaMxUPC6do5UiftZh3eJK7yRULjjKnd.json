@@ -1,0 +1,245 @@
+{
+  "blueId": "GjGE8YwmH76UdnaMxUPC6do5UiftZh3eJK7yRULjjKnd",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Representation Clause",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {},
+        "kind": "execute",
+        "label": "Prepare delegation",
+        "onUnknown": "omit",
+        "operation": "grant",
+        "requiresOffer": "currentViewerOccurrenceAndRevision"
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Operations listed in the mandate",
+        "value": "operations",
+        "when": {
+          "present": "operations"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Owner",
+        "value": "owner",
+        "when": {
+          "present": "owner"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Delegate",
+        "value": "delegate",
+        "when": {
+          "present": "delegate"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Delegated target location",
+        "value": "target",
+        "when": {
+          "present": "target"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "slot": "authority",
+        "text": "Awaiting the holder’s approval.",
+        "when": {
+          "equals": [
+            "status",
+            "Pending"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "authority",
+        "text": "Delegation active. Only matching grants may be used.",
+        "when": {
+          "equals": [
+            "status",
+            "Active"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "authority",
+        "text": "Delegation ended. Its operation scope was cleared.",
+        "when": {
+          "equals": [
+            "status",
+            "Terminated"
+          ]
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "mandate",
+      "businessMeaning": "Embedded operation mandate"
+    }
+  ],
+  "reads": {
+    "approvedAt": {
+      "atPointer": "mandate",
+      "from": "document",
+      "path": "/approvedAt",
+      "type": "integer"
+    },
+    "delegate": {
+      "from": "clause",
+      "path": "/parameters/delegate",
+      "type": "channel"
+    },
+    "grantRoutes": {
+      "from": "clause",
+      "path": "/bindings/grant",
+      "type": "map<route,connection>"
+    },
+    "mandate": {
+      "defaultIfOmitted": "/mandate",
+      "from": "clause",
+      "path": "/bindings/mandate",
+      "type": "documentPointer"
+    },
+    "operations": {
+      "from": "clause",
+      "path": "/parameters/operations",
+      "type": "list<operation>"
+    },
+    "owner": {
+      "from": "clause",
+      "path": "/parameters/owner",
+      "type": "channel"
+    },
+    "status": {
+      "atPointer": "mandate",
+      "from": "document",
+      "path": "/status",
+      "type": "text"
+    },
+    "target": {
+      "from": "clause",
+      "path": "/parameters/target",
+      "type": "documentPointer"
+    },
+    "terminatedAt": {
+      "atPointer": "mandate",
+      "from": "document",
+      "path": "/terminatedAt",
+      "type": "integer"
+    }
+  },
+  "rules": {
+    "approval": {
+      "dependsOn": [
+        "owner",
+        "delegate"
+      ],
+      "source": [
+        "protocol",
+        "contract"
+      ],
+      "text": "Genuine initialization creates a Pending mandate. The holder must directly approve its exact pending version before the delegate can use a matching grant. Self-approval is unavailable and the delegate need not countersign. Authority requires valid history at the candidate action and a complete matching grant on the target."
+    },
+    "creation": {
+      "dependsOn": [
+        "owner",
+        "delegate",
+        "grantRoutes",
+        "mandate"
+      ],
+      "source": [
+        "contract"
+      ],
+      "text": "Only {{owner}} acting through its installed route may prepare this mandate for {{delegate}}, whose channel must be declared. Any existing value at the destination yields a duplicate after these checks without granting or replacing authority."
+    },
+    "end": {
+      "source": [
+        "protocol"
+      ],
+      "text": "The holder may terminate a pending or active mandate with a nonempty reason. This permanently clears its operation scope and stops future use without reversing prior target actions."
+    },
+    "scope": {
+      "dependsOn": [
+        "operations",
+        "target",
+        "owner"
+      ],
+      "source": [
+        "contract",
+        "protocol"
+      ],
+      "text": "Each listed operation {{operations}} applies to the initialized original at the configured target, on the owner channel. Repeated names create one grant; an empty list creates none. These grants carry no quantity limit or added request predicate. Every target call remains subject to its own checks."
+    }
+  },
+  "semanticText": {
+    "summary": "Allows the named owner to prepare a separate delegation for a named representative, listing operations on one target.",
+    "topics": {
+      "approval": {
+        "sources": [
+          "contract",
+          "protocol"
+        ],
+        "text": "The mandate is created at the bound destination, where its original initialization establishes Pending. The owner must directly approve its exact pending version before the distinct delegate can act. The actor remains the delegate on each submitted action. A prior value at the destination yields a duplicate without comparing or replacing that value."
+      },
+      "creation": {
+        "sources": [
+          "contract"
+        ],
+        "text": "Only the configured owner channel can prepare the mandate, and the declared delegate channel must exist. Owner, delegate, target and operation names come from the installed clause. A listed representative or a role in the roster has no general permission to exercise that party’s operations."
+      },
+      "end": {
+        "sources": [
+          "protocol",
+          "contract"
+        ],
+        "text": "The owner may permanently terminate a pending or active mandate with a nonempty reason. Its operation scope clears and processing stops. Successful prior target actions keep their effects. Read the state of the bound mandate to establish its phase only when permitted to this viewer."
+      },
+      "scope": {
+        "sources": [
+          "contract"
+        ],
+        "text": "Every listed operation becomes a grant on the owner channel for the exact target’s initialized original identity. An empty operation list creates no target grants. They introduce neither a numerical use limit nor a request predicate. The target’s own checks remain in force at every use."
+      },
+      "state": {
+        "sources": [
+          "contract",
+          "protocol"
+        ],
+        "text": "Read the lifecycle under the bound mandate. Pending and Active describe that embedded mandate, not the host document. Its timestamps are causal Unix microseconds. A host grant prepares the fixed terms; native approval and termination are distinct operations on the embedded mandate. Never expose them as host CTAs."
+      }
+    }
+  },
+  "sources": {
+    "contract": "clause-representation/types/clause.blue",
+    "definition": "clause-representation/dist/package.bluepkg::package-records.json#/GjGE8YwmH76UdnaMxUPC6do5UiftZh3eJK7yRULjjKnd",
+    "protocol": "blue-mandates/spec/mandates.md"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "creation",
+          "scope",
+          "approval",
+          "end"
+        ],
+        "title": "Delegated operations"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

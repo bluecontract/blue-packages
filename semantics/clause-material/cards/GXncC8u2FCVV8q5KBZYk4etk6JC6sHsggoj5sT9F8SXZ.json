@@ -1,0 +1,331 @@
+{
+  "blueId": "GXncC8u2FCVV8q5KBZYk4etk6JC6sHsggoj5sT9F8SXZ",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "ACME Bank Payment",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Awaiting collection confirmation",
+        "value": "paymentReservedCapture",
+        "when": {
+          "present": "paymentReservedCapture"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Awaiting refund confirmation",
+        "value": "paymentReservedRefund",
+        "when": {
+          "present": "paymentReservedRefund"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "instructionDecision",
+        "text": "The guarantor declined the payment instruction.",
+        "when": {
+          "equals": [
+            "rejected",
+            true
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "instructionDecision",
+        "text": "The guarantor accepted the payment instruction.",
+        "when": {
+          "equals": [
+            "paymentAccepted",
+            true
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Funds held",
+        "value": "paymentSecured",
+        "when": {
+          "present": "paymentSecured"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Collected",
+        "value": "paymentCompleted",
+        "when": {
+          "present": "paymentCompleted"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Refunded",
+        "value": "paymentReversed",
+        "when": {
+          "present": "paymentReversed"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "binding-instruction",
+      "meaning": "Instruction created at this occurrence’s bound destination, when its recorded identity matches."
+    }
+  ],
+  "reads": {
+    "binding-amount": {
+      "defaultIfOmitted": "/product/totalMinor",
+      "defaultSource": "declared-default-amount",
+      "from": "clause",
+      "path": "/bindings/amount",
+      "source": "declared-binding-amount",
+      "type": "documentPointer"
+    },
+    "binding-instruction": {
+      "defaultIfOmitted": "/payment",
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "source": "stateFact-paymentAccepted",
+      "type": "documentPointer"
+    },
+    "paymentAccepted": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Guarantor acceptance recorded for the instruction, distinct from payment completion.",
+      "path": "/payment/accepted",
+      "source": "stateFact-paymentAccepted",
+      "type": "boolean"
+    },
+    "paymentCompleted": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Cumulative confirmed captures in paymentTerms.currency minor units, before reversals.",
+      "path": "/payment/completed",
+      "source": "stateFact-paymentCompleted",
+      "type": "money-minor"
+    },
+    "paymentCurrency": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Currency of the instruction terms and its monetary ledger.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-paymentCurrency",
+      "type": "currency"
+    },
+    "paymentReservedCapture": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Pending capture reservation in paymentTerms.currency minor units; not confirmed capture.",
+      "path": "/payment/reserved/capture",
+      "source": "stateFact-paymentReservedCapture",
+      "type": "money-minor"
+    },
+    "paymentReservedRefund": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Pending refund reservation in paymentTerms.currency minor units; not confirmed reversal.",
+      "path": "/payment/reserved/refund",
+      "source": "stateFact-paymentReservedRefund",
+      "type": "money-minor"
+    },
+    "paymentReversed": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Confirmed reversals of completed payment in paymentTerms.currency minor units.",
+      "path": "/payment/reversed",
+      "source": "stateFact-paymentReversed",
+      "type": "money-minor"
+    },
+    "paymentSecured": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Remaining secured amount in paymentTerms.currency minor units; not historical authorization.",
+      "path": "/payment/secured",
+      "source": "stateFact-paymentSecured",
+      "type": "money-minor"
+    },
+    "recipientApproval": {
+      "defaultIfOmitted": false,
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/recipientApprovalRequired",
+      "source": "buildInstruction",
+      "type": "boolean"
+    },
+    "rejected": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/rejected",
+      "source": "childProtocol",
+      "type": "boolean"
+    },
+    "startingAmount": {
+      "defaultIfOmitted": 0,
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/amountMinor",
+      "source": "buildInstruction",
+      "type": "money-minor"
+    },
+    "startingCurrency": {
+      "defaultIfOmitted": "EUR",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/currency",
+      "source": "buildInstruction",
+      "type": "currency"
+    },
+    "startingGuarantor": {
+      "defaultIfOmitted": "guarantor",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/guarantor",
+      "source": "buildInstruction",
+      "type": "text"
+    },
+    "startingPayee": {
+      "defaultIfOmitted": "seller",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/payee",
+      "source": "buildInstruction",
+      "type": "text"
+    },
+    "startingPayer": {
+      "defaultIfOmitted": "customer",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/payer",
+      "source": "buildInstruction",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "bankAuthority": {
+      "dependsOn": [
+        "startingPayer",
+        "startingPayee",
+        "startingGuarantor"
+      ],
+      "source": [
+        "exact",
+        "setup",
+        "bank",
+        "instruction",
+        "buildInstruction"
+      ],
+      "text": "The named guarantor acts through the instruction’s guarantor channel to accept the instruction and report financial outcomes. A request to hold funds, collect or refund money reaches the bank for external execution when the bank event adapter is installed. A request alone leaves the movement unconfirmed."
+    },
+    "initialTerms": {
+      "dependsOn": [
+        "startingAmount",
+        "binding-amount",
+        "startingCurrency"
+      ],
+      "source": [
+        "buildInstruction"
+      ],
+      "text": "The instruction starts with the positive configured amount, otherwise the amount at the agreed fallback location when the instruction is created. The initial amount and limit are equal, between 1 and 1,000,000,000,000 minor units of the configured currency."
+    },
+    "payeeApproval": {
+      "dependsOn": [
+        "recipientApproval"
+      ],
+      "source": [
+        "buildInstruction",
+        "childProtocol"
+      ],
+      "text": "Collection also requires approval from the currently selected payee. An accepted change of payee clears that approval.",
+      "whenConfigured": {
+        "equals": [
+          "recipientApproval",
+          true
+        ]
+      }
+    }
+  },
+  "semanticText": {
+    "summary": "One bank-confirmed payment uses the standard instruction ledger. The bank adapter relays requests to an external executor.",
+    "topics": {
+      "adapter-selection": {
+        "sources": [
+          "setup",
+          "buildInstruction",
+          "transfer"
+        ],
+        "text": "Bank Payment Setup supplies the bank adapter under the bank key. An explicit instructionClauses entry on that key overrides it. Read the effective child before attributing those signals. The separate transfer-only contract has a different ledger and is selected only by its own exact type."
+      },
+      "amount-and-identity": {
+        "sources": [
+          "buildInstruction"
+        ],
+        "text": "Use the declared price source when a fixed positive amount is absent. Its current value may have changed since creation. Display the instruction’s own agreed amount and currency and its confirmed ledger at the bound path. The idempotent start returns the existing instruction for the same occurrence identity and refuses an occupied destination with a different identity. A host start route never confers the child guarantor’s authority."
+      },
+      "composing-the-overview": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "These values concern the payment at the configured instruction binding, when visible inside this document. Read amount and currency from that same instruction. A reference alone identifies an instruction but supplies no balance. An accepted instruction or a request reservation does not prove that money has moved. Merge amounts with an existing panel for that exact instruction."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Authorization, capture and refund requests are distinct from the bank's external execution and recorded confirmations. Named request connections execute in the instruction, whose own guarantor operations establish acceptance and outcomes.\n\nConfiguration references: `bindings.amount` defaults to `/product/totalMinor`; `bindings.instruction` defaults to `/payment`."
+      }
+    }
+  },
+  "sources": {
+    "bank": "acme-bank/dist/package.bluepkg!/package-records.json#/ArqxwAncQS4e5kpHf5vE7dvyYKHM1bQMUJEzztDHCtZY/text",
+    "buildInstruction": "acme-bank/dist/package.bluepkg!/package-records.json#/8j6xkidQKyqovwEWiYfNAFg25REfgcis49BarmvbbdKV/text",
+    "childProtocol": "acme-bank/dist/package.bluepkg!/package-records.json#/mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM/text",
+    "declared-binding-amount": "blue-exact:Cj6XHZr42k1NJZpBNzq3sD8YhUJxX5Rh4H645726TW1N#/bindingTypes/amount",
+    "declared-default-amount": "blue-exact:Cj6XHZr42k1NJZpBNzq3sD8YhUJxX5Rh4H645726TW1N#/defaultBindings/amount",
+    "definition": "acme-bank/dist/package.bluepkg::package-records.json#/GXncC8u2FCVV8q5KBZYk4etk6JC6sHsggoj5sT9F8SXZ",
+    "exact": "acme-bank/dist/package.bluepkg!/package-records.json#/GXncC8u2FCVV8q5KBZYk4etk6JC6sHsggoj5sT9F8SXZ/text",
+    "instruction": "payment-instruction/dist/package.bluepkg!/package-records.json#/ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh/text",
+    "paymentBase": "acme-bank/dist/package.bluepkg!/package-records.json#/Cj6XHZr42k1NJZpBNzq3sD8YhUJxX5Rh4H645726TW1N/text",
+    "publishedCard": "semantics/cards/GXncC8u2FCVV8q5KBZYk4etk6JC6sHsggoj5sT9F8SXZ.json#/semanticText",
+    "publishedMetadata": "semantics/cards/GXncC8u2FCVV8q5KBZYk4etk6JC6sHsggoj5sT9F8SXZ.json#/metadata",
+    "setup": "acme-bank/dist/package.bluepkg!/package-records.json#/GrXKYTmy9dTAfG8WDwoXT8K3hhJp23AD5daw3Gyrqy5P/text",
+    "stateFact-paymentAccepted": "publishedMetadata#/stateFacts/0",
+    "stateFact-paymentCompleted": "publishedMetadata#/stateFacts/2",
+    "stateFact-paymentCurrency": "publishedMetadata#/stateFacts/6",
+    "stateFact-paymentReservedCapture": "publishedMetadata#/stateFacts/4",
+    "stateFact-paymentReservedRefund": "publishedMetadata#/stateFacts/5",
+    "stateFact-paymentReversed": "publishedMetadata#/stateFacts/3",
+    "stateFact-paymentSecured": "publishedMetadata#/stateFacts/1",
+    "transfer": "acme-bank/dist/package.bluepkg!/package-records.json#/9Xcu5Z73NgLwVRL4gNZ9ZWtXmt8T3kCBi892mKiLpKNf/text"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "initialTerms",
+          "bankAuthority",
+          "payeeApproval"
+        ],
+        "title": "Bank-confirmed payment"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

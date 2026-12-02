@@ -1,0 +1,195 @@
+{
+  "blueId": "3oGtXdt5rKJwsJbBGC1NWphpRdeB4RQKRgzo27uf1rTY",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Task Work Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Latest reported request",
+        "onUnknown": "omit",
+        "value": "latestRequest",
+        "when": {
+          "knownNonempty": "latestRequest"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Latest reported result",
+        "onUnknown": "omit",
+        "value": "latestResult",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "latest",
+                "succeeded"
+              ]
+            },
+            {
+              "present": "latestResult"
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Latest reported error",
+        "onUnknown": "omit",
+        "value": "latestError",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "latest",
+                "failed"
+              ]
+            },
+            {
+              "knownNonempty": "latestError"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "list",
+        "label": "Recorded request dispositions",
+        "onUnknown": "omit",
+        "value": "dispositions",
+        "when": {
+          "knownNonempty": "dispositions"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Latest accepted report",
+        "onUnknown": "omit",
+        "value": "latest",
+        "when": {
+          "knownNonempty": "latest"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "businessMeaning": "The request ledger owned by this clause. Each request retains its finality and report identity independently.",
+      "path": "/taskWork"
+    }
+  ],
+  "reads": {
+    "dispositions": {
+      "from": "document",
+      "path": "/taskWork/requests",
+      "pickEach": "/disposition",
+      "type": "map<key,text>"
+    },
+    "latest": {
+      "from": "document",
+      "path": "/taskWork/latestReport/status",
+      "type": "text"
+    },
+    "latestError": {
+      "from": "document",
+      "path": "/taskWork/latestReport/error",
+      "type": "text"
+    },
+    "latestRequest": {
+      "from": "document",
+      "path": "/taskWork/latestReport/requestId",
+      "type": "text"
+    },
+    "latestResult": {
+      "from": "document",
+      "path": "/taskWork/latestReport/result",
+      "type": "blueValue"
+    },
+    "resultSchema": {
+      "from": "clause",
+      "path": "/parameters/reportRequest/result",
+      "type": "blueValue"
+    },
+    "successDefinition": {
+      "from": "clause",
+      "path": "/parameters/reportRequest",
+      "type": "blueValue"
+    }
+  },
+  "rules": {
+    "failure": {
+      "source": "plan",
+      "text": "A failure report on the performer channel requires a nonempty request identifier, failed status and nonempty error text. These are its only business fields."
+    },
+    "final": {
+      "source": "plan",
+      "text": "A pending slot accepts one final report and retains the request and report identities. Acceptance updates the latest report and emits a correlated acceptance event. An identical repeat leaves the ledger and latest report alone. A conflicting final report or an unknown request is refused."
+    },
+    "success": {
+      "dependsOn": [
+        "successDefinition",
+        "resultSchema"
+      ],
+      "source": "schema",
+      "text": "On the performer channel a success report must name an issued request, state succeeded and include a result matching the full configured success definition, including its result requirements."
+    }
+  },
+  "semanticText": {
+    "summary": "The performer records a result against an issued request. Each request has its own final report. The latest report is the most recently accepted across the ledger, including out-of-order reports.",
+    "topics": {
+      "forms": {
+        "sources": [
+          "schema",
+          "plan"
+        ],
+        "text": "Success and failure have separate signed performer workflows. Neither accepts an empty payload. Success needs the exact configured matcher, including any additional fields. Failure has a fixed failed status, nonempty request ID and error. An interactive form or fully bound call must preserve those constraints and the intended request. With no supported way to bind them, omit the button. Plain text can list visible dispositions but loses their keys. Pair a disposition with an identifier only from the same structured entry."
+      },
+      "report-shape": {
+        "sources": [
+          "schema",
+          "plan"
+        ],
+        "text": "The success matcher has a nonempty name and requires nonempty text requestId, the single succeeded status and a present result. Preserve additional restrictions and field requirements from the whole authored definition. Failure has a separate three-field schema and excludes result. There is no clause-level byte cap. Existing report acceptance is evidence of what the performer reported."
+      },
+      "visibility": {
+        "sources": [
+          "plan"
+        ],
+        "text": "Render each authorized request disposition independently. Latest refers to acceptance order and may concern an older launch. A partial map cannot show that every request is final. Empty initial latestReport does not identify a result. Never convert a withheld result to success or a visible pending entry to permission to report."
+      }
+    }
+  },
+  "sources": {
+    "definition": "blue-tasks/dist/package.bluepkg::package-records.json#/3oGtXdt5rKJwsJbBGC1NWphpRdeB4RQKRgzo27uf1rTY",
+    "plan": "blue-tasks/types/work-clause.blue#/hookDefinition/functions/plan",
+    "schema": "blue-tasks/types/work-clause.blue#/hookDefinition/functions/validateConfiguration",
+    "typeSource": "blue-tasks/types/work-clause.blue"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "success",
+          "failure",
+          "final"
+        ],
+        "title": "Performer reports"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  },
+  "workflowOperations": [
+    {
+      "channel": "performer",
+      "name": "reportSuccess"
+    },
+    {
+      "channel": "performer",
+      "name": "reportFailure"
+    }
+  ]
+}

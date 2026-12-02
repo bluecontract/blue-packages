@@ -1,0 +1,936 @@
+{
+  "blueId": "EQxSgdf6iWPuAUxi1sF85mxTL6HVYrony7C1Ef8PoPjB",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "mayReplace",
+      "targetsFrom": "targets",
+      "use": [
+        "name",
+        "valueFormat",
+        "businessMeaning"
+      ]
+    },
+    {
+      "match": "sameDocumentPointer",
+      "onUnresolved": "keepLocalRule",
+      "relation": "enabledBy",
+      "targetFrom": "editablePath",
+      "use": [
+        "conditionsForTrue",
+        "conditionsForFalse"
+      ]
+    },
+    {
+      "match": "exactTypeAndFunction",
+      "onUnresolved": "flagUnexplainedCondition",
+      "relation": "appliesValidationFrom",
+      "targetFrom": "validator",
+      "use": [
+        "replacementConditions"
+      ]
+    }
+  ],
+  "materialRevision": 3,
+  "name": "Amendments Clause",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {
+          "proposalId": {
+            "from": "proposalId"
+          }
+        },
+        "intent": "newApproval",
+        "kind": "execute",
+        "label": "Approve proposed change",
+        "matchArguments": [
+          "proposalId"
+        ],
+        "onUnknown": "omit",
+        "operation": "approve",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "all": [
+            {
+              "present": "proposalId"
+            },
+            {
+              "equals": [
+                "editable",
+                true
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "arguments": {
+          "expectedRevision": {
+            "from": "revision"
+          },
+          "path": {
+            "selectFrom": "targets"
+          },
+          "preservePending": {
+            "input": "optionalBoolean"
+          },
+          "proposalId": {
+            "new": "uniqueTextWithoutSlashOrTilde"
+          },
+          "replacement": {
+            "input": "blueValue",
+            "typeFromSelected": "path"
+          }
+        },
+        "kind": "openForm",
+        "label": "Propose a change",
+        "onUnknown": "omit",
+        "operation": "propose",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "editable",
+                true
+              ]
+            },
+            {
+              "knownNonempty": "targets"
+            }
+          ]
+        }
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Amendment revision",
+        "value": "revision"
+      },
+      {
+        "component": "list",
+        "label": "Terms that may be changed",
+        "value": "targets"
+      },
+      {
+        "component": "approvalList",
+        "partial": "showConfirmedOnly",
+        "participants": "approvers",
+        "record": "approvals",
+        "when": {
+          "all": [
+            {
+              "present": "proposalId"
+            },
+            {
+              "present": "approvals"
+            }
+          ]
+        },
+        "within": {
+          "atPointer": "state",
+          "path": "/proposal"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "decision",
+        "slot": "amendmentStatus",
+        "text": "Awaiting approval from {{waiting}}.",
+        "when": {
+          "all": [
+            {
+              "present": "proposalId"
+            },
+            {
+              "knownNonempty": "waiting"
+            },
+            {
+              "equals": [
+                "editable",
+                true
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "amendmentStatus",
+        "text": "A change is pending. New approvals are closed.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "editable",
+                false
+              ]
+            },
+            {
+              "any": [
+                {
+                  "present": "target"
+                },
+                {
+                  "present": "proposalId"
+                },
+                {
+                  "present": "proposed"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "amendmentStatus",
+        "text": "A change is pending.",
+        "when": {
+          "any": [
+            {
+              "present": "target"
+            },
+            {
+              "present": "proposalId"
+            },
+            {
+              "present": "proposed"
+            }
+          ]
+        }
+      },
+      {
+        "component": "comparison",
+        "current": "current",
+        "diff": "whenBothKnown",
+        "labelFrom": "target",
+        "partial": "showReadableSide",
+        "proposed": "proposed",
+        "when": {
+          "present": "target"
+        }
+      }
+    ]
+  },
+  "overviewExtension": {
+    "overviewApprovalPresentation": {
+      "participantDomain": "document-party-roles",
+      "scopes": [
+        {
+          "action": {
+            "connections": "/bindings/approve",
+            "role": "/party",
+            "selection": "Read the named connections relative to this exact clause occurrence; the dictionary key is the operation. For a matching current proposal, select a workflow connection with party equal to the reader role when that required approver has no recorded decision. Guard the model action with readable proposal identity and revision. A repeat or applied proposal is not a new approval. Only a current, exact operation capability can display a button.",
+            "trigger": "unrecorded-approval",
+            "workflow": {
+              "equals": "workflow",
+              "path": "/on"
+            }
+          },
+          "approvals": "/proposal/approvals",
+          "evidence": [
+            "observations.pending.positivePending",
+            "observations.pending.readIndependently",
+            "observations.pending.individualOutstanding"
+          ],
+          "guidance": {
+            "designation": true,
+            "partialLabel": "Proposed change is open for review",
+            "revisions": {
+              "operative": "Current revision",
+              "pendingBase": "Proposal base revision"
+            },
+            "sparseMap": true,
+            "waitingLabel": "Awaiting approval of the proposed change"
+          },
+          "id": "amendment",
+          "label": "Proposed change",
+          "pending": {
+            "identity": "/proposal/id",
+            "recordRevision": "/proposal/revision",
+            "replacement": "/proposal/replacement",
+            "target": {
+              "expect": "configuredPath",
+              "mountList": "/parameters/paths",
+              "path": "/proposal/path"
+            }
+          },
+          "required": {
+            "path": "/parameters/approvers",
+            "plane": "authored"
+          },
+          "revision": "/revision",
+          "scope": "proposal"
+        }
+      ],
+      "state": {
+        "defaultPath": "/amendments",
+        "from": "binding",
+        "name": "state",
+        "path": ""
+      }
+    },
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "display": "metric",
+            "id": "revision",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/amendments",
+              "from": "binding",
+              "name": "state",
+              "path": "/proposal/revision"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "target",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/amendments",
+              "from": "binding",
+              "name": "state",
+              "path": "/proposal/path"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "amendment",
+        "label": "Proposed change",
+        "main": [
+          {
+            "display": "setting",
+            "id": "replacement",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/amendments",
+              "from": "binding",
+              "name": "state",
+              "path": "/proposal/replacement"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "state",
+      "meaning": "Amendment state",
+      "reads": [
+        "revision",
+        "proposalId",
+        "target",
+        "proposed",
+        "approvals",
+        "applied"
+      ]
+    }
+  ],
+  "reads": {
+    "applied": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "/history",
+      "type": "map<proposalId,boolean>"
+    },
+    "approvals": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "/proposal/approvals",
+      "type": "map<channel,boolean>"
+    },
+    "approvers": {
+      "display": "participantNames",
+      "from": "clause",
+      "path": "/parameters/approvers",
+      "type": "list<channel>"
+    },
+    "current": {
+      "atPointer": "target",
+      "displayAsTarget": "target",
+      "from": "document",
+      "path": "",
+      "type": "blueValue"
+    },
+    "editable": {
+      "atPointer": "editablePath",
+      "from": "document",
+      "path": "",
+      "type": "boolean"
+    },
+    "editablePath": {
+      "defaultIfOmitted": "/termsEditable",
+      "from": "clause",
+      "path": "/bindings/editable",
+      "type": "documentPointer"
+    },
+    "proposalId": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "/proposal/id",
+      "type": "text"
+    },
+    "proposalRevision": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "/proposal/revision",
+      "type": "integer"
+    },
+    "proposed": {
+      "atPointer": "state",
+      "displayAsTarget": "target",
+      "from": "document",
+      "path": "/proposal/replacement",
+      "type": "blueValue"
+    },
+    "revision": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "/revision",
+      "type": "integer"
+    },
+    "schema": {
+      "from": "clause",
+      "path": "/parameters/replacementSchema",
+      "type": "schemaBinding"
+    },
+    "state": {
+      "defaultIfOmitted": "/amendments",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    },
+    "target": {
+      "atPointer": "state",
+      "display": "fieldName",
+      "from": "document",
+      "path": "/proposal/path",
+      "type": "documentPointer"
+    },
+    "targets": {
+      "display": "fieldNames",
+      "from": "clause",
+      "path": "/parameters/paths",
+      "type": "list<documentPointer>"
+    },
+    "validator": {
+      "from": "clause",
+      "path": "/parameters/replacementValidator",
+      "type": "functionBinding"
+    },
+    "waiting": {
+      "derive": "setDifference",
+      "left": "approvers",
+      "requiresComplete": [
+        "approvers",
+        "approvals"
+      ],
+      "right": {
+        "keysWithValue": true,
+        "of": "approvals"
+      }
+    }
+  },
+  "rules": {
+    "actors": {
+      "dependsOn": [
+        "approvers"
+      ],
+      "source": [
+        "actors",
+        "approve"
+      ],
+      "text": "Only one of {{approvers}} using an installed route for that particular action may propose or approve. Resolve proposal and approval connections separately. An eligible approver may have no proposal route."
+    },
+    "adoption": {
+      "source": "approve",
+      "text": "The replacement takes effect only when every designated participant has approved the same proposal and the applicable checks have passed. The pending proposal is then cleared and the amendment revision advances by one."
+    },
+    "customCheck": {
+      "dependsOn": [
+        "validator"
+      ],
+      "source": [
+        "validate",
+        "validatorBinding"
+      ],
+      "text": "At submission and again before applying the change, the configured function receives the then-current target value and the proposed replacement. Its rejection or exact false result prevents that change. State its specific test from the linked definition. An intermediate vote or matching duplicate does not revalidate the value.",
+      "whenConfigured": {
+        "present": "validator"
+      }
+    },
+    "editable": {
+      "dependsOn": [
+        "editablePath"
+      ],
+      "source": [
+        "record",
+        "approve"
+      ],
+      "text": "A new proposal or approval can be recorded only while changes are open."
+    },
+    "history": {
+      "source": "approve",
+      "text": "The record of applied amendments identifies applied proposals. It does not contain their full terms or the contents of superseded proposals."
+    },
+    "pending": {
+      "source": "record",
+      "text": "A different proposal normally replaces the pending proposal and clears its approvals. A submission that requests preservation of the pending proposal is refused if a different proposal is already pending."
+    },
+    "proposal": {
+      "source": "record",
+      "text": "A proposal identifies the term, its replacement and the current amendment revision. The existing term remains in force while the proposal is pending. Proposing a change records no approval, including the proposer’s."
+    },
+    "repeatApproval": {
+      "source": "approve",
+      "text": "Repeat approval of an applied proposal by a designated approver has no further effect. While a proposal is pending, repeating an approval already recorded for it also has no further effect, subject to the editability check."
+    },
+    "retry": {
+      "dependsOn": [
+        "state"
+      ],
+      "source": [
+        "record"
+      ],
+      "text": "After actor, revision, path, editability and identifier checks, an identical pending identifier, path, replacement and revision is a repeat. Changing any content under that pending identifier conflicts. Identifiers of applied proposals cannot be reused. Superseding a pending proposal does not add its identifier to applied history."
+    },
+    "scope": {
+      "dependsOn": [
+        "targets"
+      ],
+      "onEmpty": "No field is eligible for replacement through this procedure.",
+      "source": [
+        "record"
+      ],
+      "text": "Only the configured fields {{targets}} may be replaced. Resolve each exact target to the business term it controls and keep all other fields outside this procedure."
+    },
+    "typeCheck": {
+      "dependsOn": [
+        "schema"
+      ],
+      "source": "validate",
+      "text": "The replacement must have the configured scalar type and satisfy the referenced definition, both on submission and at adoption.",
+      "whenConfigured": {
+        "present": "schema"
+      }
+    }
+  },
+  "semanticText": {
+    "summary": "An amendment replaces one permitted value in the executing document. Each installation controls its own proposal and revision. A proposal can be recorded, partially approved, superseded or applied. The parties continue under the existing value until the replacement is applied.",
+    "topics": {
+      "actorAndRoute": {
+        "sources": [
+          "actors",
+          "approve"
+        ],
+        "text": "Eligibility and access to an operation answer different questions. The functions check the authenticated call channel against the configured approvers. A proposal workflow may be bound to only one of those channels, even when several can approve it. Determine separately who can initiate and who can approve on each installed route. Reading the proposal, being named in it, or having accepted an earlier revision grants no new authority."
+      },
+      "lifecycle": {
+        "sources": [
+          "initial",
+          "record",
+          "approve"
+        ],
+        "text": "Initialization creates amendment revision 1, empty proposal and applied-ID history. The proposer must supply an unused nonempty identifier without slash or tilde, matching revision, allowed path and exact replacement. One proposal can be pending here. preservePending applies to that request only. Revision advances on application, never on submission or intermediate approval. A committed applied-ID marker says which proposal applied, without preserving its text or the superseded proposal."
+      },
+      "readModel": {
+        "sources": [
+          "record",
+          "approve"
+        ],
+        "text": "Display the agreed value by reading the actual target. Read the pending replacement from this occurrence’s proposal in the same reader and revision scope. Present each readable side and show a difference only when both sides are authorized and comparable. Subtract the recorded true approvals from the configured list of approvers only if both sets are complete for this proposal. If the reader sees a pending change but cannot establish who remains, report the change without naming a missing approver."
+      },
+      "retry": {
+        "sources": [
+          "record",
+          "approve"
+        ],
+        "text": "Resubmitting the current pending ID with the same target, replacement and expected revision returns duplicate after the preliminary actor, revision, permitted-path, editability and ID checks. Different content for that pending ID conflicts. An applied ID cannot identify a new proposal. For approval the ordering differs: a configured approver repeating an already applied ID gets duplicate before the pending-ID and editability checks. Repeating an approval of the still-pending ID checks editability first. No repeat grants a second amendment. An authored connection may have additional workflow steps."
+      },
+      "validation": {
+        "sources": [
+          "validate",
+          "validatorBinding",
+          "approve"
+        ],
+        "text": "When configured, replacementSchema selects a scalar kind and a definition in this document. A new replacement must have the required kind and satisfy that definition. An optional exact Compute definition and function can additionally compare the then-current target value with the proposed replacement, fail or return false. Validation runs before recording a new proposal and again before applying it. An intermediate approval alone does not establish that a proposal will pass final validation. Read the selected validator before describing its business conditions."
+      }
+    }
+  },
+  "sources": {
+    "actors": "clause-amendments/types/functions.blue#/functions/propose",
+    "approve": "clause-amendments/types/proposal-functions.blue#/functions/approveAmendmentProposal",
+    "contract": "clause-amendments/types/clause.blue",
+    "definition": "clause-amendments/dist/package.bluepkg::package-records.json#/EQxSgdf6iWPuAUxi1sF85mxTL6HVYrony7C1Ef8PoPjB",
+    "initial": "clause-amendments/types/clause.blue#/initialState",
+    "record": "clause-amendments/types/proposal-functions.blue#/functions/recordAmendmentProposal",
+    "validate": [
+      "clause-amendments/types/proposal-functions.blue#/functions/validateReplacement",
+      "clause-amendments/types/proposal-functions.blue#/functions/checkAmendmentReplacement"
+    ],
+    "validatorBinding": "clause-amendments/types/plan.blue#/functions/planAmendments"
+  },
+  "taskMaterial": {
+    "overview": {
+      "nativeDecision": {
+        "proposal": {
+          "approvals": "approvals",
+          "baseRevision": "revision",
+          "editable": "editable",
+          "identifier": "proposalId",
+          "required": "approvers",
+          "revision": "proposalRevision",
+          "revisionKind": "Integer",
+          "target": "target",
+          "value": "proposed"
+        },
+        "targetList": "targets"
+      },
+      "nativeDecisionDisplay": {
+        "ready": {
+          "context": "agreement-term",
+          "from": "effective-decision",
+          "select": "only-numeric-current"
+        }
+      },
+      "replace": {
+        "materialRevision": 4,
+        "overview": {
+          "actions": [
+            {
+              "arguments": {
+                "proposalId": {
+                  "from": "proposalId"
+                }
+              },
+              "intent": "newApproval",
+              "kind": "execute",
+              "label": "Approve proposed change",
+              "matchArguments": [
+                "proposalId"
+              ],
+              "onUnknown": "omit",
+              "operation": "approve",
+              "requiresOffer": "currentViewerOccurrenceAndRevision",
+              "when": {
+                "all": [
+                  {
+                    "present": "proposalId"
+                  },
+                  {
+                    "equals": [
+                      "editable",
+                      true
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "arguments": {
+                "expectedRevision": {
+                  "from": "revision"
+                },
+                "path": {
+                  "selectFrom": "targets"
+                },
+                "preservePending": {
+                  "input": "optionalBoolean"
+                },
+                "proposalId": {
+                  "new": "uniqueTextWithoutSlashOrTilde"
+                },
+                "replacement": {
+                  "input": "blueValue",
+                  "typeFromSelected": "path"
+                }
+              },
+              "kind": "openForm",
+              "label": "Propose a change",
+              "onUnknown": "omit",
+              "operation": "propose",
+              "requiresOffer": "currentViewerOccurrenceAndRevision",
+              "when": {
+                "all": [
+                  {
+                    "equals": [
+                      "editable",
+                      true
+                    ]
+                  },
+                  {
+                    "knownNonempty": "targets"
+                  }
+                ]
+              }
+            }
+          ],
+          "details": [
+            {
+              "component": "field",
+              "label": "Amendment revision",
+              "value": "revision"
+            },
+            {
+              "component": "list",
+              "label": "Terms that may be changed",
+              "value": "targets"
+            },
+            {
+              "component": "approvalList",
+              "partial": "showConfirmedOnly",
+              "participants": "approvers",
+              "record": "approvals",
+              "when": {
+                "all": [
+                  {
+                    "present": "proposalId"
+                  },
+                  {
+                    "present": "approvals"
+                  }
+                ]
+              },
+              "within": {
+                "atPointer": "state",
+                "path": "/proposal"
+              }
+            }
+          ],
+          "main": [
+            {
+              "component": "decision",
+              "slot": "amendmentStatus",
+              "text": "Awaiting approval from {{waiting}}.",
+              "when": {
+                "all": [
+                  {
+                    "present": "proposalId"
+                  },
+                  {
+                    "knownNonempty": "waiting"
+                  },
+                  {
+                    "equals": [
+                      "editable",
+                      true
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "component": "status",
+              "headline": {
+                "dimension": "process",
+                "group": "amendment",
+                "owner": "clause",
+                "priority": 30
+              },
+              "processContext": {
+                "detailsTitle": "Pending changes",
+                "textReads": [
+                  "proposalId",
+                  "target"
+                ]
+              },
+              "slot": "amendmentStatus",
+              "text": "A change is pending. New approvals are closed.",
+              "when": {
+                "all": [
+                  {
+                    "equals": [
+                      "editable",
+                      false
+                    ]
+                  },
+                  {
+                    "any": [
+                      {
+                        "present": "target"
+                      },
+                      {
+                        "present": "proposalId"
+                      },
+                      {
+                        "present": "proposed"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "component": "status",
+              "headline": {
+                "dimension": "process",
+                "group": "amendment",
+                "owner": "clause",
+                "priority": 20
+              },
+              "processContext": {
+                "detailsTitle": "Pending changes",
+                "textReads": [
+                  "proposalId",
+                  "target"
+                ]
+              },
+              "slot": "amendmentStatus",
+              "text": "A change is pending.",
+              "when": {
+                "any": [
+                  {
+                    "present": "target"
+                  },
+                  {
+                    "present": "proposalId"
+                  },
+                  {
+                    "present": "proposed"
+                  }
+                ]
+              }
+            },
+            {
+              "component": "comparison",
+              "current": "current",
+              "diff": "whenBothKnown",
+              "labelFrom": "target",
+              "partial": "showReadableSide",
+              "proposed": "proposed",
+              "when": {
+                "present": "target"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "terms": {
+      "composition": {
+        "format": "blue.terms-composition/1",
+        "locale": "en",
+        "profile": {
+          "allowedTargets": "targets",
+          "atomsReplace": {
+            "rules": {
+              "actors": "submitting a change",
+              "adoption": "adopting a change",
+              "editable": "submitting a change",
+              "history": "adopting a change",
+              "pending": "submitting a change",
+              "proposal": "submitting a change",
+              "repeatApproval": "adopting a change",
+              "retry": "submitting a change"
+            },
+            "topics": [
+              "retry"
+            ]
+          },
+          "eligible": "approvers",
+          "exactLinks": [
+            "appliesValidationFrom",
+            "mayReplace",
+            "enabledBy"
+          ],
+          "groups": {
+            "approve": {
+              "coverageTags": [
+                "voter authority and approvals needed",
+                "open window for pending votes and replay of adopted votes",
+                "application, revision and history"
+              ],
+              "effects": [
+                "Adoption requires all designated participants’ approvals and applicable validation. It applies the replacement, clears the pending proposal and advances this amendment revision by one.",
+                "Applied history identifies adopted proposals but does not preserve their full terms or the contents of superseded proposals."
+              ],
+              "packet": "adopting a change",
+              "qualifications": [
+                "Only designated participants with an approval route may vote on the same proposal. Each new vote requires changes to be open.",
+                "A matching repeat vote on a pending proposal still needs the open window. A designated approver repeating approval of an adopted proposal does not need it. Any checks on the route itself still apply."
+              ],
+              "roster": true,
+              "verb": "approve the proposal"
+            },
+            "propose": {
+              "coverageTags": [
+                "proposal authority and open window",
+                "eligible term, revision, proposal reference and replacement",
+                "supersession, preserved votes and identifier reuse"
+              ],
+              "effects": [
+                "Submitting records no vote. The existing term stays in force until adoption.",
+                "A different proposal normally replaces the pending one and clears its votes. A request to preserve a different pending proposal is refused.",
+                "After the participant, revision, eligible term, open window and identifier checks, resubmitting the same pending identifier, term, replacement and revision adds nothing. Changing that intent under the pending identifier conflicts.",
+                "An adopted proposal’s identifier is spent. Replacing an unadopted proposal does not spend its identifier; it can be submitted again subject to the usual checks."
+              ],
+              "packet": "submitting a change",
+              "publishTargetMeaning": true,
+              "qualifications": [
+                "Only a designated participant with a matching proposal route may propose while changes are open.",
+                "The request needs the current amendment revision, an eligible term, its replacement and a nonempty identifier containing neither slash nor tilde."
+              ],
+              "requiresEligibleTarget": true,
+              "verb": "submit a proposal"
+            }
+          },
+          "portion": "amending agreed terms"
+        }
+      },
+      "effectiveDomain": {
+        "replacement": {
+          "conditional": "Any replacement must satisfy the validation agreed for this procedure.",
+          "group": "propose",
+          "limit": "The listed term is replaced as a whole.",
+          "limits": "Only those whole terms may be proposed for replacement under this procedure.",
+          "link": "appliesValidationFrom",
+          "targetRead": "targets",
+          "topLevelFields": true,
+          "use": "replacementConditions",
+          "validatorRead": "validator"
+        }
+      }
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "scope",
+          "actors",
+          "editable"
+        ],
+        "title": "Who may propose a change"
+      },
+      {
+        "rules": [
+          "proposal",
+          "pending",
+          "typeCheck",
+          "customCheck",
+          "adoption"
+        ],
+        "title": "Proposing and approving a change"
+      },
+      {
+        "rules": [
+          "retry",
+          "repeatApproval",
+          "history"
+        ],
+        "title": "Repeat submissions and amendment records"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

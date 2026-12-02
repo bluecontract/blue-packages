@@ -1,0 +1,501 @@
+{
+  "blueId": "FAJSZTwW4v4kGHXyvST27fjerqSJfTmBusKrBzbmhZri",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "MyOS Customer Payment",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending authorization",
+        "value": "secureReservedMinor",
+        "when": {
+          "present": "secureReservedMinor"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending collection",
+        "value": "captureReservedMinor",
+        "when": {
+          "present": "captureReservedMinor"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending refund",
+        "value": "refundReservedMinor",
+        "when": {
+          "present": "refundReservedMinor"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending release",
+        "value": "voidReservedMinor",
+        "when": {
+          "present": "voidReservedMinor"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "instructionDecision",
+        "text": "The guarantor declined the payment instruction.",
+        "when": {
+          "equals": [
+            "rejected",
+            true
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "instructionDecision",
+        "text": "The guarantor accepted the payment instruction.",
+        "when": {
+          "equals": [
+            "accepted",
+            true
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "fundingActionRecorded",
+        "text": "The instruction recorded a funding step for the payer.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "fundingAction",
+                "customer-funding"
+              ]
+            },
+            {
+              "equals": [
+                "fundingRequested",
+                false
+              ]
+            },
+            {
+              "equals": [
+                "fundingConfirmed",
+                false
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Instruction amount",
+        "value": "instructionAmount",
+        "when": {
+          "present": "instructionAmount"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Collected",
+        "value": "completedMinor",
+        "when": {
+          "present": "completedMinor"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Refunded",
+        "value": "refundedMinor",
+        "when": {
+          "present": "refundedMinor"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Remaining authorization",
+        "value": "held",
+        "when": {
+          "present": "held"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "fundingStage",
+        "text": "The operator confirmed funding for this session.",
+        "when": {
+          "equals": [
+            "fundingConfirmed",
+            true
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "fundingStage",
+        "text": "The payer requested funding for this session.",
+        "when": {
+          "equals": [
+            "fundingRequested",
+            true
+          ]
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "binding-instruction",
+      "meaning": "Instruction created at this occurrence’s bound destination, when its recorded identity matches."
+    }
+  ],
+  "reads": {
+    "accepted": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Instruction acceptance flag; acceptance alone does not confirm funds or a completed payment.",
+      "path": "/payment/accepted",
+      "source": "stateFact-accepted",
+      "type": "boolean"
+    },
+    "binding-amount": {
+      "defaultIfOmitted": "/product/totalMinor",
+      "defaultSource": "declared-default-amount",
+      "from": "clause",
+      "path": "/bindings/amount",
+      "source": "declared-binding-amount",
+      "type": "documentPointer"
+    },
+    "binding-instruction": {
+      "defaultIfOmitted": "/payment",
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "source": "stateFact-instructionAmount",
+      "type": "documentPointer"
+    },
+    "captureReservedMinor": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/reserved/capture",
+      "source": "stateFact-captureReservedMinor",
+      "type": "money-minor"
+    },
+    "closed": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Closure flag considered when settling a recipient result; closure alone does not clear unresolved requests.",
+      "path": "/payment/closed",
+      "source": "stateFact-closed",
+      "type": "boolean"
+    },
+    "completedMinor": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/completed",
+      "source": "stateFact-completedMinor",
+      "type": "money-minor"
+    },
+    "currency": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Currency selected at creation for the instruction's terms and financial amounts.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-currency",
+      "type": "currency"
+    },
+    "fundingAction": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/paymentAction/kind",
+      "source": "session",
+      "type": "text"
+    },
+    "fundingConfirmed": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/customerSession/funded",
+      "source": "session",
+      "type": "boolean"
+    },
+    "fundingRequested": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/customerSession/requested",
+      "source": "session",
+      "type": "boolean"
+    },
+    "held": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/secured",
+      "source": "childProtocol",
+      "type": "money-minor"
+    },
+    "instructionAmount": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Initial payment amount in minor units of this instruction's paymentTerms.currency; not a confirmed payment.",
+      "path": "/paymentTerms/amountMinor",
+      "source": "stateFact-instructionAmount",
+      "type": "money-minor"
+    },
+    "payeeChannel": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Recipient party channel resolved at creation and copied into the payment terms.",
+      "path": "/paymentTerms/payeeChannel",
+      "source": "stateFact-payeeChannel",
+      "type": "text"
+    },
+    "payerChannel": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Payer role copied into the payment terms; distinct from the literal payer funding-workflow channel.",
+      "path": "/paymentTerms/payerChannel",
+      "source": "stateFact-payerChannel",
+      "type": "text"
+    },
+    "recipientApproval": {
+      "defaultIfOmitted": false,
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/recipientApprovalRequired",
+      "source": "buildInstruction",
+      "type": "boolean"
+    },
+    "refundReservedMinor": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/reserved/refund",
+      "source": "stateFact-refundReservedMinor",
+      "type": "money-minor"
+    },
+    "refundedMinor": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/reversed",
+      "source": "stateFact-refundedMinor",
+      "type": "money-minor"
+    },
+    "rejected": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Rejection flag considered when settling a recipient result; outstanding financial requests must also resolve.",
+      "path": "/payment/rejected",
+      "source": "childProtocol",
+      "type": "boolean"
+    },
+    "secureReservedMinor": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/reserved/secure",
+      "source": "stateFact-secureReservedMinor",
+      "type": "money-minor"
+    },
+    "startingAmount": {
+      "defaultIfOmitted": 0,
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/amountMinor",
+      "source": "buildInstruction",
+      "type": "money-minor"
+    },
+    "startingCurrency": {
+      "defaultIfOmitted": "EUR",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/currency",
+      "source": "buildInstruction",
+      "type": "currency"
+    },
+    "startingGuarantor": {
+      "defaultIfOmitted": "guarantor",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/guarantor",
+      "source": "buildInstruction",
+      "type": "text"
+    },
+    "startingPayee": {
+      "from": "clause",
+      "path": "/parameters/recipient",
+      "source": "setup",
+      "type": "participant-selector"
+    },
+    "startingPayer": {
+      "defaultIfOmitted": "customer",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/payer",
+      "source": "buildInstruction",
+      "type": "text"
+    },
+    "transactionId": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Recorded guarantor transaction identifier; not evidence of capture or refund completion.",
+      "path": "/payment/transactionId",
+      "source": "stateFact-transactionId",
+      "type": "text"
+    },
+    "voidReservedMinor": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/reserved/void",
+      "source": "stateFact-voidReservedMinor",
+      "type": "money-minor"
+    }
+  },
+  "rules": {
+    "confirmation": {
+      "source": [
+        "session",
+        "customerInstruction",
+        "setup"
+      ],
+      "text": "The guarantor may confirm funding against the existing matching session. Confirmation removes the funding step and satisfies the gate for transaction initiation. A payer request is not a prerequisite of this confirmation, and the payer’s expiry check does not apply to it. Holding, collecting and refunding funds require separate outcomes."
+    },
+    "initialTerms": {
+      "dependsOn": [
+        "startingAmount",
+        "binding-amount",
+        "startingCurrency"
+      ],
+      "source": [
+        "buildInstruction"
+      ],
+      "text": "The instruction starts with the positive configured amount, otherwise the amount at the agreed fallback location when the instruction is created. The initial amount and limit are equal, between 1 and 1,000,000,000,000 minor units of the configured currency."
+    },
+    "payeeApproval": {
+      "dependsOn": [
+        "recipientApproval"
+      ],
+      "source": [
+        "buildInstruction",
+        "childProtocol"
+      ],
+      "text": "Collection also requires approval from the currently selected payee. An accepted change of payee clears that approval.",
+      "whenConfigured": {
+        "equals": [
+          "recipientApproval",
+          true
+        ]
+      }
+    },
+    "session": {
+      "dependsOn": [
+        "startingPayer",
+        "startingPayee",
+        "startingGuarantor"
+      ],
+      "source": [
+        "setup",
+        "session",
+        "customerInstruction"
+      ],
+      "text": "After instruction acceptance the guarantor can supply a funding session for the payer. Its expiry must be in the future and defaults to 15 minutes after provision. A payer with the admitted funding route can submit the matching session before expiry. A new request requires an open payment. The installed requestCustomerFunding workflow uses channel payer and its guard also checks the configured payer channel. Effective access to both must be established."
+    }
+  },
+  "semanticText": {
+    "summary": "Create a customer-funded MyOS payment using a separately executed method.",
+    "topics": {
+      "amount-and-identity": {
+        "sources": [
+          "buildInstruction"
+        ],
+        "text": "Use the declared price source when a fixed positive amount is absent. Its current value may have changed since creation. Display the instruction’s own agreed amount and currency and its confirmed ledger at the bound path. The idempotent start returns the existing instruction for the same occurrence identity and refuses an occupied destination with a different identity. A host start route never confers the child guarantor’s authority."
+      },
+      "composing-the-overview": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "These values concern the payment at the configured instruction binding, when visible inside this document. Read amount and currency from that same instruction. A reference alone identifies an instruction but supplies no balance. An accepted instruction or a request reservation does not prove that money has moved. Merge amounts with an existing panel for that exact instruction."
+      },
+      "configuration": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `bindings.amount` is a required non-root JSON pointer, defaulting to `/product/totalMinor`. A positive `amountMinor` parameter overrides this source; otherwise the bound value is used. The selected amount must be an integer from 1 through 1,000,000,000,000, in minor currency units. The configuration default `amountMinor: 0` selects the binding; it does not establish a zero payment.\n- `bindings.instruction` is a required non-root JSON pointer, defaulting to `/payment`. It locates the embedded instruction that this clause creates and observes.\n- `recipient` must identify an existing activation party role, a MyOS account ID, or an object containing `myosAccountId`. Account-based lookup must match exactly one declared party and find its channel. An explicit party role uses that party directly. The resolved recipient replaces the shared configuration's `payee` value.\n- `payer` defaults to `customer`; `guarantor` defaults to `guarantor`. These roles and the resolved payee must exist in the host activation roster and be included in the child. A differently named guarantor is also installed under the child's canonical `guarantor` channel.\n- `currency` defaults to `EUR` and must be nonempty text. `recipientApprovalRequired` defaults to `false` and is copied into the instruction's terms. Initial `amountMinor` and `limitMinor` both receive the selected amount; `allowedPayees` initially contains the resolved recipient channel.\n- `parties` defaults to `[]`, selecting all host activation parties. `readers` defaults to `[]`, selecting no additional named reader groups. Selected parties, their transports and access references are carried into a child with a frozen party roster.\n- `instructionClauses` defaults to `{}` and adds or overrides child clauses, including the default method clause. Keys `activation` and `payment` are reserved. Unknown payment parameter names are rejected."
+      },
+      "creation-and-connections": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`start` calls the builder through a configured connection; no automatic start is declared. Creation checks host activation and participant access, and checks current actor authority for workflow invocation. It stores a recipient snapshot in `paymentDetails.parties.recipient` and creates a MyOS Customer Payment Instruction at the `instruction` binding.\n\nRepeated creation for the same instruction identity returns `duplicate` without replacing the child. An occupied destination with another identity is rejected. `acceptedNew` means the instruction was created, not that funding or payment succeeded.\n\nChild connections support recipient approval, authorization, capture, refund, void, payee assignment, final-amount resolution, transaction-details updates, and completion, reversal and details-update lock/unlock requests. Their `in` defaults to `instruction`. Explicit `in: agreement` supports event, change, embedded and collection sources through the child's `/sources/order` reference and requires an initialized host. Request workflows belong to the instruction. Timer `afterEvent` and `cancelOn` sources use the same scope rules.\n\n`observe` automatically receives embedded instruction events. For events matching `Event`, it emits `Payment Event Received` with the clause key, instruction path, original event reference and kind. This relay preserves the event's meaning; it does not independently confirm payment."
+      },
+      "funding-and-outcomes": {
+        "sources": [
+          "publishedCard",
+          "session",
+          "customerInstruction"
+        ],
+        "text": "The child sets `paymentTerms.initiationGate` to `/customerSession/funded`, relative to the child's own document. Its funding workflows declare `provideSession` and `confirmFunding` on channel `guarantor`, and `requestCustomerFunding` on literal channel `payer`. Each identifies a session with a nonempty `sessionId`. The configurable `payer` sets `paymentTerms.payerChannel`; the supplied builder does not show an alias from that role to the literal funding channel. Omitting `expiresAt` sets expiry 900,000,000 microseconds (15 minutes) after the processing timestamp.\n\nBy default, the method clause emits `Customer Payment Session Requested` once on clause initialization. A `Payment Requested` event causes it to emit `MyOS Execution Requested`, carrying the method, payment details and original request. Both are requests to an adapter, not evidence of external success.\n\nThe instruction separately exposes guarantor acceptance, rejection, transaction initiation and responses to recorded requests. Financial responses distinguish securing funds, completing a capture, voiding before completion and refunding after completion, with succeeded, declined, failed or unknown outcomes. Responses identify the recorded request with `requestId`; adverse or unknown responses require a reason. A void is not a refund.\n\nWithin the embedded instruction, `payment.completed` is the gross confirmed completion amount, before refunds; `payment.reversed` records refunds. Both use `paymentTerms.currency`. Requests with status `pending` or `unknown`, and nonzero `payment.reserved.secure`, `capture`, `void` or `refund` amounts, remain unresolved. These reservations are distinct from confirmed amounts. Rejection or closure alone does not resolve outstanding financial requests.\n\nWith default placement, the child's ledger is at `/payment/payment` in the host. Missing ledger values are unknown, not zero or false."
+      }
+    }
+  },
+  "sources": {
+    "base": "clause-payment/dist/package.bluepkg!/package-records.json#/HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs/text",
+    "buildInstruction": "myos/dist/package.bluepkg!/package-records.json#/6yYvQ8ARaZWXCrhQKC8Hk8jQRR8VLoHS63n4WmQoY5jg/text",
+    "childProtocol": "myos/dist/package.bluepkg!/package-records.json#/mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM/text",
+    "customerInstruction": "myos/dist/package.bluepkg!/package-records.json#/2z4eqvvy328TSUVmT1NHnyJEiSdmKfcGqCDgS3knP14x/text",
+    "declared-binding-amount": "blue-exact:HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs#/bindingTypes/amount",
+    "declared-default-amount": "blue-exact:HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs#/defaultBindings/amount",
+    "definition": "myos/dist/package.bluepkg::package-records.json#/FAJSZTwW4v4kGHXyvST27fjerqSJfTmBusKrBzbmhZri",
+    "exact": "myos/dist/package.bluepkg!/package-records.json#/FAJSZTwW4v4kGHXyvST27fjerqSJfTmBusKrBzbmhZri/text",
+    "outcome": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/confirm",
+    "paymentBase": "myos/dist/package.bluepkg!/package-records.json#/HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs/text",
+    "publishedCard": "semantics/cards/FAJSZTwW4v4kGHXyvST27fjerqSJfTmBusKrBzbmhZri.json#/semanticText",
+    "publishedMetadata": "semantics/cards/FAJSZTwW4v4kGHXyvST27fjerqSJfTmBusKrBzbmhZri.json#/metadata",
+    "session": "myos/dist/package.bluepkg!/package-records.json#/2qaX2RL2aep6iav2RyttwSYicBo8hhSqM4Kt767BbfCo/text",
+    "setup": "myos/dist/package.bluepkg!/package-records.json#/RXLPXgcyzM1EnFQehbTmGu9uNc12j8LMvZcHCkhrtyo/text",
+    "stateFact-accepted": "publishedMetadata#/stateFacts/4",
+    "stateFact-captureReservedMinor": "publishedMetadata#/stateFacts/12",
+    "stateFact-closed": "publishedMetadata#/stateFacts/6",
+    "stateFact-completedMinor": "publishedMetadata#/stateFacts/8",
+    "stateFact-currency": "publishedMetadata#/stateFacts/1",
+    "stateFact-instructionAmount": "publishedMetadata#/stateFacts/0",
+    "stateFact-payeeChannel": "publishedMetadata#/stateFacts/3",
+    "stateFact-payerChannel": "publishedMetadata#/stateFacts/2",
+    "stateFact-refundReservedMinor": "publishedMetadata#/stateFacts/14",
+    "stateFact-refundedMinor": "publishedMetadata#/stateFacts/9",
+    "stateFact-rejected": "publishedMetadata#/stateFacts/5",
+    "stateFact-requestStatus": "publishedMetadata#/stateFacts/10",
+    "stateFact-secureReservedMinor": "publishedMetadata#/stateFacts/11",
+    "stateFact-transactionId": "publishedMetadata#/stateFacts/7",
+    "stateFact-voidReservedMinor": "publishedMetadata#/stateFacts/13"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "initialTerms",
+          "session",
+          "confirmation",
+          "payeeApproval"
+        ],
+        "title": "Customer-funded payment"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

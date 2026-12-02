@@ -1,0 +1,259 @@
+{
+  "blueId": "6LGtXRT6Mgq1Va9hRof55LPtY87ePJVP3P9MBBx2NNoi",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Shipping Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Tracking number",
+        "value": "trackingId",
+        "when": {
+          "knownNonempty": "trackingId"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Delivery destination",
+        "value": "destination",
+        "when": {
+          "present": "destination"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Instruction activation",
+        "value": "activationStatus",
+        "when": {
+          "present": "activationStatus"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "slot": "shipment",
+        "text": "Shipment requested. Awaiting the carrier’s decision.",
+        "when": {
+          "equals": [
+            "shipmentStatus",
+            "requested"
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Shipment status",
+        "slot": "shipment",
+        "value": "shipmentStatus",
+        "when": {
+          "present": "shipmentStatus"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "binding-instruction",
+      "meaning": "Hosted shipping instruction at this exact parent destination.",
+      "reads": [
+        "shipmentStatus",
+        "trackingId",
+        "destination"
+      ]
+    }
+  ],
+  "reads": {
+    "activationStatus": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "WAITING_FOR_ACCESS: initial access missing; SUSPENDED_ACCESS: access missing after activation; AWAITING_ACCEPTANCE: required approvals/current terms unresolved; ACTIVE: ready; CLOSED: closed.",
+      "path": "/activation/status",
+      "source": "stateFact-activationStatus",
+      "type": "text"
+    },
+    "binding-instruction": {
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "source": "stateFact-instructionIdentity",
+      "type": "documentPointer"
+    },
+    "binding-template": {
+      "from": "clause",
+      "path": "/bindings/template",
+      "source": "declared-binding-template",
+      "type": "documentPointer"
+    },
+    "destination": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Instruction destination, replaced with the requested address only on carrier-confirmed addressChanged.",
+      "path": "/destination",
+      "source": "stateFact-destination",
+      "type": "text"
+    },
+    "instructionActive": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Computed child readiness: required approvals and current terms accepted, access valid, and document not closed.",
+      "path": "/activation/active",
+      "source": "stateFact-instructionActive",
+      "type": "boolean"
+    },
+    "instructionIdentity": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Parent initialization identity plus clause key; used for duplicate starts and emitted shipmentId.",
+      "path": "/instanceKey",
+      "source": "stateFact-instructionIdentity",
+      "type": "text"
+    },
+    "parties": {
+      "defaultIfOmitted": [],
+      "from": "clause",
+      "path": "/parameters/parties",
+      "type": "list<party>"
+    },
+    "readers": {
+      "defaultIfOmitted": [],
+      "from": "clause",
+      "path": "/parameters/readers",
+      "type": "list<reader>"
+    },
+    "rosterFrozen": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Freezes child party updates and admissions; set through child preparation when parent activation exists.",
+      "path": "/activation/frozen",
+      "source": "stateFact-rosterFrozen",
+      "type": "boolean"
+    },
+    "shipmentStatus": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "new: no booking; requested: carrier decision awaited; accepted: carrier accepted; dispatched: delivery report awaited; delivered/cancelled/rejected/failed: terminal carrier reports.",
+      "path": "/shipment/status",
+      "source": "stateFact-shipmentStatus",
+      "type": "text"
+    },
+    "trackingId": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Latest supplied carrier tracking identifier; retained when a later response omits trackingId.",
+      "path": "/shipment/trackingId",
+      "source": "stateFact-trackingId",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "relay": {
+      "dependsOn": [
+        "binding-instruction"
+      ],
+      "source": [
+        "start",
+        "request",
+        "carrier"
+      ],
+      "text": "Start installs the instruction. A booking must be separately requested in the child and confirmed by its carrier. The parent observes typed embedded events and relays their identities. Delivery, cancellation and address change require the corresponding child result."
+    },
+    "roles": {
+      "dependsOn": [
+        "parties",
+        "readers"
+      ],
+      "source": [
+        "activation"
+      ],
+      "text": "When parent activation exists, a nonempty role selection uses just those parent roles; omitted or empty selects all. Only the named reader groups are included. Unknown selections are refused. The child receives inherited access references and a frozen roster with its own required approvals. Without parent activation this step leaves the template as supplied before adding identity."
+    },
+    "start": {
+      "dependsOn": [
+        "binding-template",
+        "binding-instruction"
+      ],
+      "source": [
+        "start"
+      ],
+      "text": "Starting requires an uninitialized Shipping Instruction at the bound template. The occupied destination can only be reused for the same identity, derived from the parent’s initialized origin and this clause key. The same identity is a duplicate; a different occupant is refused."
+    }
+  },
+  "semanticText": {
+    "summary": "The parent may start one embedded instruction from a fresh shipping template and relay its typed events. Booking and subsequent carrier outcomes belong to the instruction.",
+    "topics": {
+      "business-relay": {
+        "sources": [
+          "definition",
+          "publishedCard"
+        ],
+        "text": "Follow the single configured instruction binding. Creating the instruction, sending a booking request and receiving a matching carrier outcome are distinct milestones. The host may relay the child's typed outcome; it does not acquire the child's carrier operations. A status in the host needs an authorized local relay or materialized observation tied to this shipment."
+      },
+      "configuration-and-start": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Both data bindings are required non-root JSON pointers, with no default paths:\n\n- `bindings.template` identifies the Shipping Instruction template to copy.\n- `bindings.instruction` identifies the destination for the child document and the embedded source observed by this clause.\n\n`start` has no automatic trigger or fixed actor. Its configured action connections determine when it runs; a workflow connection selects its authenticated channel or party. Connection `when` defaults to true and can skip execution. `parameters.conditions.start`, when supplied, must pass. `once` defaults to false.\n\n`start` derives an `instanceKey` from the initialized parent document's Blue identity followed by `:` and the clause key. If the destination already exists with that identity, the action returns `duplicate` without checking the template again. A different or missing identity at an occupied destination causes `SHIPPING_DESTINATION_CONFLICT`.\n\nFor a new destination, the template must match Shipping Instruction and must not contain `contracts.initialized`; otherwise execution fails with `SHIPPING_TEMPLATE_REQUIRED` or `SHIPPING_TEMPLATE_ALREADY_STARTED`. The prepared child is added at `bindings.instruction` with its derived identity, and the action returns `acceptedNew`. This means a new instruction was installed, not that a shipment was booked or delivered. Duplicate starts do not reach connection `after` hooks or mark `once` as fired; configured `before` hooks precede the duplicate check.\n\nWhen the parent has `activation`, `parameters.parties` selects parent party keys, retaining their role names. An omitted or empty list selects all parent parties. `parameters.readers` selects named parent reader groups and defaults to an empty list. Unknown selections fail with `CHILD_PARTY_NOT_IN_PARENT` or `CHILD_READER_NOT_IN_PARENT`. The child receives references to the parent's access documents and the selected parties' transports. Its activation roster is frozen; its existing activation `required` list is retained, defaulting to `[]`. When the parent has no `activation`, this preparation returns the template unchanged before `instanceKey` is added.\n\nPreparation does not establish child acceptance or access readiness. Where configured, child activation distinguishes `WAITING_FOR_ACCESS` before any activation, `SUSPENDED_ACCESS` after prior activation, `AWAITING_ACCEPTANCE` when access is ready but approvals or current terms are not, `ACTIVE`, and `CLOSED`.\n\nInherited connection transition validation requires a new clause key for a changed clause configuration."
+      },
+      "embedded-shipment-lifecycle": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "All shipment fields below belong to the instruction reached through `bindings.instruction`. Its `__shippingInitialize` handler sets `shipment.status` to `new`, `shipment.requests` to an empty map and `shipment.trackingId` to an empty string. These are execution defaults; missing fields do not establish those values.\n\nFor requests wired through Shipping Functions, `requestShipment`, `requestCancellation` and `requestAddressChange` record actions `book`, `cancel` and `address`. These are not parent actions exposed by this clause, and `start` itself emits no booking request. Request entry points depend on the template's workflows.\n\nEach request requires a nonempty `requestId`; address changes also require a nonempty text `address`. Reusing an identifier with identical action and input returns `duplicate`; different content causes `SHIPPING_REQUEST_ID_CONFLICT`. This duplicate check precedes shipment-state guards. Booking requires `new` and changes status to `requested`. Cancellation and address-change requests require `requested` or `accepted` and leave status unchanged. Their emitted requests carry `requestId`, the instruction's `instanceKey` as `shipmentId`, and input in `details`. Emission does not confirm the external action.\n\nOnly the instruction's `carrier` channel may record responses, correlated to an existing request:\n\n- `confirmShipment` records `accepted`; `rejectShipment` records `rejected`. Both require a booking request and status `requested`.\n- `recordDispatched` records `dispatched` from `accepted`; `confirmDelivery` records `delivered` from `dispatched`.\n- `failShipment` records `failed` against a booking request without requiring an intermediate acceptance or dispatch stage.\n- `confirmCancellation` records `cancelled`; `rejectCancellation` records `cancellationRejected` against a cancellation request.\n- `confirmAddressChange` records `addressChanged` and copies the requested address into `destination`; `rejectAddressChange` records `addressRejected` against an address-change request.\n\nCancellation and address-change confirmations require status `requested` or `accepted`. Their rejections may still be recorded after dispatch. `addressChanged`, `addressRejected` and `cancellationRejected` leave overall shipment status unchanged. `delivered`, `cancelled`, `rejected` and `failed` are terminal: a different subsequent outcome is rejected.\n\nResponses are stored under `shipment.requests[requestId].responses[outcome]`. Identical repeated response input is ignored without another event, even after later progress; changed input for the same outcome is rejected. Cancellation and address-change requests permit only one response outcome. Unknown requests, mismatched request actions and invalid lifecycle transitions fail.\n\nCarrier input may include `trackingId` and `reason`. An omitted tracking identifier preserves the instruction's existing one; an explicitly supplied value replaces it. Stored response input preserves omissions, while emitted response events use empty strings for omitted `trackingId` and `reason`. An omitted response tracking identifier therefore does not mean the shipment has no previously recorded identifier."
+      },
+      "event-relay": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`observe` automatically receives embedded events from `bindings.instruction`. It accepts any event matching Event, not only shipping-specific events, and ignores other values. It emits Shipping Event Received with `clause` set to the clause key and `event` containing a Blue reference to the exact child event. This wrapper preserves the distinction between an intention and a carrier-reported outcome; it does not independently confirm shipment progress."
+      },
+      "render": {
+        "sources": [
+          "start",
+          "carrier",
+          "activation"
+        ],
+        "text": "Prefer the observable nested shipment status. Activation is supporting evidence about access; start and a relayed event identity alone do not establish carrier acceptance. Show child values only if readable in this scope. Open carrier actions only on the child’s verified operation."
+      }
+    }
+  },
+  "sources": {
+    "activation": "clause-activation/types/child.blue#/functions/activateChild",
+    "carrier": "shipping-instruction/types/functions.blue#/functions/respond",
+    "declared-binding-template": "blue-exact:6LGtXRT6Mgq1Va9hRof55LPtY87ePJVP3P9MBBx2NNoi#/bindingTypes/template",
+    "definition": "shipping-instruction/dist/package.bluepkg::package-records.json#/6LGtXRT6Mgq1Va9hRof55LPtY87ePJVP3P9MBBx2NNoi",
+    "publishedCard": "semantics/cards/6LGtXRT6Mgq1Va9hRof55LPtY87ePJVP3P9MBBx2NNoi.json#/semanticText",
+    "publishedMetadata": "semantics/cards/6LGtXRT6Mgq1Va9hRof55LPtY87ePJVP3P9MBBx2NNoi.json#/metadata",
+    "request": "shipping-instruction/types/functions.blue#/functions/request",
+    "start": "shipping-instruction/types/clause.blue",
+    "stateFact-activationStatus": "publishedMetadata#/stateFacts/12",
+    "stateFact-destination": "publishedMetadata#/stateFacts/3",
+    "stateFact-instructionActive": "publishedMetadata#/stateFacts/11",
+    "stateFact-instructionIdentity": "publishedMetadata#/stateFacts/0",
+    "stateFact-requestAction": "publishedMetadata#/stateFacts/5",
+    "stateFact-requestCount": "publishedMetadata#/stateFacts/4",
+    "stateFact-requestId": "publishedMetadata#/stateFacts/6",
+    "stateFact-requestedAddress": "publishedMetadata#/stateFacts/7",
+    "stateFact-responseCount": "publishedMetadata#/stateFacts/8",
+    "stateFact-responseReason": "publishedMetadata#/stateFacts/10",
+    "stateFact-responseTrackingId": "publishedMetadata#/stateFacts/9",
+    "stateFact-rosterFrozen": "publishedMetadata#/stateFacts/13",
+    "stateFact-shipmentStatus": "publishedMetadata#/stateFacts/1",
+    "stateFact-trackingId": "publishedMetadata#/stateFacts/2"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "start",
+          "roles",
+          "relay"
+        ],
+        "title": "Carrier and shipment"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

@@ -1,0 +1,313 @@
+{
+  "blueId": "4hhnMbRj7ftRD2LKyNfu7tmmfF9V1k29impeX64jnNvM",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 1,
+  "name": "Mandate with Clauses",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {},
+        "kind": "execute",
+        "label": "Approve reviewed mandate",
+        "onUnknown": "omit",
+        "operation": "approveMandate",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "equals": [
+            "status",
+            "Pending"
+          ]
+        }
+      },
+      {
+        "arguments": {
+          "reason": {
+            "input": "nonemptyText"
+          }
+        },
+        "kind": "openForm",
+        "label": "End delegation",
+        "onUnknown": "omit",
+        "operation": "terminateMandate",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "any": [
+            {
+              "equals": [
+                "status",
+                "Pending"
+              ]
+            },
+            {
+              "equals": [
+                "status",
+                "Active"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Current operation grants",
+        "value": "currentScope",
+        "when": {
+          "present": "currentScope"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Approved at",
+        "value": "approvedAt",
+        "when": {
+          "present": "approvedAt"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Terminated at",
+        "value": "terminatedAt",
+        "when": {
+          "present": "terminatedAt"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "slot": "authority",
+        "text": "Awaiting the holder’s approval.",
+        "when": {
+          "equals": [
+            "status",
+            "Pending"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "authority",
+        "text": "Delegation active. Only matching grants may be used.",
+        "when": {
+          "equals": [
+            "status",
+            "Active"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "authority",
+        "text": "Delegation ended. Its operation scope was cleared.",
+        "when": {
+          "equals": [
+            "status",
+            "Terminated"
+          ]
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "businessMeaning": "Lifecycle of this mandate",
+      "path": "/status"
+    },
+    {
+      "businessMeaning": "Current set of complete operation grants",
+      "path": "/scope"
+    }
+  ],
+  "reads": {
+    "approvedAt": {
+      "from": "document",
+      "path": "/approvedAt"
+    },
+    "currentScope": {
+      "from": "document",
+      "path": "/scope"
+    },
+    "initialScope": {
+      "from": "clause",
+      "path": "/scope"
+    },
+    "status": {
+      "from": "document",
+      "path": "/status"
+    },
+    "terminatedAt": {
+      "from": "document",
+      "path": "/terminatedAt"
+    }
+  },
+  "rules": {
+    "closure": {
+      "source": [
+        "lifecycle",
+        "scopeType"
+      ],
+      "text": "The holder may permanently terminate this delegation while pending or active, with a reason."
+    },
+    "history": {
+      "source": [
+        "protocol"
+      ],
+      "text": "Authority is assessed for each signed action using the mandate history immediately before that action."
+    },
+    "program": {
+      "source": [
+        "lifecycle",
+        "protocol"
+      ],
+      "text": "Only the holder can approve the reviewed pending program. Delegated actions require an active mandate."
+    },
+    "scope": {
+      "dependsOn": [
+        "initialScope"
+      ],
+      "source": [
+        "scopeType",
+        "protocol"
+      ],
+      "text": "For each configured grant, report its selected target, channel, operation and the simultaneous document and request restrictions. Where the scope is empty, the delegation initially covers no target operations."
+    }
+  },
+  "semanticText": {
+    "summary": "A holder may delegate specified operations to one actor by reviewing and approving the exact initialized program.",
+    "topics": {
+      "closure": {
+        "sources": [
+          "lifecycle",
+          "scopeType"
+        ],
+        "text": "The owner can directly terminate a pending or active mandate by supplying a nonempty reason. The operation mandate clears its scope before recording termination and ending processing. A separate clause, if installed, may send an additional termination signal under its own conditions. Termination is final for this delegation."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The clause instances live in `clauses`: each selects an exact type, parameters and bindings. Installation contributes the handlers, channels, functions and embeddings needed for that composition. The selected native Mandates edition protects the installed execution program and clause configuration after initialization. It does not expose an amendment operation. Approved workflows can subsequently change `scope` and other execution state, such as qualified documents and usage counters, without changing the approved rules.\n\nA scope contains complete operation grants with exact targets and optional document/request predicates. Having a scope does not guarantee a request will execute: the native authority validator and the target document's own rules still apply. The host alone does not grant a particular business operation or impose a numerical limit. Inspect its configured clauses, any authored program and current scopes to explain those permissions. Empty current scopes do not imply that the approved program can never create scopes later.\n\nThe native initialization marker at `/contracts/initialized/document` identifies the original pre-initialization document. It remains the Mandate identity when approval, scopes or counters change; the current state's Blue ID is different. Native termination clears operation scope and stops the Mandate. The holder can request termination, and installed workflows may request it under the approved conditions. This does not wait for in-flight actions or undo effects already committed. The Mandate grants authority; it does not commission work, establish target access or start an Agent Task."
+      },
+      "history": {
+        "sources": [
+          "protocol"
+        ],
+        "text": "The delegate remains the actual submitting actor. The original mandate identity endures through approved scope changes. Authorization uses complete prior history immediately before that action, with one matching grant and an eligible target channel. A later narrowing affects later calls. A missing historical prefix leaves eligibility undetermined."
+      },
+      "installation": {
+        "sources": [
+          "contract"
+        ],
+        "text": "First initialization installs and freezes all clause definitions, parameters and bindings before publishing the pending mandate. Approved workflows can subsequently change mutable scope, counters and qualified-document records outside the clauses."
+      },
+      "program": {
+        "sources": [
+          "lifecycle",
+          "protocol"
+        ],
+        "text": "The owner and the delegate are different actors. The owner directly approves the exact pending installed version, including its configured future scope rules. The delegate need not countersign. Pending confers no delegation."
+      },
+      "scope": {
+        "sources": [
+          "scopeType",
+          "protocol"
+        ],
+        "text": "Read the authored scope dictionary in ordinary document fields. Each named entry is one complete alternative. For each entry identify the permitted holder channel and operation, any exact initial target, target document pattern or predicate, and actual request pattern or predicate. Every condition in one alternative must hold for that same call. An empty scope grants no target operation. A grant template or a registration workflow can become authority only through its configured transition."
+      },
+      "scopeMatch": {
+        "sources": [
+          "protocol",
+          "scopeType"
+        ],
+        "text": "When scope names a document class, role, operation or purpose in ordinary authored fields, render its actual values. A display key is a label. At least one entire grant must pass; grant keys imply neither priority nor a sequence of steps. If prior user interactions, child effects or deadlines alter the grant, order those effects by their attributable causal position, and keep the original mandate identity throughout."
+      }
+    }
+  },
+  "sources": {
+    "archive": "clause-mandates/dist/package.bluepkg::package-records.json#/4hhnMbRj7ftRD2LKyNfu7tmmfF9V1k29impeX64jnNvM",
+    "contract": "clause-mandates/types/with-clauses.blue",
+    "definition": "clause-mandates/dist/package.bluepkg::package-records.json#/4hhnMbRj7ftRD2LKyNfu7tmmfF9V1k29impeX64jnNvM",
+    "lifecycle": "blue-mandates/types/mandate.blue",
+    "protocol": "blue-mandates/spec/mandates.md",
+    "publishedCard": "semantics/cards/4hhnMbRj7ftRD2LKyNfu7tmmfF9V1k29impeX64jnNvM.json#/semanticText",
+    "scopeType": "blue-mandates/types/operation-mandate.blue"
+  },
+  "taskMaterial": {
+    "overview": {
+      "reactivePresentation": {
+        "owner": "root",
+        "rules": [
+          {
+            "description": "Show a readable exact request-purpose constraint in a current active operation grant.",
+            "each": {
+              "containerType": "2H3KYc6Mg4ogmc4Jaqb38e1SyN8TopGtmCchmFugrsmZ",
+              "read": "currentScope"
+            },
+            "facts": [
+              {
+                "at": {
+                  "from": "member",
+                  "path": "/validation/request/purpose"
+                },
+                "format": "text",
+                "label": "Granted request purpose"
+              }
+            ],
+            "id": "activeRequestPurpose",
+            "legacyAnchor": "component.details.0",
+            "section": "Mandate scope",
+            "slots": [
+              "headline",
+              "details"
+            ],
+            "when": [
+              {
+                "at": {
+                  "from": "read",
+                  "key": "status"
+                },
+                "test": "equalsText",
+                "value": "Active"
+              },
+              {
+                "at": {
+                  "from": "member",
+                  "path": ""
+                },
+                "blueId": "AX3A1cujdbRkx3aTwvJk53oeMx3EbJqirL5S1dX2hZzv",
+                "test": "type"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "program",
+          "scope",
+          "history",
+          "closure"
+        ],
+        "title": "Mandate with Clauses"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  },
+  "workflowOperations": [
+    {
+      "channel": "authorityHolderChannel",
+      "name": "approveMandate"
+    },
+    {
+      "channel": "authorityHolderChannel",
+      "name": "terminateMandate"
+    }
+  ]
+}

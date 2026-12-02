@@ -1,0 +1,197 @@
+{
+  "blueId": "7JZ813os29YvPn5FCG1gY4bw4JhJ7RMnM7ZHnRR3NUR6",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Commission Payout Settlement Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Reported operator fee",
+        "value": "fee",
+        "when": {
+          "present": "fee"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Reported gross debit",
+        "value": "gross",
+        "when": {
+          "present": "gross"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Reported recipient transfer",
+        "value": "net",
+        "when": {
+          "present": "net"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "meaning": "Recorded operator report for this instruction",
+      "path": "/accountSettlement",
+      "reads": [
+        "gross",
+        "fee",
+        "net",
+        "currency"
+      ]
+    }
+  ],
+  "reads": {
+    "currency": {
+      "from": "document",
+      "path": "/accountSettlement/currency",
+      "type": "text"
+    },
+    "fee": {
+      "from": "document",
+      "path": "/accountSettlement/feeMinor",
+      "type": "integer"
+    },
+    "gross": {
+      "from": "document",
+      "path": "/accountSettlement/grossMinor",
+      "type": "integer"
+    },
+    "net": {
+      "from": "document",
+      "path": "/accountSettlement/netMinor",
+      "type": "integer"
+    },
+    "parameter-actions": {
+      "from": "clause",
+      "path": "/parameters/actions",
+      "source": "declared-parameter-actions",
+      "type": "blueValue"
+    },
+    "paymentAccepted": {
+      "from": "document",
+      "meaning": "Payment acceptance gate: confirm requires true. This flag alone does not establish account settlement.",
+      "path": "/payment/accepted",
+      "source": "stateFact-paymentAccepted",
+      "type": "boolean"
+    },
+    "paymentTransactionId": {
+      "from": "document",
+      "meaning": "Nonempty payment transaction identifier required by confirm and copied into the settlement record.",
+      "path": "/payment/transactionId",
+      "source": "stateFact-paymentTransactionId",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "accounting": {
+      "source": [
+        "exact",
+        "ledger"
+      ],
+      "text": "Confirmation writes one report and emits Account Settlement Confirmed. It does not recompute or verify the split by itself. The consuming agreement separately matches it to the payment ledger, frozen terms and reservation before recording gross as paid. Keep external reference values private."
+    },
+    "report": {
+      "dependsOn": [
+        "parameter-actions"
+      ],
+      "source": [
+        "exact"
+      ],
+      "text": "The connected confirming actor supplies nonempty debit and transfer references. The instruction must be accepted and have a nonempty textual transaction ID. The record copies its payout key, currency, gross, fee and net from the frozen terms and binds that transaction and initialized instruction origin. Exact replay is a no-op; a conflicting report fails."
+    }
+  },
+  "semanticText": {
+    "summary": "A connected confirmation records the reported gross debit, fee and recipient transfer for an accepted, identified payout transaction.",
+    "topics": {
+      "attest": {
+        "sources": [
+          "exact"
+        ],
+        "text": "The mounted confirmation requires an accepted instruction, an initiated transaction and supplied nonempty debit and transfer references. The recorded figures come from the frozen payout terms. Repeating the exact same report returns the prior effect. A different report is refused."
+      },
+      "authorityAndScope": {
+        "sources": [
+          "exact"
+        ],
+        "text": "The type supplies a confirm action through inherited feature parameters. A concrete event or workflow connection supplies its authenticated source. Identify that actor as operator only when its connection or enclosing account-payment protocol establishes the role."
+      },
+      "composing-the-overview": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "Use confirmed settlement values from this occurrence as the breakdown of the recorded payout. With multiple settlements retain each record’s identity and currency. Gross settled before fees, fee charged and transfer credited to the recipient refer to the same settlement. Do not label a frozen payout request as paid."
+      },
+      "confirmation": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`parameters.actions` supplies the `confirm` action. Its effective parameters must contain nonempty text `debitReference` and `transferReference`. The executing document must also have `/payment/accepted` equal to `true` and a nonempty text `/payment/transactionId`. Otherwise, the action rejects with `ACCOUNT_SETTLEMENT_INVALID`. Payment acceptance alone is not account-settlement confirmation.\n\nThe action reads `/paymentDetails/payoutTerms`, described as the frozen payout terms, and constructs a record containing:\n\n- `grossMinor`: the reported seller debit, in minor units of `currency`.\n- `netMinor`: the reported partner transfer, in the same currency's minor units.\n- `feeMinor`: the reported retained MyOS fee, in the same currency's minor units.\n- `currency` and `payoutKey`, copied from the terms.\n- `payoutTerms`: the complete terms read by this invocation.\n- `transactionId`, copied from `/payment/transactionId`.\n- `debitReference` and `transferReference`, copied from the action parameters.\n- `instructionOrigin`: the BlueId of `/contracts/initialized/document`.\n\nAmounts and currency come from the terms, not the caller's references. This action neither calculates the split nor validates its arithmetic, amounts or currency; the supplied evidence does not establish how the terms are frozen or validated.\n\nIf `/accountSettlement` is absent, the action adds the record and emits an `Event` with `kind` equal to `Account Settlement Confirmed` and `settlement` containing that record. A successful committed invocation establishes a recorded confirmation report. An attempted invocation alone does not.\n\nIf a record already exists, the action compares the entire newly constructed record with it. An identical report returns without rewriting the record or emitting another confirmation event. A different report rejects with `ACCOUNT_SETTLEMENT_CONFLICT`. The prerequisite checks still apply to repeated reports, and changes to the terms, transaction identifier or instruction origin can therefore prevent an otherwise repeated submission from being identical. No settlement record means confirmation is unavailable, not that no external movement occurred."
+      },
+      "connections-and-authority": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Inherited Feature Clause behavior reads action declarations from `parameters.actions`. Named connections under `bindings.confirm` select triggers and provide effective action parameters; this type supplies no automatic connection or operator-specific channel binding. The description identifies the MyOS operator as the reporter, while actual admission depends on configured connections.\n\nConnection `when` defaults to `true` and skips execution when false. `parameters.conditions.confirm` defaults to `true`; a failed condition rejects with `ACTION_CONDITION_FAILED`. Connection `once` defaults to `false`; enabling it suppresses later executions through that connection after it is marked fired. Optional `before` and `after` steps surround the action, but the identical-report return exits before `after`. The settlement-record comparison supplies the action's duplicate protection independently of `once`."
+      },
+      "evidence-limits": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "The settlement record copies gross amount, fee, net transfer and currency from the frozen payout terms. An accepted instruction and transaction ID alone do not establish that this record exists. The payout preparation and the recipient’s actual transfer have their own evidence. The record reports the attested outcome and does not independently query a payment provider."
+      },
+      "placement": {
+        "sources": [
+          "exact",
+          "ledger"
+        ],
+        "text": "Lead with the two independently readable amounts the operator reported, gross debit and net transfer. Keep the fee alongside them as detail. Reported figures alone do not establish recognized paid commission. The recording action has no built-in participant assignment."
+      },
+      "relationship": {
+        "sources": [
+          "exact",
+          "ledger"
+        ],
+        "text": "This attestation precedes or participates in recognition of the matched terminal payout by the agreement ledger. Use the matching settlement and the actual ledger to describe the current accounting. The partner's transfer is the net component. Debit and transfer references stay private."
+      }
+    }
+  },
+  "sources": {
+    "declared-parameter-actions": "blue-exact:7JZ813os29YvPn5FCG1gY4bw4JhJ7RMnM7ZHnRR3NUR6#/parameters/actions",
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/7JZ813os29YvPn5FCG1gY4bw4JhJ7RMnM7ZHnRR3NUR6",
+    "exact": "clause-reseller/dist/package.bluepkg!/package-records.json#/7JZ813os29YvPn5FCG1gY4bw4JhJ7RMnM7ZHnRR3NUR6/text",
+    "ledger": "clause-reseller/dist/package.bluepkg!/package-records.json#/6BgNZeXVuLh3LRkUJAQLaYbBXRKb8X1FDFTerAhQX1oq/text",
+    "nativeParent": "clause-reseller/dist/package.bluepkg!/package-records.json#/AK34g34RmsrwB9awXvYqgtHFteRbnd18LE4TosHbDQp7/text",
+    "nativeType": "clause-reseller/dist/package.bluepkg!/package-records.json#/7JZ813os29YvPn5FCG1gY4bw4JhJ7RMnM7ZHnRR3NUR6/text",
+    "publishedCard": "semantics/cards/7JZ813os29YvPn5FCG1gY4bw4JhJ7RMnM7ZHnRR3NUR6.json#/semanticText",
+    "publishedMetadata": "semantics/cards/7JZ813os29YvPn5FCG1gY4bw4JhJ7RMnM7ZHnRR3NUR6.json#/metadata",
+    "stateFact-paymentAccepted": "publishedMetadata#/stateFacts/0",
+    "stateFact-paymentTransactionId": "publishedMetadata#/stateFacts/1"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "report",
+          "accounting"
+        ],
+        "title": "Account payout report"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "blueId": "DJxPnV9MewgrBZwi2XV4bhAspo3iWB3ocR4pQaroTMvX",
+  "format": "blue.clause-material/2",
+  "functions": {
+    "validateCatalogReplacement": {
+      "replacementConditions": "Replacement catalog revision is exactly one more than the current revision. Supplier identity and currency are fixed across the replacement. The exact catalog state validator also checks the replacement entries. The function validates the proposed replacement without storing it.",
+      "source": [
+        "validateCatalogReplacement"
+      ]
+    }
+  },
+  "links": [],
+  "materialRevision": 1,
+  "name": "Catalog Functions",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": []
+  },
+  "provides": [],
+  "reads": {},
+  "rules": {},
+  "semanticText": {
+    "summary": "The exact catalogue validation and quotation functions reject invalid selections and produce deterministic prices in the catalogue currency. The functions work through the calling clause and its bindings.",
+    "topics": {
+      "catalog-data": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`validateCatalogState` requires exactly `revision`, `supplierId`, `currency` and `entries`. `revision` is a positive integer. `currency` is three-character text; validation does not establish that it is a recognized currency code. `entries` is a nonempty object keyed by item identifiers.\n\nIdentifiers—including `supplierId`, item keys, quote `key` and selected `itemId`—must be 1–64 characters, contain neither `/` nor `~`, and not start with `$`. Reserved identifiers are `name`, `description`, `type`, `itemType`, `keyType`, `valueType`, `value`, `items`, `blueId`, `blue`, `schema`, `constraints`, `mergePolicy`, `properties` and `contracts`.\n\nEach item requires:\n\n- `label`: business name, 1–120 characters.\n- `pricingUnit`: `per_unit` or `per_selected_hour`.\n- `dateRequired`: an explicit boolean controlling whether a selection must include `serviceDate`.\n- `unitAmountMinor`: a nonnegative integer price in the catalog's `currency` minor units, at most 1,000,000,000,000.\n\nOptional item fields are `description` (1–2,000 characters), `maxQuantity` (a positive integer), `guestDiscountPercent` (an integer from 0 through 100), `allowedDurationHours`, and `dateSelectionHint` (1–500 characters, permitted only when `dateRequired` is true). No other item fields are accepted. An omitted `guestDiscountPercent` is treated as zero during pricing without changing the catalog item. An omitted `maxQuantity` supplies no item-specific quantity ceiling.\n\n`allowedDurationHours` is a list. Its omission is treated as an empty list during validation. For `per_unit`, it must be empty; for `per_selected_hour`, it must contain distinct positive integer hour choices.\n\n`validateCatalogReplacement` requires the replacement revision to be exactly one greater than the current revision, preserves `supplierId` and `currency`, and validates the replacement catalog. It validates without storing the replacement. `validateInitialCatalog` validates the bound catalog and, if the quotes collection exists, requires it to be an empty object. It neither creates that collection nor establishes that an absent collection contains zero quotes."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- Concrete data bindings for state, quotes and quoteSnapshots are not supplied, so catalog and quote fields have no established document paths for structured state facts.\n- connectionConfiguration and onQuoteStored have no supplied implementations; configuration sourcing and additional hook effects are unspecified.\n- The supplied definition establishes no automatic trigger, actor channel or caller authorization."
+      },
+      "key": {
+        "sources": [
+          "quote",
+          "snapshot"
+        ],
+        "text": "A stored exact input with the same quote key is recognized before checking the current catalogue revision, and returns duplicate and key. Changing the old input under that key is rejected. No branch of retry reprices an existing quote or commits another snapshot."
+      },
+      "price": {
+        "sources": [
+          "line",
+          "selections"
+        ],
+        "text": "Distinguish the configured per-unit rate from a rate based on selected service duration. Require permitted quantity and service selectors for the actual entry. Sum priced lines in integer minor units. The percentage reduction uses half-up rounding on each line; it is not applied a second time to the summed total. Preserve the stored reductions and currency when showing money."
+      },
+      "quote-creation-and-retained-snapshots": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`createQuote` accepts exactly `key`, `catalogRevision` and `lines`, all required. After checking the outer fields and key, it checks for an existing quote. An exactly matching stored `intent` returns `{key, outcome: \"duplicate\"}` without repricing, running storage hooks or emitting another creation event. A different intent under the same key fails with `QUOTE_KEY_CONFLICT`. This duplicate check precedes revision and line validation, so an unchanged retry can succeed after the catalog advances.\n\nFor a new key, `catalogRevision` must be a positive integer equal to the current catalog revision; a mismatch fails with `STALE_CATALOG_REVISION`. The function prices the selections, appends the quote, calls `freezeQuoteSnapshot`, then calls `onQuoteStored`. It subsequently appends a `Domain Event` with `kind: \"Quote Created\"`, `clause`, `quoteKey`, `catalogRevision` and `totalMinor`, and returns `{key, outcome: \"acceptedNew\"}`. An attempted call alone does not establish that this sequence completed. The successful outcome concerns quote storage; it establishes no reservation, fulfillment or payment outcome.\n\nExisting quote keys are not overwritten or repriced by `createQuote`. Stored prices and item details retain the catalog information used at creation rather than following later catalog changes."
+      },
+      "selections-and-pricing": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`priceSelections` requires a nonempty `lines` list. Each selection contains exactly the required `itemId` and `quantity`, with optional `serviceDate` and `durationHours`. The item must exist; `quantity` must be a positive integer within the item's `maxQuantity` when present.\n\nWhen `dateRequired` is true, `serviceDate` is required and must be a real calendar date in `YYYY-MM-DD` form, with a year from 2000 through 2099, including leap-year validation. Otherwise, supplying `serviceDate` is rejected. These checks establish date validity, not service availability.\n\nFor `per_selected_hour`, `durationHours` is required, must be a positive integer, and must match an offered hour choice. It is forbidden for `per_unit`. Repeated selections with the same `itemId`, `serviceDate` and `durationHours` are rejected even when their quantities differ. Different dates or durations may distinguish selections of the same item.\n\n`priceLine` records `quantity` and `billableUnits`: the latter is the quantity for `per_unit`, or the quantity multiplied by selected hours for `per_selected_hour`. It prices those units at `unitAmountMinor` to obtain `subtotalMinor`, applies `guestDiscountPercent` to obtain `discountMinor`, and records the discounted amount as `lineTotalMinor`. Discounts are rounded separately for each line to the nearest minor unit, with halves rounded up.\n\nThe inherited `roundBps` function accepts an integer `basis` from 0 through 1,000,000,000,000 and integer `bps` from 0 through 10,000. It performs this rounding and rejects invalid inputs with `INVALID_COMMISSION_INPUT`. Catalog pricing expresses the whole percentage discount in basis points when calling it.\n\nEach line's `subtotalMinor` and the accumulated quote `totalMinor` must remain within 0–1,000,000,000,000. Quote `subtotalMinor`, `discountMinor` and `totalMinor` are respectively the sums of line subtotals, rounded line discounts and discounted line totals. No separate quote-wide cap is checked on the first two sums. All monetary fields use the quote's copied catalog `currency`.\n\nThe returned quote snapshot contains `catalogBlueId`, identifying the catalog node used; `catalogRevision`; `supplierId`; `currency`; the original request as `intent`; priced `lines`; and the three quote totals. Each priced line retains `itemId`, the catalog `label` as `itemLabel`, `pricingUnit`, quantity and pricing fields. It also copies `description` as `itemDescription` and `dateSelectionHint` when present, and records applicable `serviceDate` and `durationHours`. `priceSelections` itself returns this snapshot without storing it."
+      },
+      "separation": {
+        "sources": [
+          "shell",
+          "replace",
+          "quote"
+        ],
+        "text": "Follow the caller to resolve catalogue, quotes and optional snapshot pointers. This helper has no standalone actor authority, Order attachment or payment effect. A passing replacement validator checks the proposed catalogue but does not give anyone the right to propose or apply it."
+      },
+      "storage-and-configuration": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The functions use `state`, `quotes` and `quoteSnapshots` entries in `bindings` to locate data in the document where they execute. Concrete paths and binding defaults are not specified here.\n\nOptional `parameters.quoteSnapshot` maps retained field names to document paths. When absent, `freezeQuoteSnapshot` does nothing. When present, it must be an object whose values are text paths to existing document values; those values are copied under the mapped names into `quoteSnapshots`, using the quote key. The `quoteSnapshots` collection path must be nonempty text, must differ from `quotes`, and must not be beneath `quotes`. An existing snapshot at that key is rejected. This additional snapshot is separate from the priced quote.\n\n`configurationParameters` reads `/parameters` from `connectionConfiguration`, returning `{}` when that field is absent. `connectionConfiguration` and `onQuoteStored` are declared without implementations in the supplied definition, so their configuration sourcing and additional hook effects are unspecified."
+      }
+    }
+  },
+  "sources": {
+    "definition": "clause-commerce/dist/package.bluepkg::package-records.json#/DJxPnV9MewgrBZwi2XV4bhAspo3iWB3ocR4pQaroTMvX",
+    "line": "clause-commerce/types/catalog-functions.blue#/functions/priceLine",
+    "publishedCard": "semantics/cards/DJxPnV9MewgrBZwi2XV4bhAspo3iWB3ocR4pQaroTMvX.json#/semanticText",
+    "publishedMetadata": "semantics/cards/DJxPnV9MewgrBZwi2XV4bhAspo3iWB3ocR4pQaroTMvX.json#/metadata",
+    "quote": "clause-commerce/types/catalog-functions.blue#/functions/createQuote",
+    "replace": "clause-commerce/types/catalog-functions.blue#/functions/validateCatalogReplacement",
+    "selections": "clause-commerce/types/catalog-functions.blue#/functions/priceSelections",
+    "shell": "clause-commerce/types/catalog-functions.blue#/functions/validateCatalogState",
+    "snapshot": "clause-commerce/types/catalog-functions.blue#/functions/freezeQuoteSnapshot",
+    "validateCatalogReplacement": "blue-exact:DJxPnV9MewgrBZwi2XV4bhAspo3iWB3ocR4pQaroTMvX#/functions/validateCatalogReplacement"
+  },
+  "taskMaterial": {
+    "terms": {
+      "functionDomains": {
+        "validateCatalogReplacement": {
+          "coverage": "next revision, fixed supplier and currency, validated entries",
+          "label": "the whole catalogue",
+          "qualification": "The catalogue revision must increase by exactly one. The supplier and currency stay the same, and the replacement entries must pass validation.",
+          "subjectCoverage": "whole catalogue only",
+          "subjectProvider": {
+            "atPointer": "catalogPath",
+            "blueId": "9s5acB23ioD1ycnAVbpwfd5nmrKRTQuvo7cQJr2akW1R"
+          }
+        }
+      }
+    }
+  },
+  "terms": {
+    "sections": []
+  }
+}

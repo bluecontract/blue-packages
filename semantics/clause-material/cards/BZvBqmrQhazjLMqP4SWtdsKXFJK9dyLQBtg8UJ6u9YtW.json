@@ -1,0 +1,273 @@
+{
+  "blueId": "BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "sharesGroupState",
+      "targetFrom": "state"
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Cancellation Clause with explicit Order timing",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "format": "timestampMicros",
+        "label": "Recorded order activation time (Unix time in microseconds)",
+        "value": "activatedAt",
+        "when": {
+          "present": "activatedAt"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "list",
+        "label": "Recorded fulfilment decisions",
+        "value": "decisionKinds",
+        "when": {
+          "knownNonempty": "decisionKinds"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "activatedAt": {
+      "from": "document",
+      "path": "/cancellationTiming/activatedAtMicros",
+      "type": "integer"
+    },
+    "afterHours": {
+      "from": "document",
+      "path": "/cancellationTiming/policy/freeCancellationHoursAfterActivation",
+      "type": "integer"
+    },
+    "beforeHours": {
+      "atPointer": "binding-snapshot",
+      "from": "document",
+      "path": "/terms/cancellationPolicy/freeCancellationHoursBeforeStart",
+      "type": "integer"
+    },
+    "beforeServiceHours": {
+      "from": "document",
+      "path": "/cancellationTiming/policy/freeCancellationHoursBeforeStart",
+      "type": "integer"
+    },
+    "binding-payments": {
+      "defaultIfOmitted": "/payments",
+      "defaultSource": "declared-default-payments",
+      "from": "clause",
+      "path": "/bindings/payments",
+      "source": "declared-binding-payments",
+      "type": "documentPointer"
+    },
+    "binding-requests": {
+      "defaultIfOmitted": "/reservationRequests",
+      "defaultSource": "declared-default-requests",
+      "from": "clause",
+      "path": "/bindings/requests",
+      "source": "declared-binding-requests",
+      "type": "documentPointer"
+    },
+    "binding-snapshot": {
+      "defaultIfOmitted": "/orderSnapshot",
+      "defaultSource": "declared-default-snapshot",
+      "from": "clause",
+      "path": "/bindings/snapshot",
+      "source": "declared-binding-snapshot",
+      "type": "documentPointer"
+    },
+    "chargePercent": {
+      "atPointer": "binding-snapshot",
+      "from": "document",
+      "path": "/terms/cancellationPolicy/lateCancellationChargePercent",
+      "type": "integer"
+    },
+    "decisionKinds": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/decision/kind",
+      "type": "map<key,text>"
+    },
+    "refundProgress": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/settlement/refundStatus",
+      "type": "map<key,text>"
+    },
+    "releasedByGroup": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/decision/releasedMinor",
+      "type": "map<key,integer>"
+    },
+    "retainedByGroup": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/decision/chargeMinor",
+      "type": "map<key,integer>"
+    },
+    "state": {
+      "defaultIfOmitted": "/reservations",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "clocks": {
+      "dependsOn": [
+        "afterHours",
+        "beforeServiceHours",
+        "beforeHours"
+      ],
+      "source": [
+        "cancel",
+        "base"
+      ],
+      "text": "With an explicit timing policy, each configured clock must be available. An activation window starts at the positive recorded activation instant and invocation cannot precede it. A service window requires a confirmed start and hours equal to the approved cancellation terms. Each hours value is an integer 0–8,760. The earlier applicable cutoff is inclusive. An elapsed-only policy can apply without a date. Without the explicit policy use the original confirmed-group date rule."
+    },
+    "identity": {
+      "dependsOn": [
+        "state"
+      ],
+      "source": [
+        "groupFns"
+      ],
+      "text": "Each new decision identifies the current group and exact proposal, a fresh request key and a reason of 1–1,000 characters. A matching repeat by the same actor is idempotent even after the group changes. Reusing a key with another intent fails. At most 500 distinct accepted request keys may occupy the shared request history across all groups and actions."
+    },
+    "ordinary": {
+      "dependsOn": [
+        "chargePercent",
+        "state"
+      ],
+      "source": [
+        "cancel"
+      ],
+      "text": "For a pending or confirmed group the ordinary route starts with zero charge. After an explicit cutoff it applies the half-up late percentage to the group price only when confirmed, or on the elapsed-only branch if the order does not require a date and the proposal has no start. A known confirmed start closes ordinary withdrawal after that instant, and at the instant itself unless the approved before-start hours are zero."
+    },
+    "otherRoutes": {
+      "dependsOn": [
+        "state"
+      ],
+      "source": [
+        "groupFns"
+      ],
+      "text": "If the host connects these routes, supplier cancellation of a pending or confirmed group, refusal of a pending group, and expiry of a pending group at or after its set response deadline allocate zero charge. A no-show requires a confirmed group at or after its start and applies the rounded late percentage. Record the specific outcome and invoking channel."
+    },
+    "paymentObservation": {
+      "dependsOn": [
+        "state"
+      ],
+      "source": [
+        "groupFns"
+      ],
+      "text": "Reconciliation uses a native instruction for this group with matching currency, amount and customer-to-seller channels. It observes net captures after reversals and the refund request keyed by the decision. The portion released from the price may exceed cash actually due back."
+    }
+  },
+  "semanticText": {
+    "summary": "The ordinary withdrawal route can compare the order activation clock, the confirmed service clock, or both. Each accepted decision allocates one fulfilment group.",
+    "topics": {
+      "clocks": {
+        "sources": [
+          "cancel"
+        ],
+        "text": "Use the exact cancellation timing policy, the configured hours from activation or before service and the corresponding recorded clocks. A required activation or fulfilment time must be present, and the approved service terms must be consistent with the selected policy. Do not use the time the document was opened as its activation time."
+      },
+      "decision": {
+        "sources": [
+          "cancel",
+          "base"
+        ],
+        "text": "Apply the operation to its eligible group and exact proposal. The free cutoff is inclusive and the ordinary service-start cap still applies. The retained amount is based on the proposal's group amount and the configured charge, in the snapshot quote's currency. Unavailable required timing cannot be substituted by the observer's current clock."
+      },
+      "display": {
+        "sources": [
+          "groupFns"
+        ],
+        "text": "Show the decision kind before the two price allocations. Match entries by group key, even if some groups or amounts are hidden. A decision to release part of the price and a confirmed refund have different amounts and sources. The host supplies actor-specific workflow bindings. Group actions need a current group-to-proposal identity pair before offering a form."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The `snapshot`, `state`, `requests` and `payments` paths default to `/orderSnapshot`, `/reservations`, `/reservationRequests` and `/payments`. The action reads accepted cancellation terms from the snapshot. An optional `/cancellationTiming/policy` supplies an inclusive maximum time since first Order activation, an inclusive minimum time remaining before confirmed service, or both. When both are configured, the free window is their intersection. Elapsed-time-only offers can have no scheduled start. A configured clock must have its own valid source. Without an explicit timing policy, the action uses the existing date-based calculation.\n\nA successful cancellation records the exact proposal, decision BlueId, currency, basis, late charge and amount released under the policy. Monetary amounts use minor units of the quote currency. The other actions expose the inherited supplier cancellation, supplier no-show, decline, expiration and payment observation functions. The host controls which actors may invoke them. Cancellation records the outcome for the group and leaves payment evidence to the relevant Payment Instruction."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- The timing policy needs a host that supplies a valid activation receipt when the activation condition is used.\n- A decision and its released amount do not establish the refund or authorization outcome."
+      },
+      "groupPresentation": {
+        "sources": [
+          "groupFns"
+        ],
+        "text": "The structured reads retain group keys. Only show a specific group’s allocation or refund progress where the display can label that exact group and its decision. A list of visible decision kinds is meaningful by itself. Without a complete collection its absence cannot close every group."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "timingDecision",
+          "mount"
+        ],
+        "text": "When visible, show the recorded Order clock as the basis for the configured policy. Show the readable kind of each group decision. Allocation and the separate payment outcome need their own current evidence scoped to that same decision."
+      },
+      "payment": {
+        "sources": [
+          "cancel",
+          "mount"
+        ],
+        "text": "An accepted cancellation records the group's allocation. Check the independently selected payment and settlement route before describing a refund, release or a captured fee. A duplicate exact request adds no allocation or payment by itself."
+      }
+    }
+  },
+  "sources": {
+    "base": "reseller-cancellation-timing/dist/package.bluepkg!/package-records.json#/9uaNLT6DfnQ8EXeozaJQZgCy84P3m8E1fkb3YekMUieb/text/functions/cancelGroup",
+    "cancel": "reseller-cancellation-timing/dist/package.bluepkg!/package-records.json#/4rhicZVvoCGjzYDfEAE5tYNWWAGW1FC2gMkWpPL9dmYY/text/functions/cancelGroupWithTiming",
+    "declared-binding-payments": "blue-exact:BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW#/bindingTypes/payments",
+    "declared-binding-requests": "blue-exact:BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW#/bindingTypes/requests",
+    "declared-binding-snapshot": "blue-exact:BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW#/bindingTypes/snapshot",
+    "declared-default-payments": "blue-exact:BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW#/defaultBindings/payments",
+    "declared-default-requests": "blue-exact:BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW#/defaultBindings/requests",
+    "declared-default-snapshot": "blue-exact:BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW#/defaultBindings/snapshot",
+    "definition": "reseller-cancellation-timing/dist/package.bluepkg::package-records.json#/BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW",
+    "groupFns": "reseller-cancellation-timing/dist/package.bluepkg!/package-records.json#/9uaNLT6DfnQ8EXeozaJQZgCy84P3m8E1fkb3YekMUieb/text/functions",
+    "mount": "reseller-cancellation-timing/dist/package.bluepkg!/package-records.json#/BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW/text",
+    "nativeFunctionSet": "reseller-cancellation-timing/dist/package.bluepkg!/package-records.json#/4rhicZVvoCGjzYDfEAE5tYNWWAGW1FC2gMkWpPL9dmYY/text",
+    "nativeParent": "reseller-cancellation-timing/dist/package.bluepkg!/package-records.json#/HpkinYzoCDoLo8FppfNSPzqPzGXtkY7XKnowvVeio2ia/text",
+    "nativeType": "reseller-cancellation-timing/dist/package.bluepkg!/package-records.json#/BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW/text",
+    "publishedCard": "semantics/cards/BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW.json#/semanticText",
+    "publishedMetadata": "semantics/cards/BZvBqmrQhazjLMqP4SWtdsKXFJK9dyLQBtg8UJ6u9YtW.json#/metadata",
+    "stateFact-chargeMinor": "publishedMetadata#/stateFacts/2",
+    "stateFact-decisionCurrency": "publishedMetadata#/stateFacts/3",
+    "stateFact-decisionTimestamp": "publishedMetadata#/stateFacts/1",
+    "stateFact-releasedMinor": "publishedMetadata#/stateFacts/4",
+    "stateFact-status": "publishedMetadata#/stateFacts/0",
+    "timingDecision": "reseller-cancellation-timing/dist/package.bluepkg!/package-records.json#/4rhicZVvoCGjzYDfEAE5tYNWWAGW1FC2gMkWpPL9dmYY/text/functions/cancelGroupWithTiming"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "clocks",
+          "ordinary",
+          "otherRoutes",
+          "identity",
+          "paymentObservation"
+        ],
+        "title": "Cancelling a fulfilment group"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

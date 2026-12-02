@@ -1,0 +1,88 @@
+{
+  "blueId": "neQ4rBW8QpwizSjzbTRo7TFPHj349TVivZPbLfARFvt",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "observesPayment",
+      "targetFrom": "instructionPointer",
+      "use": [
+        "businessMeaning"
+      ]
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Payment Observation Clause",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": []
+  },
+  "provides": [],
+  "reads": {
+    "instructionPointer": {
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "relay": {
+      "dependsOn": [
+        "instructionPointer"
+      ],
+      "source": [
+        "exact",
+        "relay"
+      ],
+      "text": "When the bound instruction delivers an embedded native event, the containing document relays its kind, original event reference, instruction path and observing clause. A sibling instruction or non-event delivery is ignored. A relayed request remains a request and a relayed outcome retains the authority of its original instruction."
+    }
+  },
+  "semanticText": {
+    "summary": "Relay an event from the instruction at the exact bound path to observers of the containing document.",
+    "topics": {
+      "joining-a-result": {
+        "sources": [
+          "exact",
+          "relay"
+        ],
+        "text": "A consumer can correlate the containing document, observing clause, source path and original event reference. A matching kind alone is insufficient. The relay carries no amount or status snapshot and supplies no operation or balance of its own. Collapse it into the observed instruction’s panel when the pointer resolves uniquely."
+      },
+      "relay-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`observe` relays a delivery only when all three checks pass:\n\n- The outer message is an `Embedded Event Delivery`.\n- Its `sourcePath` exactly equals `bindings.instruction`.\n- Its inner `event` conforms to `Event`.\n\nOther deliveries produce no relay event. The action does not check a specific Payment Instruction type or restrict the inner event's `kind`.\n\nA matching delivery emits `Payment Event Received` with:\n\n- `clause`: this clause's key.\n- `instructionPath`: the bound instruction path.\n- `event`: an exact BlueId reference to the original inner event.\n- `kind`: copied from the original inner event's `kind`, without a required value or enumerated set established by this action.\n\nAutomatic observation is not configured as one-shot. Inherited `parameters.conditions.observe` and applicable `parameters.conditionGroups` gate execution; failed action conditions reject with `ACTION_CONDITION_FAILED`. The individual condition defaults to `true`; an applicable group's omitted `condition` defaults to `false`. Additional named `bindings.observe` connections retain the action's delivery checks; `_automatic` is reserved. Changing an installed clause's configuration requires a new clause key under the inherited transition rule.\n\nThe observation action only appends the relay event; it maintains no payment status or balance. Receipt establishes that an event was relayed, not that a payment succeeded. The referenced event retains its own meaning as a fact or intention, and a relayed request is not confirmation of its external outcome."
+      }
+    }
+  },
+  "sources": {
+    "definition": "clause-payment/dist/package.bluepkg::package-records.json#/neQ4rBW8QpwizSjzbTRo7TFPHj349TVivZPbLfARFvt",
+    "exact": "clause-payment/dist/package.bluepkg!/package-records.json#/neQ4rBW8QpwizSjzbTRo7TFPHj349TVivZPbLfARFvt/text",
+    "publishedCard": "semantics/cards/neQ4rBW8QpwizSjzbTRo7TFPHj349TVivZPbLfARFvt.json#/semanticText",
+    "publishedMetadata": "semantics/cards/neQ4rBW8QpwizSjzbTRo7TFPHj349TVivZPbLfARFvt.json#/metadata",
+    "relay": "clause-payment/dist/package.bluepkg!/package-records.json#/7cyVzwkZY5VUfK7eUdNfgpxiUFRt6L4PuwBzVH1ZmzQB/text"
+  },
+  "surfacePolicy": {
+    "overview": {
+      "mode": "no-surface",
+      "reason": "Forwards a typed event observed at its configured instruction binding. A generic forwarded signal has no independent business result to display. Present the correlated state change from the consuming clause if that clause records one.",
+      "sources": [
+        "exact"
+      ]
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "relay"
+        ],
+        "title": "Payment event observation"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

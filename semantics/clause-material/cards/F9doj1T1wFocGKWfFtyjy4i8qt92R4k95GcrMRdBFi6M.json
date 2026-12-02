@@ -1,0 +1,214 @@
+{
+  "blueId": "F9doj1T1wFocGKWfFtyjy4i8qt92R4k95GcrMRdBFi6M",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Product Clause",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {
+          "quantity": {
+            "input": "positiveInteger"
+          },
+          "unitPriceMinor": {
+            "input": "integerMinorUnits"
+          }
+        },
+        "intent": "quote",
+        "kind": "openForm",
+        "label": "Update quote",
+        "onUnknown": "omit",
+        "operation": "quote",
+        "purpose": "Match the operation by its exact installed binding under this action, using the actual connection name and request projection. Use this form only when its fields match the exposed request.",
+        "requiresOffer": "currentViewerOccurrenceAndRevision"
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Quantity",
+        "value": "quantity",
+        "when": {
+          "present": "quantity"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Price per unit",
+        "value": "unitPrice",
+        "when": {
+          "present": "unitPrice"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Product quote",
+        "value": "total",
+        "when": {
+          "present": "total"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "product",
+      "meaning": "Current product quote",
+      "reads": [
+        "currency",
+        "unitPrice",
+        "quantity",
+        "total"
+      ]
+    }
+  ],
+  "reads": {
+    "currency": {
+      "atPointer": "product",
+      "from": "document",
+      "meaning": "Currency copied from parameters.currency when quoting; denomination of unitPriceMinor and totalMinor.",
+      "path": "/currency",
+      "source": "stateFact-currency",
+      "type": "text"
+    },
+    "product": {
+      "from": "clause",
+      "path": "/bindings/product",
+      "type": "documentPointer"
+    },
+    "quantity": {
+      "atPointer": "product",
+      "from": "document",
+      "meaning": "Product units in the stored quote; quote accepts integers from 1 through 1,000.",
+      "path": "/quantity",
+      "source": "stateFact-quantity",
+      "type": "integer"
+    },
+    "quotationCurrency": {
+      "from": "clause",
+      "path": "/parameters/currency",
+      "type": "text"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings/quote",
+      "type": "blueValue"
+    },
+    "total": {
+      "atPointer": "product",
+      "from": "document",
+      "path": "/totalMinor",
+      "type": "integer"
+    },
+    "unitPrice": {
+      "atPointer": "product",
+      "from": "document",
+      "meaning": "Quoted price per unit in product.currency minor units; accepted range is 0 through 1,000,000,000.",
+      "path": "/unitPriceMinor",
+      "source": "stateFact-unitPrice",
+      "type": "integer"
+    }
+  },
+  "rules": {
+    "eligibility": {
+      "dependsOn": [
+        "routes",
+        "quotationCurrency"
+      ],
+      "source": [
+        "mount",
+        "quote"
+      ],
+      "text": "The installed quotation connection determines who supplies or receives the price and quantity. They must be integers: price from zero through 1,000,000,000 minor units, quantity from one through 1,000. Fixed or projected route parameters may restrict the values a person can enter."
+    },
+    "replacement": {
+      "dependsOn": [
+        "product",
+        "quotationCurrency"
+      ],
+      "source": [
+        "quote"
+      ],
+      "text": "The total is unit price multiplied by quantity in the configured currency. An accepted quote replaces the entire bound record. Repeated accepted quotes may replace it again unless the connection is one-time. The quote event carries the total, while the bound record retains its currency."
+    }
+  },
+  "semanticText": {
+    "summary": "Each accepted quotation replaces this product’s price and quantity in full and records the extended price in the configured currency.",
+    "topics": {
+      "amount": {
+        "sources": [
+          "quote"
+        ],
+        "text": "The input supplies an exact integer unit price in minor units from zero through one billion and a quantity from one through one thousand. The total is their product. Currency comes from this clause's parameters, not from the amount or the caller's currency. The action replaces the bound record and emits Product Quoted."
+      },
+      "binding-and-inputs": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `bindings.product` is required and has no default. It must be a non-root JSON Pointer beginning with `/`, locating the quote in the executing document.\n- `unitPriceMinor` is required: an integer from 0 through 1,000,000,000, expressed in minor units of the configured currency. A zero price is permitted.\n- `quantity` is required: an integer from 1 through 1,000, representing product units.\n- `parameters.currency` supplies the stored `currency`. The quote function declares no currency validation or fallback.\n\nMissing, non-integer or out-of-range price or quantity causes `Invalid product quote` before the quote body stages any changes."
+      },
+      "boundaries": {
+        "sources": [
+          "mount",
+          "quote"
+        ],
+        "text": "This single-record quote action has no keyed duplicate check. A repeat may rewrite the record and emit another event. Do not import a catalogue revision or immutable quote rule. The mounted route controls who can request it. A saved quote does not place, fulfil or pay for an order."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- The supplied quote definition establishes no currency format, allowed currency values or missing-currency handling."
+      },
+      "invocation-and-effects": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Named connections in `bindings.quote` determine when the action runs. The type supplies no default connection, automatic trigger or fixed actor. Connections can use `workflow`, `event`, `channel`, `change`, `embedded`, `collection`, `initialized`, `activated` or `timer` sources. A workflow connection requires an authenticated channel selected through `party` or `channel`; the action declaration alone grants no caller permission.\n\nConnection `params` supplies arguments. Workflow `input: true` also forwards request fields, with connection `params` taking precedence. Workflow `inputParams` and then `documentParams` apply field projections afterward. A false connection `when` skips execution; configured `parameters.conditions.quote` and applicable `parameters.conditionGroups` must pass. Individual conditions default to true; a condition group without `condition` defaults to false. Connection `before` and `after` bodies surround the quote body. `once` defaults to false; when true, it suppresses later executions on that connection after execution reaches its successful end. Changing an installed clause's configuration requires a new clause key under the inherited transition check.\n\nThe quote body stages replacement of the entire bound product value with `unitPriceMinor`, `quantity`, `totalMinor` and `currency`. Other existing fields at that location are not preserved by this replacement. `totalMinor` is the extended price for the quoted quantity at the supplied unit price, in the stored currency. Each quote replaces the previous quote rather than accumulating earlier quotes.\n\nThe body also emits a `Domain Event` with `kind: \"Product Quoted\"`, `clause` identifying the clause key, and `totalMinor` carrying the quoted total. Currency is stored with the product and is not included in this event. An invocation is an attempt; the applied document change establishes the stored quote.\n\nNo initial product value or quote-specific lifecycle status is declared. Missing quote fields mean unknown, not zero or a completed quote."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "quote",
+          "mount"
+        ],
+        "text": "Group the current quote, quantity and unit price in the same readable currency. Zero price is admissible. Unknown currency suppresses currency-formatted amounts. Authored input and actual committed quote are different evidence sources."
+      },
+      "render": {
+        "sources": [
+          "quote"
+        ],
+        "text": "Read each stored value independently. Withhold the denomination when currency is unreadable and keep a known amount in minor units. A zero price is valid. An absent product or a quote event alone gives no amount collected."
+      }
+    }
+  },
+  "sources": {
+    "definition": "clause-commerce/dist/package.bluepkg::package-records.json#/F9doj1T1wFocGKWfFtyjy4i8qt92R4k95GcrMRdBFi6M",
+    "mount": "clause-commerce/types/product-clause.blue",
+    "publishedCard": "semantics/cards/F9doj1T1wFocGKWfFtyjy4i8qt92R4k95GcrMRdBFi6M.json#/semanticText",
+    "publishedMetadata": "semantics/cards/F9doj1T1wFocGKWfFtyjy4i8qt92R4k95GcrMRdBFi6M.json#/metadata",
+    "quote": "clause-commerce/types/functions.blue#/functions/quote",
+    "stateFact-currency": "publishedMetadata#/stateFacts/3",
+    "stateFact-quantity": "publishedMetadata#/stateFacts/0",
+    "stateFact-totalPrice": "publishedMetadata#/stateFacts/2",
+    "stateFact-unitPrice": "publishedMetadata#/stateFacts/1"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "eligibility",
+          "replacement"
+        ],
+        "title": "Product quote"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

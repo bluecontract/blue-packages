@@ -1,0 +1,99 @@
+{
+  "blueId": "6YkfGZM8bw2DSkfLbzF3tuU343WePMqEuUCRS6ya93c1",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 1,
+  "name": "Order Preparation Functions",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": []
+  },
+  "provides": [],
+  "reads": {},
+  "rules": {},
+  "semanticText": {
+    "summary": "Compute catalogue terms for an independent Order using the generic Documents lifecycle.",
+    "topics": {}
+  },
+  "sources": {
+    "definition": "blue-orders/dist/package.bluepkg::package-records.json#/6YkfGZM8bw2DSkfLbzF3tuU343WePMqEuUCRS6ya93c1"
+  },
+  "taskMaterial": {
+    "terms": {
+      "preparationFacets": {
+        "process": {
+          "catalogLink": {
+            "atPointer": "catalogPath",
+            "binding": "/bindings/catalog",
+            "provider": "9s5acB23ioD1ycnAVbpwfd5nmrKRTQuvo7cQJr2akW1R",
+            "value": "The selected lines are priced from this catalogue. Order preparation does not require a separate quote-creation workflow."
+          },
+          "eligibleRequest": {
+            "inputParams": {
+              "/fields": "/fields",
+              "/key": "/key",
+              "/requestId": "/requestId",
+              "/values": "/values"
+            },
+            "requestType": "EDJssftiVyrgWmPBBtj7qU1W1Pov5mFL7YJdqTEJdNo1"
+          },
+          "facets": {
+            "before": [
+              "When using a stored quote, its key must identify an existing quote. Pricing fresh selections requires the current catalogue revision."
+            ],
+            "evidence": [
+              "The prepared order carries the complete quote and its identity, the quoted total and currency, the supplied customer details and any order snapshot. The order preparer derives those commercial fields and refuses a caller’s attempt to override child fields."
+            ],
+            "invariants": [
+              "A stored quote preserves its earlier price even after a catalogue change. Fresh lines require the current revision. Preparing the order does not establish that its customer has paid."
+            ],
+            "outcome": [
+              "A matching supplied order must keep the frozen quote and its identity, amount, currency, customer email and order snapshot. Its current customer must match the customer in its initialized terms and any frozen account, and must differ from the mapped parent parties."
+            ],
+            "request": [
+              "An order can draw its price from exactly one source. Supply an existing quote key or the current catalogue revision and requested lines. A stored quote key cannot be combined with a revision or lines. A fresh selection needs either a customer account or an email. A stored quote can be used without either. Giving both is refused. A supplied customer account must differ from mapped parent parties."
+            ]
+          },
+          "interface": "documents.preparation",
+          "policy": {
+            "absent": "This procedure does not accept a reservation group.",
+            "binding": "/bindings/fulfilment",
+            "blocked": "This preparation requires a separate booking procedure when fulfilment is bound or a reservation policy is installed.",
+            "field": "/reservationPolicy",
+            "supports": false,
+            "templateBinding": "/bindings/template",
+            "templateParameter": "/parameters/template"
+          },
+          "privateFields": {
+            "declaration": "/parameters/privateTerms",
+            "text": "The configured private agreement fields are frozen separately in the preparation requirement. A later change to those fields does not rewrite that requirement."
+          },
+          "requirements": [
+            {
+              "equals": "bootstrap",
+              "otherwise": "inherited",
+              "reason": "Order preparation requires the mode that prepares the child for initialization.",
+              "value": "/parameters/prepareFor"
+            },
+            {
+              "defaultRole": "customer",
+              "list": "/parameters/suppliedParties",
+              "reason": "This procedure requires the customer role to be supplied for the order.",
+              "role": "/parameters/customerRole"
+            },
+            {
+              "equals": "provide",
+              "otherwise": "create",
+              "reason": "Local creation cannot supply the unresolved customer role required by this procedure.",
+              "value": "/parameters/obtain"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "terms": {
+    "sections": []
+  }
+}
