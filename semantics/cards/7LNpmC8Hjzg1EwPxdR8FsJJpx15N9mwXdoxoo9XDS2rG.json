@@ -1,0 +1,74 @@
+{
+  "blueId": "7LNpmC8Hjzg1EwPxdR8FsJJpx15N9mwXdoxoo9XDS2rG",
+  "semanticText": "# Payout Ledger Clause\n\nThe ledger tracks accrued commission, reserved amounts and settled payouts. In the reseller configuration, the percentage calculation is bound to the frozen rate in qualifying order terms and the receipt amounts recorded for those orders. A payout preparation can reserve a balance for a selected transfer. Settlement is derived from the admitted transfer and its confirmed result. Reconciliation can restore a missed settlement when the Agreement is active again. Accrued, reserved and paid amounts have distinct meanings.\n",
+  "metadata": {
+    "displayLabel": "Commission and payout ledger",
+    "parameterRefs": [
+      "bindings.state",
+      "bindings.receipts",
+      "bindings.frozenRate",
+      "bindings.orders",
+      "bindings.payouts"
+    ],
+    "covers": [],
+    "dependencies": [
+      "A1JYQhozhMFjUAXE2AwZZRTUKWmqDBtKUbtuoSd5TY5y"
+    ],
+    "stateFacts": [
+      {
+        "id": "accrued",
+        "scope": "binding",
+        "path": null,
+        "binding": "state",
+        "defaultPath": "/balance",
+        "suffix": "/accrued",
+        "type": "money-minor",
+        "meaning": "Accrued commission from the qualifying receipt amounts and configured frozen rates. Expressed in minor units of the configured payout currency.",
+        "absent": "Unknown before the ledger initializes. Initialization records zero.",
+        "evidence": "Ledger Clause: initialState declares accrued; Balance Functions: accruePercent and setTarget update ledger totals.",
+        "aggregate": {
+          "over": "commission amounts accrued from qualifying receipts",
+          "operation": "sum",
+          "unit": "minor units of the configured payout currency"
+        }
+      },
+      {
+        "id": "reserved",
+        "scope": "binding",
+        "path": null,
+        "binding": "state",
+        "defaultPath": "/balance",
+        "suffix": "/reserved",
+        "type": "money-minor",
+        "meaning": "Outstanding amount allocated to payout reservations. Expressed in minor units of the configured payout currency.",
+        "absent": "Unknown before the ledger initializes. Initialization records zero.",
+        "evidence": "Ledger Clause: initialState declares reserved; Balance Functions: reserve, settle and closeReservation update ledger totals.",
+        "aggregate": {
+          "over": "open payout reservations",
+          "operation": "balance",
+          "unit": "minor units of the configured payout currency"
+        }
+      },
+      {
+        "id": "paid",
+        "scope": "binding",
+        "path": null,
+        "binding": "state",
+        "defaultPath": "/balance",
+        "suffix": "/paid",
+        "type": "money-minor",
+        "meaning": "Amount booked as paid through admitted and reconciled successful payouts. Expressed in minor units of the configured payout currency.",
+        "absent": "Unknown before the ledger initializes. Initialization records zero.",
+        "evidence": "Ledger Clause: initialState declares paid; Balance Functions: settle and closeReservation update ledger totals.",
+        "aggregate": {
+          "over": "recorded payout settlements",
+          "operation": "sum",
+          "unit": "minor units of the configured payout currency"
+        }
+      }
+    ],
+    "limitations": [
+      "The ledger balance does not carry its own currency field. Interpret its minor-unit amounts using the currency established by the enclosing configuration."
+    ]
+  }
+}
