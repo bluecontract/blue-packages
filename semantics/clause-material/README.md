@@ -4,7 +4,13 @@ The v2 development snapshot contains 82 clause cards and 31 supporting
 type cards from `a98b6bafdb0de00fc0fd210d82afc8fa4c4f6cfb`. The reviewed
 card files, their schema and the adoption record preserve that revision's bytes.
 `definitions.json` records each exact definition reference and the SHA-256 of
-its canonical JSON from the pinned package records.
+its canonical JSON from the pinned package records. Where a package advanced
+in the collection negotiation update, the prior archives are available under
+`retained/pre-collection-negotiation/`.
+
+Use this snapshot as the editable v2 development set. Use the saved D60
+benchmark inputs when reproducing reported D60 results. That benchmark
+applies its own projected card revisions for 16 of the same BlueIds.
 
 The [public semantic-card pipeline](../../docs/semantic-cards.md) serves the
 current generator. It discovers changed exported types by BlueId, commits the
