@@ -78,7 +78,7 @@ public final class PrivateMandatesTypesConformance {
     var mandates = open.get("Mandates");
     var privateMandates = open.get("PrivateMandates");
     require(privateMandates.exports().keySet().equals(Set.of("Timeline Channel with Evidence", "Statement Entry",
-        "Rejection Entry", "Mandate Commitment Authority", "Mandate State Attestation")),
+        "Mandate Statement", "Rejection Entry", "Mandate Commitment Authority", "Mandate State Attestation")),
         "Private Mandates exports changed: " + privateMandates.exports().keySet());
     // The required publications are the default edition's, with their exact identities.
     for (var row : DEFAULT.entrySet()) {
@@ -117,7 +117,14 @@ public final class PrivateMandatesTypesConformance {
       // References by content BlueId. These two targets are content the mounted packages provide.
       Map<String, Object> document = Map.of("blueId", coordination.exportId("Timeline Channel"));
       Map<String, Object> operationEntry = Map.of("blueId", coordination.exportId("Timeline Entry"));
-      Map<String, Object> statement = Map.of("type", "PrivateMandates/Statement Entry", "statement", "AAECAw==");
+      // A statement: a Mandate Statement node with its seven values, and the 128 hex characters of a signature.
+      Map<String, Object> said = new TreeMap<>(Map.of("type", "PrivateMandates/Mandate Statement",
+          "channelType", privateMandates.exportId("Timeline Channel with Evidence"),
+          "targetState", coordination.exportId("Timeline Channel"), "entry", coordination.exportId("Timeline Entry") + "#3",
+          "mandateCommitment", HEX, "mandateProcessorKey", "ef".repeat(32), "statementCommitment", "12".repeat(32),
+          "verdict", true));
+      Map<String, Object> statement = Map.of("type", "PrivateMandates/Statement Entry", "statement", said,
+          "signature", "5e".repeat(64));
       Map<String, Object> rejection = Map.of("type", "PrivateMandates/Rejection Entry",
           "document", document, "operationEntry", operationEntry);
 
@@ -130,6 +137,7 @@ public final class PrivateMandatesTypesConformance {
       ids.put("channel", admitted(blue, "channel", channel));
       ids.put("authority", admitted(blue, "authority", authority));
       ids.put("statementEntry", admitted(blue, "statement entry", statement));
+      ids.put("mandateStatement", admitted(blue, "mandate statement", said));
       ids.put("rejectionEntry", admitted(blue, "rejection entry", rejection));
       admitted(blue, "plain timeline channel",
           Map.of("type", "Coordination/Timeline Channel", "actor", actor, "timeline", timeline));
@@ -177,13 +185,30 @@ public final class PrivateMandatesTypesConformance {
       expect(blue, skipped, "statement entry with an extra field", with(statement, "note", "x"), ADMITTED);
       expect(blue, skipped, "statement entry with a document field", with(statement, "document", document), ADMITTED);
       expect(blue, skipped, "statement entry without statement", with(statement, "statement", null), ADMITTED);
+      expect(blue, skipped, "statement entry without signature", with(statement, "signature", null), ADMITTED);
       expect(blue, skipped, "statement entry with an integer statement", with(statement, "statement", 7), ADMITTED);
-      expect(blue, skipped, "statement entry with an empty statement", with(statement, "statement", ""), ADMITTED);
-      expect(blue, skipped, "statement entry with a list statement",
-          with(statement, "statement", List.of("AAECAw==")), ADMITTED);
-      expect(blue, skipped, "statement entry with a statement that is not canonical base64",
-          with(statement, "statement", "not base64 !!"), ADMITTED);
+      expect(blue, skipped, "statement entry with a text statement (the base64 form of preview.8)",
+          with(statement, "statement", "AAECAw=="), ADMITTED);
+      expect(blue, skipped, "statement entry with a list statement", with(statement, "statement", List.of(said)), ADMITTED);
+      expect(blue, skipped, "statement entry whose statement has no type", with(statement, "statement", with(said, "type", null)), ADMITTED);
+      expect(blue, skipped, "statement entry whose statement is another type",
+          with(statement, "statement", with(said, "type", "PrivateMandates/Rejection Entry")), ADMITTED);
+      expect(blue, skipped, "statement with an extra field", with(statement, "statement", with(said, "note", "x")), ADMITTED);
+      for (String field : List.of("channelType", "targetState", "entry", "mandateCommitment", "mandateProcessorKey",
+          "statementCommitment", "verdict"))
+        expect(blue, skipped, "statement without " + field, with(statement, "statement", with(said, field, null)), ADMITTED);
+      expect(blue, skipped, "statement whose verdict is a text", with(statement, "statement", with(said, "verdict", "true")), ADMITTED);
+      expect(blue, skipped, "statement whose commitment is an integer",
+          with(statement, "statement", with(said, "mandateCommitment", 7)), ADMITTED);
+      expect(blue, skipped, "statement whose entry is a reference to a document",
+          with(statement, "statement", with(said, "entry", operationEntry)), ADMITTED);
+      expect(blue, skipped, "statement whose commitment is upper-case hex",
+          with(statement, "statement", with(said, "mandateCommitment", "AB".repeat(32))), ADMITTED);
+      expect(blue, skipped, "statement entry with an integer signature", with(statement, "signature", 7), ADMITTED);
+      expect(blue, skipped, "statement entry with a short signature", with(statement, "signature", "5e"), ADMITTED);
+      expect(blue, skipped, "statement entry with an upper-case signature", with(statement, "signature", "5E".repeat(64)), ADMITTED);
       expect(blue, skipped, "statement entry with only its type", Map.of("type", "PrivateMandates/Statement Entry"), ADMITTED);
+      expect(blue, skipped, "mandate statement with only its type", Map.of("type", "PrivateMandates/Mandate Statement"), ADMITTED);
       expect(blue, skipped, "rejection with an extra field", with(rejection, "reason", "x"), ADMITTED);
       expect(blue, skipped, "rejection without document", with(rejection, "document", null), ADMITTED);
       expect(blue, skipped, "rejection without operationEntry", with(rejection, "operationEntry", null), ADMITTED);
@@ -200,6 +225,15 @@ public final class PrivateMandatesTypesConformance {
       String byContent = admitted(blue, "rejection naming by content", with(rejection, "document", inline));
       require(byReference.equals(byContent), "A reference and its inlined content must give the same BlueId");
       require(!byReference.equals(ids.get("rejectionEntry")), "Another named document must give another entry BlueId");
+      // The same for a statement: written as a reference to content the reader holds, it is the node it names.
+      String statementRecord = coordination.exportId("Signed Timeline");
+      String saidByReference = admitted(blue, "statement entry whose statement is a reference",
+          with(statement, "statement", Map.of("blueId", statementRecord)));
+      String saidByContent = admitted(blue, "statement entry whose statement is the same content in full",
+          with(statement, "statement", inline));
+      require(saidByReference.equals(saidByContent), "A statement by reference and in full must give the same entry BlueId");
+      require(!admitted(blue, "a changed verdict", with(said, "verdict", false)).equals(ids.get("mandateStatement")),
+          "Another verdict must give another statement BlueId");
 
       // 5. The known limit. A {blueId} value is opened by Language admission wherever it stands in an entry,
       // as for the free document field of an Operation Request. The entry schemas cannot change that.
@@ -208,6 +242,8 @@ public final class PrivateMandatesTypesConformance {
           "channel", "c", "operation", "o", "document", unavailable), INCOMPLETE);
       expect(blue, references, "statement entry, statement is an unavailable reference",
           with(statement, "statement", unavailable), INCOMPLETE);
+      expect(blue, references, "statement entry, a value of the statement is an unavailable reference",
+          with(statement, "statement", with(said, "targetState", unavailable)), INCOMPLETE);
       expect(blue, references, "statement entry, unknown extra field holds an unavailable reference",
           with(statement, "note", unavailable), INCOMPLETE);
       expect(blue, references, "statement entry, unavailable reference nested in an extra field",
@@ -239,9 +275,12 @@ public final class PrivateMandatesTypesConformance {
       // Typing of evidenceTimeline is structural; "by ancestry a Signed Timeline" is a native rule.
       expect(blue, nativeRules, "channel whose evidence timeline is typed as a plain Timeline",
           with(channel, "evidenceTimeline", with(evidenceTimeline, "type", "Coordination/Timeline")), ADMITTED);
-      // A statement written as a reference to content that is not a Text is admitted; the native rule skips it.
-      expect(blue, nativeRules, "statement entry whose statement is a reference to content that is not a text",
+      // A statement written as a reference to content that is not a Mandate Statement is admitted; the native rule skips it.
+      expect(blue, nativeRules, "statement entry whose statement is a reference to content that is not a statement",
           with(statement, "statement", document), ADMITTED);
+      // Id forms inside a statement are native rules: an id that is not canonical base58 is a text like any other.
+      expect(blue, nativeRules, "statement whose channel type is not an id",
+          with(statement, "statement", with(said, "channelType", "not-a-blue-id")), ADMITTED);
       expect(blue, nativeRules, "signer key of small order", with(channel, "statementSignerKey", IDENTITY), ADMITTED);
       expect(blue, nativeRules, "signer key that is no curve point (y = 2)", with(channel, "statementSignerKey", NO_POINT), ADMITTED);
 

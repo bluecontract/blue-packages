@@ -1,6 +1,6 @@
 # Blue Private Mandates
 
-`blue-private-mandates` **0.1.0-preview.8** lets the participants of a document
+`blue-private-mandates` **0.1.0-preview.9** lets the participants of a document
 decide an agent's operation without reading the mandate. The agent's operation
 carries a salted commitment to the mandate, and the document processor of the
 represented party writes a signed statement on the party's evidence timeline that
@@ -10,13 +10,17 @@ transport type and no Mandates type has a new identity.
 
 - [Specification](spec/private-mandates.md): the channel, the entries on the
   evidence timeline, the authority claim and its commitment, the attestation, the
-  statement and its bytes, how a processor decides an operation, and what the
+  statement and its signature, how a processor decides an operation, and what the
   signer checks before it signs.
 - `Timeline Channel with Evidence`: a `Coordination/Timeline Channel` that also
   names `evidenceTimeline`, `statementSignerKey` and `mandateProcessorKey`.
-- `Statement Entry` (`statement`) and `Rejection Entry` (`document`,
+- `Statement Entry` (`statement`, `signature`) and `Rejection Entry` (`document`,
   `operationEntry`): the two messages on an evidence timeline. Their schemas are
   open; the processor checks an entry and skips one that is not well formed.
+- `Mandate Statement`: the statement, a Blue node with seven values (channel
+  type, target state, operation entry, mandate commitment, mandate processor key,
+  statement commitment, verdict). The signer signs its BlueId; its schema is open
+  as well.
 - `Mandate Commitment Authority`: a `Mandates/Authority` that carries the salted
   mandate commitment and the holder actor, with no `mandate` reference.
 - `Mandate State Attestation`: the document a mandate processor signs about one
@@ -25,7 +29,8 @@ transport type and no Mandates type has a new identity.
 
 A statement is a signed assertion, not a demonstration: the mandate processor
 answers for the attested state and the signer for the evaluation. Verifying a
-statement is a decoding, one signature check and five comparisons of texts. A
+statement is computing the BlueId of its node, one signature check and five
+comparisons of texts. A
 rejection decided from the evidence timeline has one of two reasons,
 `AUTHORITY_EVIDENCE_DENIED` (a statement with `verdict` `false`) or
 `AUTHORITY_EVIDENCE_REJECTED` (a Rejection Entry). While no entry decides an

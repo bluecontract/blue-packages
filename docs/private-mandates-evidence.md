@@ -7,15 +7,17 @@ processor writes a signed statement on the party's evidence timeline. The rules 
 
 ## The package
 
-`blue-private-mandates` `0.1.0-preview.8` (namespace `PrivateMandates`) requires the
+`blue-private-mandates` `0.1.0-preview.9` (namespace `PrivateMandates`) requires the
 unchanged `blue-coordination` `0.2.0-access-events.1` and `blue-mandates`
 `0.3.0-preview.1`. No other source, archive, identity, lock or catalogue row
-changes. It exports five types:
+changes. It exports six types:
 
 - `Timeline Channel with Evidence`: a `Coordination/Timeline Channel` with
   `evidenceTimeline`, `statementSignerKey` and `mandateProcessorKey`;
-- `Statement Entry` (`statement`) and `Rejection Entry` (`document`,
+- `Statement Entry` (`statement`, `signature`) and `Rejection Entry` (`document`,
   `operationEntry`): the two messages on an evidence timeline;
+- `Mandate Statement`: the statement a Statement Entry carries, a Blue node whose
+  BlueId the signer signs;
 - `Mandate Commitment Authority`: a `Mandates/Authority` with the salted mandate
   commitment and no `mandate` reference;
 - `Mandate State Attestation`: the document a mandate processor signs about one
@@ -23,14 +25,15 @@ changes. It exports five types:
 
 | Item | Version | BlueId |
 | --- | --- | --- |
-| Private Mandates package | 0.1.0-preview.8 | `7fEcmWijvdv6K5Jfdr8tKmJ8dM3fvbXG3P4g7E5BTYVL` |
-| Private Mandates protocol | | `FejziV7pxJ7t1yoKXA5X4xfnCh7yH4Ja5XXYuSKH1meg` |
-| Private Mandates rules | | `5Qr3jkR6R3HqRo57zgbjyZx7sbSWEmpWeZxLgg5V3nC4` |
-| `Timeline Channel with Evidence` | | `vjY9ddsxaqGwn5kLeRwagV9DWb8ZahEHC39JsC9oKL6` |
-| `Statement Entry` | | `DJuym4uAV1KLu7bQLPNL8SjRnQQgoFP6CBxSzhgAgDEA` |
-| `Rejection Entry` | | `W4eJvGwU3viyupnvkfc4nQvV7QWX2RTQctYecWuZtLz` |
-| `Mandate Commitment Authority` | | `7hc6wHrTbUS5DVcw3xDLvC7yQg3RNw5A3SFyacdeSxkE` |
-| `Mandate State Attestation` | | `EgCtT33CG6PLNcRj4E9UGQoqyjtnPvNfZZ94Ft8JJEPN` |
+| Private Mandates package | 0.1.0-preview.9 | `CsanFrZdRdSP8D8SjTQe79mYPaCinfh6gCFcVLeHexBu` |
+| Private Mandates protocol | | `EA5GYAnEcQR72tXK8M1TyKaWki6GqGMwdVxH1GjmqH6c` |
+| Private Mandates rules | | `2iHFTdKCCnkeEEUxAuQHisf1DXfwFEjYxt6CpEogwbyc` |
+| `Timeline Channel with Evidence` | | `C4EYozTGGYnaPptBXeQksyu4ehg4rpgCNYvgzSX3QPbe` |
+| `Statement Entry` | | `6Xnnvn3RWwPy1S1XoPvAF91VRH8tWGtY29iiTGtrAq1N` |
+| `Mandate Statement` | | `FKAym7hwy6m9pftURySzGe4KsDgtVVSYLqwbPz7zpUQP` |
+| `Rejection Entry` | | `9jokdmo2zaeoCny5ZZZUzmusk2q2DQUW2CPiod1gNucd` |
+| `Mandate Commitment Authority` | | `FfDJjHRKBgiuNNXJuTHSVvMuB3bKByGSX6UCdzpiN25W` |
+| `Mandate State Attestation` | | `6vLrUApcLkPu6DEaazcfzTbNUp8ba9EkuSgHfddGWQWo` |
 | Coordination package (required, unchanged) | 0.2.0-access-events.1 | `4gmSjwn3DCYBVeDieXxuXgsPvvz2dU6ovFXnnuyv2RjA` |
 | Coordination protocol (unchanged) | | `4YRV74QByZidyvspvbhZvx9Mfod16dHNCqCVbkKditGc` |
 | Coordination rules (unchanged) | | `26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG` |
@@ -128,17 +131,19 @@ gives no verdict and the operation waits.
   where the protocol is switched on, does not start without it. The processor
   checks every property of the key and the signature that §10 names, other than
   the equation itself, before it calls the routine. A routine that then fails to
-  answer is a failure of the host, not of the bytes: the classification is
+  answer is a failure of the host, not of the entry: the classification is
   *unfinished* (§8.4), the step decides nothing and is repeated when the host works
   again. A library's refusal
-  of particular bytes before that point means the condition does not hold.
+  of particular content before that point means the condition does not hold.
 
 ## What the schemas enforce
 
 The Language schemas enforce the required fields, the key and commitment lengths,
 at most two valued fields of the claim, and the attestation's required fields, id
-lengths, at least one position row and the three parts of a timer bound. Everything
-else is a native rule. The conformance tool below records the exact Language outcome
+lengths, at least one position row and the three parts of a timer bound. The
+schemas of the two entries and of `Mandate Statement` are open, so a malformed
+statement is skipped by the processor, never inadmissible. Everything else is a
+native rule. The conformance tool below records the exact Language outcome
 of each boundary case: schema rejections, values the schema admits and the processor
 rejects or skips, references that leave admission incomplete, and member-id forms.
 

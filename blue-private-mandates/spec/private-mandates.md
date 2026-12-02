@@ -87,7 +87,8 @@ held in D.
 | Type | Kind | Content |
 |---|---|---|
 | Timeline Channel with Evidence | `Coordination/Timeline Channel` | Participant channel that also names T and the two keys (§3) |
-| Statement Entry | message of a Timeline Entry on T | One signed statement (§5, §8) |
+| Statement Entry | message of a Timeline Entry on T | One statement and its signature (§5, §8) |
+| Mandate Statement | the `statement` of a Statement Entry | What the signer states about one operation (§8) |
 | Rejection Entry | message of a Timeline Entry on T | "E is not to be processed in this document" (§5) |
 | Mandate Commitment Authority | `Mandates/Authority` | Authority claim that carries M and names no mandate (§4) |
 | Mandate State Attestation | document signed by the mandate processor | What the mandate processor states about one mandate state (§6) |
@@ -205,23 +206,32 @@ also on an evidence channel.
 ## 5. Entries on the evidence timeline
 
 Both entry kinds are the `message` of an ordinary `Timeline Entry` on T. Their
-schemas name the fields and constrain nothing, so they never make a message
-inadmissible as Blue content. Whether a message of one of the two types is well
-formed is decided by the processor from the entry alone; an entry that is not
-well formed is skipped (§7).
+schemas, and that of `Mandate Statement`, name the fields and constrain nothing,
+so they never make a message inadmissible as Blue content. Whether a message of
+one of the two types is well formed is decided by the processor from the entry
+alone; an entry that is not well formed is skipped (§7).
 
 **Statement Entry.**
 
 | Field | Content |
 |---|---|
-| `statement` | The entry bytes of §8.3 as canonical base64 text |
+| `statement` | The statement: a node of the exact type `Mandate Statement` of this package (§8.1) |
+| `signature` | The signer's signature over the statement (§8.3): 128 hex characters |
 
-A Statement Entry is well formed only if its only field is `statement` and its
-content is a non-empty Text in canonical base64: the standard alphabet of RFC
-4648 §4, with padding, zero pad bits and no other character, so that decoding and
-encoding again gives the same text. This is decided on Blue content: a reference
-to a Text is that Text, and a value of any other type is not well formed, also
-when written as a reference.
+A Statement Entry is well formed only if all hold:
+
+- its fields are exactly `statement` and `signature`;
+- the exact type of the node in `statement` is `Mandate Statement` of this
+  package, ancestry does not count, and its fields are exactly the seven of §8.1,
+  each a value in the form §8.1 gives;
+- `signature` is a Text of 128 hex characters.
+
+This is decided on Blue content. A `statement` written as a reference
+`{blueId: …}` is the node it names, with the same BlueId and the same meaning as
+the node written in full. A value of another type than the one required is not
+well formed, also when written as a reference; in particular a value of §8.1
+written as a reference to a document is that document, not a Text, and is not well
+formed.
 
 **Rejection Entry.**
 
@@ -397,60 +407,49 @@ them changes the BlueId of any state.
 
 ### 8.1 Values
 
-| Key | Content | Form |
+A *statement* is a node of the exact type `Mandate Statement` of this package with
+exactly these seven fields. Each value is the value itself: an id is written as
+its text, not as a reference `{blueId: …}` (§5).
+
+| Field | Content | Form |
 |---|---|---|
-| `channelType` | The BlueId of `Timeline Channel with Evidence` of this package | Plain id |
-| `targetState` | The final id of D | Final id |
-| `entry` | The final id of E | Final id |
-| `mandateCommitment` | M, the text of `mandateCommitment` in E's claim | 64 hex characters |
-| `mandateProcessorKey` | The `mandateProcessorKey` of the target channel in force before K, under which the signer verified the attestation | 64 hex characters |
-| `statementCommitment` | `hex( SHA-256( salt || attestation signing input ) )` (§9) | 64 hex characters |
-| `verdict` | Whether the mandate authorizes E (§9) | `true` or `false` |
+| `channelType` | The BlueId of `Timeline Channel with Evidence` of this package | Text: plain id |
+| `targetState` | The final id of D | Text: final id |
+| `entry` | The final id of E | Text: final id |
+| `mandateCommitment` | M, the text of `mandateCommitment` in E's claim | Text: 64 hex characters |
+| `mandateProcessorKey` | The `mandateProcessorKey` of the target channel in force before K, under which the signer verified the attestation | Text: 64 hex characters |
+| `statementCommitment` | `hex( SHA-256( salt || attestation signing input ) )` (§9) | Text: 64 hex characters |
+| `verdict` | Whether the mandate authorizes E (§9) | Boolean |
 
-### 8.2 Layout
+### 8.2 The statement id
 
-The *statement* is the following ASCII text, with the seven keys in this order, no
-white space, no byte before `{` and no byte after `}`. Each placeholder is the
-value of its key in the form of §8.1:
+The *statement id* is the final id (§1) of the node in `statement`, as text. It
+is the same for the node written in full and for a reference to it (§5), and any
+change of the node's content gives another one. A statement holds no reference,
+so it is never a member of a cyclic set and its statement id is a plain id. The
+statement id is written nowhere in the entry; whoever needs it computes it from
+the node.
 
-    statement = '{"channelType":"'          <channelType>
-                '","targetState":"'         <targetState>
-                '","entry":"'               <entry>
-                '","mandateCommitment":"'   <mandateCommitment>
-                '","mandateProcessorKey":"' <mandateProcessorKey>
-                '","statementCommitment":"' <statementCommitment>
-                '","verdict":'              <verdict>
-                '}'
+### 8.3 Signature
 
-The layout is fixed text, not any JSON with this meaning: another key order, a
-space, an escape sequence, an upper-case hex digit or a further key is not a
-statement. No value can hold a quotation mark or a character JSON escapes, so a
-byte string matches the layout in at most one way. The fixed text is 130 bytes,
-so a statement is 422 to 479 bytes long.
-
-### 8.3 Signature and entry bytes
-
-    statement signing input = UTF8( "blue.private-mandates.statement" ) || LF || statement
+    statement signing input = UTF8( "blue.private-mandates.statement" ) || LF || UTF8( statement id )
     signature               = Ed25519( statement signing input )      64 bytes, R followed by s
-    entry bytes             = statement || signature
 
-The signature is pure Ed25519 (RFC 8032) with the signer's key, accepted by the
-rule of §10.2. The entry bytes have no length field and no separator; they are
-486 to 543 bytes long, and the `statement` text of a Statement Entry, their
-canonical base64, is 648 to 724 characters long.
+where the statement id is its ASCII text and no byte follows it. The signature is
+pure Ed25519 (RFC 8032) with the signer's key, accepted by the rule of §10.2. The
+`signature` field of the Statement Entry holds its 64 bytes as 128 hex characters.
 
 ### 8.4 Classification of a Statement Entry
 
-The processor decodes the `statement` text into bytes B and classifies the entry
-with the key `statementSignerKey` of the target channel in force before K, which
-is a well-formed key (§7 step 2). The entry is *matching* only if all hold:
+The processor classifies a well-formed Statement Entry (§5) with the key
+`statementSignerKey` of the target channel in force before K, which is a
+well-formed key (§7 step 2). The entry is *matching* only if both hold:
 
-1. B is 486 to 543 bytes long;
-2. the bytes of B before its last 64 are a statement in the layout of §8.2, with
-   each value in its form of §8.1;
-3. the five comparisons below hold, each as a text, byte for byte;
-4. the last 64 bytes of B are a signature over the statement signing input that
-   the rule of §10.2 accepts under `statementSignerKey`.
+1. the five comparisons below hold, each as a text, byte for byte;
+2. the 64 bytes of `signature` are a signature over the statement signing input
+   of §8.3 that the rule of §10.2 accepts under `statementSignerKey`, where the
+   statement id is the one the processor computes itself for the node of
+   `statement` (§8.2).
 
 | # | Value of the statement | Equals |
 |---|---|---|
@@ -466,29 +465,29 @@ processor's own D and from E as authenticated, never from the entry.
 carries its `verdict`.
 
 The order of the checks is free; only the result is normative. An implementation
-that makes items 1 to 3 before item 4 never leaves unfinished an entry that one of
-them skips.
+that checks well-formedness and item 1 before item 2 never leaves unfinished an
+entry that one of them skips.
 
 An entry that is not matching is *skipped*: it is the same as no entry, is never a
 denial, and its classification does not change: a processor may read T again
 from its start on every attempt, and the result is the same. The classification
-is a function of B, E, D and the channel; it uses no installed file,
-configuration or other host state, and every processor reaches the same result.
+is a function of the entry's content, E, D and the channel; it uses no installed
+file, configuration or other host state, and every processor reaches the same
+result.
 
 The classification is *unfinished* only when the processor cannot complete a
-check whose result it needs for a cause outside B and the key: it was stopped,
-ran out of memory, could not read its own data, or its signature routine failed
-after the checks below. An implementation MUST NOT turn an error that a library
-raises on particular bytes into an unfinished classification: an exception or
-refusal of a base58, hex or point decoder, or of any check made before the
-signature routine, means that the condition it checks does not hold. Before it
-calls a signature routine for item 4, the implementation checks every property
-of the key and the signature that §10 names, other than the equation of §10.2
-item 3. The routine's answer decides that equation; a failure of the routine to
-answer is then a cause outside B and the key, and the classification is
-unfinished. An implementation MUST NOT take a library's notion of a valid key or
-a valid signature in place of §10 where the two differ. It MAY skip an entry whose
-`statement` text is longer than 724 characters without decoding it.
+check whose result it needs for a cause outside the entry and the key: it was
+stopped, ran out of memory, could not read its own data, or its signature routine
+failed after the checks below. An implementation MUST NOT turn an error that a
+library raises on particular content into an unfinished classification: an
+exception or refusal of a base58, hex or point decoder, or of any check made
+before the signature routine, means that the condition it checks does not hold.
+Before it calls a signature routine for item 2, the implementation checks every
+property of the key and the signature that §10 names, other than the equation of
+§10.2 item 3. The routine's answer decides that equation; a failure of the
+routine to answer is then a cause outside the entry and the key, and the
+classification is unfinished. An implementation MUST NOT take a library's notion
+of a valid key or a valid signature in place of §10 where the two differ.
 
 ### 8.5 Worked example
 
@@ -515,37 +514,40 @@ The mandate processor's signature over the attestation signing input is
 
     72de8f9158ecb778c717b9a44b904a5241af13b88000f23dcf998f647b4af4deafe6e572c6eeb885dca38b95860ff36ca177e4dc55b36f7f5cb1d45204481503
 
-The statement (458 bytes, one line):
+The message of the Statement Entry:
 
-    {"channelType":"HhcFVPYPc2TvhvwwVmNAF6qUVBsU7Eex2APjDBUbNHHn","targetState":"HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso","entry":"HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur","mandateCommitment":"7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d","mandateProcessorKey":"3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c","statementCommitment":"c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c","verdict":true}
+```yaml
+type: PrivateMandates/Statement Entry
+statement:
+  type: PrivateMandates/Mandate Statement
+  channelType: HhcFVPYPc2TvhvwwVmNAF6qUVBsU7Eex2APjDBUbNHHn
+  targetState: HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso
+  entry: HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur
+  mandateCommitment: 7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d
+  mandateProcessorKey: 3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c
+  statementCommitment: c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c
+  verdict: true
+signature: 5e55ff7f88d2e01fedf6dd7551bafd35d2dd76e48005d23deb83c776f95652923eaa6622ceded14cf4d07d4dee3b058804ab28a50151ddbf272353f86168c301
+```
 
-    SHA-256( statement )   = 6ab8de30b9b129787c76f39f14d7e61c1cce3b051ac5c9f43adac3754c3817f6
-    signature              = a38f01c27b070cc22f912931c553c34cd9d4234d08ffaf05658055ece929bc125fbb3ef2abc96b4d428737400f9f596e35154adb5edb3ab3498ce7fb3cd8ab02
-    entry bytes            = 522 bytes
-    SHA-256( entry bytes ) = 0057a36391b0dc43fcf1b8f7725e4c61b854fa2ed0c00994e2b54707f0df749e
+The statement id is the BlueId of the node in `statement`. It depends on the
+BlueId of `Mandate Statement`, which names this text, so the statement id below
+is made up as well; the signature is the one for it.
 
-The `statement` text of the Statement Entry (696 characters, one line):
-
-    eyJjaGFubmVsVHlwZSI6IkhoY0ZWUFlQYzJUdmh2d3dWbU5BRjZxVVZCc1U3RWV4MkFQakRCVWJOSEhuIiwidGFyZ2V0U3RhdGUiOiJISzFSaUV5bVc1eVlaeTZZNmNxdWFyV2EzbmNzdDRFaGFuSGVWdlZCMWNzbyIsImVudHJ5IjoiSEpUeWo0eUtmRWtiWlJVTFhCVW1EMW1iemliblRlRVJOVnVZZnlSWGVudXIiLCJtYW5kYXRlQ29tbWl0bWVudCI6IjdkYmFiYzVlNGY2OGExMzVhMGQ3MDQ0YTRiZjU2ZjRjNjIwM2E5NjM2YWM2N2ZiOWI1NzI3MjQwZmMyOTI3OWQiLCJtYW5kYXRlUHJvY2Vzc29yS2V5IjoiM2Q0MDE3YzNlODQzODk1YTkyYjcwYWE3NGQxYjdlYmM5Yzk4MmNjZjJlYzQ5NjhjYzBjZDU1ZjEyYWY0NjYwYyIsInN0YXRlbWVudENvbW1pdG1lbnQiOiJjNzI5OTBhNDBmNzhiYzczZTc2OWE3YmQwYmQwY2RkYjM1MzcxZDllYzIyN2Y0Y2ExYzU4NDNmNGIxMTUwNjZjIiwidmVyZGljdCI6dHJ1ZX2jjwHCewcMwi+RKTHFU8NM2dQjTQj/rwVlgFXs6Sm8El+7PvKryWtNQoc3QA+fWW41FUrbXts6s0mM5/s82KsC
+    statement id                       = 6vawVJ7rAmkn1Adfee8uiYPQadJisasyBWwpYCr8gBdR
+    statement signing input            = 76 bytes
+    SHA-256( statement signing input ) = 0f1dcd7c66e15ebd4f8196a971516fd565afeb9eccf52de0af36695c93d81669
+    signature                          = 5e55ff7f88d2e01fedf6dd7551bafd35d2dd76e48005d23deb83c776f95652923eaa6622ceded14cf4d07d4dee3b058804ab28a50151ddbf272353f86168c301
 
 A second example, with a target state that is a member of a cyclic set. All
 values are as above except:
 
     targetState          = HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso#3
     verdict              = false
+    statement id         = 2XgqxZ8vbeANHGoYa9mNP7nVzFFPjUnxRUR7mUKkYBUN   (made up)
 
-The statement (461 bytes, one line):
-
-    {"channelType":"HhcFVPYPc2TvhvwwVmNAF6qUVBsU7Eex2APjDBUbNHHn","targetState":"HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso#3","entry":"HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur","mandateCommitment":"7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d","mandateProcessorKey":"3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c","statementCommitment":"c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c","verdict":false}
-
-    SHA-256( statement )   = acfe6c2fa99a38da0ad161a6c91eb3cc6a4f1a26b360e4334b0fb973f59e3adc
-    signature              = 49cc1e622f46723d147c6e21073e3e7433c1057569d9be82daafe82940e8c09e4f2a7f1b2f79dbb2c3a4913885b07d8d69fbee00d07ba93c81147ad316d53c0c
-    entry bytes            = 525 bytes
-    SHA-256( entry bytes ) = 83a90e5c2df0076e187e7e5746404e2fb8f5990e1982f38d7f3e79e4e666034e
-
-The `statement` text (700 characters, one line):
-
-    eyJjaGFubmVsVHlwZSI6IkhoY0ZWUFlQYzJUdmh2d3dWbU5BRjZxVVZCc1U3RWV4MkFQakRCVWJOSEhuIiwidGFyZ2V0U3RhdGUiOiJISzFSaUV5bVc1eVlaeTZZNmNxdWFyV2EzbmNzdDRFaGFuSGVWdlZCMWNzbyMzIiwiZW50cnkiOiJISlR5ajR5S2ZFa2JaUlVMWEJVbUQxbWJ6aWJuVGVFUk5WdVlmeVJYZW51ciIsIm1hbmRhdGVDb21taXRtZW50IjoiN2RiYWJjNWU0ZjY4YTEzNWEwZDcwNDRhNGJmNTZmNGM2MjAzYTk2MzZhYzY3ZmI5YjU3MjcyNDBmYzI5Mjc5ZCIsIm1hbmRhdGVQcm9jZXNzb3JLZXkiOiIzZDQwMTdjM2U4NDM4OTVhOTJiNzBhYTc0ZDFiN2ViYzljOTgyY2NmMmVjNDk2OGNjMGNkNTVmMTJhZjQ2NjBjIiwic3RhdGVtZW50Q29tbWl0bWVudCI6ImM3Mjk5MGE0MGY3OGJjNzNlNzY5YTdiZDBiZDBjZGRiMzUzNzFkOWVjMjI3ZjRjYTFjNTg0M2Y0YjExNTA2NmMiLCJ2ZXJkaWN0IjpmYWxzZX1JzB5iL0ZyPRR8biEHPj50M8EFdWnZvoLar+gpQOjAnk8qfxsveduyw6SROIWwfY1p++4A0HupPIEUetMW1TwM
+    SHA-256( statement signing input ) = 71544c02e59d98f5293c23d7a043c62972016b2e7fca831262c0e6516a92279e
+    signature                          = b9af30455ad22193743e182657047dd5cc439eed14f440851c5dcc1fa1d3865d70da6d5d7e8a463bbb9f14ced762e30f8c36248655c7c24451c60eead6f64e04
 
 ## 9. The signer
 
