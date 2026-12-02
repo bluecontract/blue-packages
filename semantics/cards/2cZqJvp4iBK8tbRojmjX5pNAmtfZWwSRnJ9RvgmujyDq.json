@@ -1,0 +1,113 @@
+{
+  "blueId": "2cZqJvp4iBK8tbRojmjX5pNAmtfZWwSRnJ9RvgmujyDq",
+  "semanticText": "# Payment Process Clause\n\nLives on a Payment Instruction and uses the configured request connections. Its conditional capture policy follows the selected original order and payment, checking the configured correlation and policy conditions. In the reseller order, capture can depend on an accepted order and the required confirmation state. A recorded cancellation or seller rejection can drive the configured adjustments, such as voiding secured funds or requesting a refund of captured money, subject to the instruction rules. The guarantor confirms each financial result.\n",
+  "metadata": {
+    "displayLabel": "Payment authorization, capture and adjustments",
+    "parameterRefs": [],
+    "covers": [],
+    "dependencies": [
+      "5HJdZNUVUKapMwp6LKZsuaYieb9fb9piGtkxV87LcJcG"
+    ],
+    "stateFacts": [
+      {
+        "id": "securedFunds",
+        "scope": "document",
+        "path": "/payment/secured",
+        "binding": null,
+        "defaultPath": null,
+        "suffix": "",
+        "type": "money-minor",
+        "meaning": "Remaining confirmed authorization after successful capture or release, in minor units of the currency in /paymentTerms/currency.",
+        "absent": "Unknown before the payment ledger initializes. Initialization records zero.",
+        "evidence": "Payment Functions: confirm increases secured funds on authorization, reduces them on capture and clears them on a successful void.",
+        "aggregate": {
+          "over": "confirmed secured funds remaining on this instruction",
+          "operation": "balance",
+          "unit": "minor units of the currency in /paymentTerms/currency"
+        }
+      },
+      {
+        "id": "confirmedCaptures",
+        "scope": "document",
+        "path": "/payment/completed",
+        "binding": null,
+        "defaultPath": null,
+        "suffix": "",
+        "type": "money-minor",
+        "meaning": "Cumulative confirmed captured amount before refunds, in minor units of the currency in /paymentTerms/currency.",
+        "absent": "Unknown before the payment ledger initializes. Initialization records zero.",
+        "evidence": "Payment Functions: confirm adds the amount of each successful capture to completed.",
+        "aggregate": {
+          "over": "successful capture outcomes on this instruction",
+          "operation": "sum",
+          "unit": "minor units of the currency in /paymentTerms/currency"
+        }
+      },
+      {
+        "id": "confirmedRefunds",
+        "scope": "document",
+        "path": "/payment/reversed",
+        "binding": null,
+        "defaultPath": null,
+        "suffix": "",
+        "type": "money-minor",
+        "meaning": "Cumulative confirmed refunds, in minor units of the currency in /paymentTerms/currency.",
+        "absent": "Unknown before the payment ledger initializes. Initialization records zero.",
+        "evidence": "Payment Functions: confirm adds the amount of each successful refund to reversed.",
+        "aggregate": {
+          "over": "successful refund outcomes on this instruction",
+          "operation": "sum",
+          "unit": "minor units of the currency in /paymentTerms/currency"
+        }
+      },
+      {
+        "id": "pendingCapture",
+        "scope": "document",
+        "path": "/payment/reserved/capture",
+        "binding": null,
+        "defaultPath": null,
+        "suffix": "",
+        "type": "money-minor",
+        "meaning": "Amount reserved for unresolved capture requests, in minor units of the currency in /paymentTerms/currency.",
+        "absent": "Unknown before the payment ledger initializes. Initialization records zero.",
+        "evidence": "Payment Functions: request reserves the capture amount and confirm releases the reservation on a definitive response.",
+        "aggregate": {
+          "over": "reservations on unresolved capture requests for this instruction",
+          "operation": "balance",
+          "unit": "minor units of the currency in /paymentTerms/currency"
+        }
+      },
+      {
+        "id": "pendingRefund",
+        "scope": "document",
+        "path": "/payment/reserved/refund",
+        "binding": null,
+        "defaultPath": null,
+        "suffix": "",
+        "type": "money-minor",
+        "meaning": "Amount reserved for unresolved refund requests, in minor units of the currency in /paymentTerms/currency.",
+        "absent": "Unknown before the payment ledger initializes. Initialization records zero.",
+        "evidence": "Payment Functions: request reserves the refund amount and confirm releases the reservation on a definitive response.",
+        "aggregate": {
+          "over": "reservations on unresolved refund requests for this instruction",
+          "operation": "balance",
+          "unit": "minor units of the currency in /paymentTerms/currency"
+        }
+      },
+      {
+        "id": "paymentCurrency",
+        "scope": "document",
+        "path": "/paymentTerms/currency",
+        "binding": null,
+        "defaultPath": null,
+        "suffix": "",
+        "type": "currency",
+        "meaning": "Currency used for amounts in the instruction ledger.",
+        "absent": "Unknown until the relevant state is recorded.",
+        "evidence": "Payment Functions: initialize requires the currency from paymentTerms.",
+        "aggregate": null
+      }
+    ],
+    "limitations": []
+  }
+}

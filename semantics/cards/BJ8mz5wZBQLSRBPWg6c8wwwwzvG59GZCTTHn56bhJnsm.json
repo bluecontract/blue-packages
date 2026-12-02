@@ -1,0 +1,141 @@
+{
+  "blueId": "BJ8mz5wZBQLSRBPWg6c8wwwwzvG59GZCTTHn56bhJnsm",
+  "metadata": {
+    "covers": [],
+    "dependencies": [
+      "4t1qR43VeKt6zTyrsnUCivgSTfiEM6hgNiryiED43iz9",
+      "9BuYfpVDFybFkggpnobd1Xdju3QmpDvE9nVCgSedMWzx",
+      "9ZswyMYzP7ASbrvpeb6dbbdtvVWq9nkf1bQeY46jnfPW",
+      "DrWGkB1jWEQhpkHnw7YSSHoXd2LQpXwotdbGuM2uZA69",
+      "EBuskkMM84G1os5d9eEvLJesCVi6vt2TeQUAoa2Q44At"
+    ],
+    "displayLabel": "Receipts Clause",
+    "limitations": [],
+    "parameterRefs": [
+      "bindings.orders",
+      "bindings.entries",
+      "bindings.instruction",
+      "bindings.state",
+      "bindings.currency"
+    ],
+    "stateFacts": [
+      {
+        "absent": "Unknown until established.",
+        "aggregate": null,
+        "binding": "currency",
+        "defaultPath": "/terms/currency",
+        "evidence": "Receipts Clause project reads the currency binding.",
+        "id": "expectedCurrency",
+        "meaning": "Expected currency of confirmed receipts.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "",
+        "type": "currency"
+      },
+      {
+        "absent": "Unknown until established.",
+        "aggregate": null,
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "evidence": "Receipts Clause project and reconcile apply Payment Setup planConfirmedReceipt.",
+        "id": "receiptCurrency",
+        "meaning": "Currency of the first projected instruction, enforced for later amounts.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "/currency",
+        "type": "currency"
+      },
+      {
+        "absent": "Unknown until established.",
+        "aggregate": {
+          "operation": "sum",
+          "over": "Projected confirmed Order captures",
+          "unit": "minor currency units"
+        },
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "evidence": "Receipts Clause project and reconcile apply Payment Setup planConfirmedReceipt.",
+        "id": "grossCaptured",
+        "meaning": "Total confirmed captures before refunds in the receipt currency.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "/grossConfirmedMinor",
+        "type": "money-minor"
+      },
+      {
+        "absent": "Unknown until established.",
+        "aggregate": {
+          "operation": "sum",
+          "over": "Projected confirmed Order refunds",
+          "unit": "minor currency units"
+        },
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "evidence": "Receipts Clause project and reconcile apply Payment Setup planConfirmedReceipt.",
+        "id": "confirmedRefunds",
+        "meaning": "Total confirmed customer refunds in the receipt currency.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "/refundsMinor",
+        "type": "money-minor"
+      },
+      {
+        "absent": "Unknown until established.",
+        "aggregate": {
+          "operation": "sum",
+          "over": "Projected net Order receipts",
+          "unit": "minor currency units"
+        },
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "evidence": "Receipts Clause project and reconcile apply Payment Setup planConfirmedReceipt.",
+        "id": "netReceipts",
+        "meaning": "Confirmed captures after confirmed refunds in the receipt currency.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "/netReceivedMinor",
+        "type": "money-minor"
+      },
+      {
+        "absent": "Unknown until established.",
+        "aggregate": null,
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "evidence": "Receipts Clause project and reconcile apply Payment Setup planConfirmedReceipt.",
+        "id": "orderCapture",
+        "meaning": "Confirmed capture total for one Order, in the receipt currency.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "/targets/*/grossConfirmedMinor",
+        "type": "money-minor"
+      },
+      {
+        "absent": "Unknown until established.",
+        "aggregate": null,
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "evidence": "Receipts Clause project and reconcile apply Payment Setup planConfirmedReceipt.",
+        "id": "orderRefund",
+        "meaning": "Confirmed refund total for one Order, in the receipt currency.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "/targets/*/refundsMinor",
+        "type": "money-minor"
+      },
+      {
+        "absent": "Unknown until established.",
+        "aggregate": null,
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "evidence": "Receipts Clause project and reconcile apply Payment Setup planConfirmedReceipt.",
+        "id": "orderNet",
+        "meaning": "Confirmed net receipts for one Order, in the receipt currency.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "/targets/*/netReceivedMinor",
+        "type": "money-minor"
+      }
+    ]
+  },
+  "semanticText": "# Receipts Clause\n\nProjects confirmed customer captures and refunds from active orders in a managed collection. `orders` and `entries` locate a usable Order, and `instruction` selects the Payment Instruction inside that Order. A matching completion or refund event can update the projection. Attachment and reconciliation can catch up from a qualified linked Order with ready named sources.\n\nThe projected receipt `state` uses the confirmed instruction totals in their currency. The expected `currency` defaults to `/terms/currency`. Updated per-Order targets change the aggregate by their difference and emit Confirmed Receipts Changed. Gross receipts count confirmed captures before refunds. Net receipts account for confirmed refunds. Authorizations, voids and pending requests contribute no amounts.\n"
+}
