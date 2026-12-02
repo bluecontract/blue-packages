@@ -1,0 +1,359 @@
+{
+  "blueId": "Eu7G85oiFYPFkzwYaZ8TBYvuZenBAw1EvhD4Y5rNdmXU",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Receipts Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Confirmed customer captures",
+        "value": "gross",
+        "when": {
+          "present": "gross"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Confirmed refunds",
+        "value": "refunds",
+        "when": {
+          "present": "refunds"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Net customer receipts",
+        "value": "net",
+        "when": {
+          "present": "net"
+        }
+      }
+    ]
+  },
+  "overviewExtension": {
+    "overviewMoney": {
+      "at": "clause",
+      "fields": [
+        {
+          "paths": [
+            "/grossConfirmedMinor",
+            "/refundsMinor",
+            "/netReceivedMinor",
+            "/targets/*/grossConfirmedMinor",
+            "/targets/*/refundsMinor",
+            "/targets/*/netReceivedMinor"
+          ],
+          "planes": [
+            "current"
+          ],
+          "source": {
+            "kind": "observed-state",
+            "path": "/currency"
+          }
+        }
+      ],
+      "state": {
+        "fallback": "/receipts",
+        "name": "state"
+      }
+    },
+    "overviewPresentation": [
+      {
+        "detail": [],
+        "display": "standard",
+        "id": "sales",
+        "label": "Sales",
+        "main": [
+          {
+            "display": "metric",
+            "id": "gross",
+            "label": "Gross receipts",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/receipts",
+              "from": "binding",
+              "name": "state",
+              "path": "/grossConfirmedMinor"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "refunds",
+            "label": "Refunds",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/receipts",
+              "from": "binding",
+              "name": "state",
+              "path": "/refundsMinor"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "net",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/receipts",
+              "from": "binding",
+              "name": "state",
+              "path": "/netReceivedMinor"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "orders",
+            "label": "Orders",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/orders",
+              "from": "binding",
+              "name": "orders",
+              "path": ""
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "state",
+      "meaning": "Local confirmed capture, refund and net receipt projection",
+      "reads": [
+        "gross",
+        "refunds",
+        "net",
+        "currency"
+      ]
+    }
+  ],
+  "reads": {
+    "binding-currency": {
+      "defaultIfOmitted": "/terms/currency",
+      "from": "clause",
+      "path": "/bindings/currency",
+      "source": "stateFact-expectedCurrency",
+      "type": "documentPointer"
+    },
+    "binding-entries": {
+      "defaultIfOmitted": "/process_orders/entries",
+      "defaultSource": "declared-default-entries",
+      "from": "clause",
+      "path": "/bindings/entries",
+      "source": "declared-binding-entries",
+      "type": "documentPointer"
+    },
+    "binding-state": {
+      "defaultIfOmitted": "/receipts",
+      "from": "clause",
+      "path": "/bindings/state",
+      "source": "stateFact-receiptsCurrency",
+      "type": "documentPointer"
+    },
+    "currency": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "/currency",
+      "type": "text"
+    },
+    "expectedCurrency": {
+      "atPointer": "binding-currency",
+      "from": "document",
+      "meaning": "When present, must equal each projected instruction's currency; it does not supply a missing instruction currency.",
+      "path": "",
+      "source": "stateFact-expectedCurrency",
+      "type": "currency"
+    },
+    "expectedCurrencyPath": {
+      "defaultIfOmitted": "/terms/currency",
+      "from": "clause",
+      "path": "/bindings/currency",
+      "type": "documentPointer"
+    },
+    "gross": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "/grossConfirmedMinor",
+      "type": "integer"
+    },
+    "instruction": {
+      "defaultIfOmitted": "/payment",
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "type": "documentPointer"
+    },
+    "net": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "/netReceivedMinor",
+      "type": "integer"
+    },
+    "orders": {
+      "defaultIfOmitted": "/orders",
+      "from": "clause",
+      "path": "/bindings/orders",
+      "type": "documentPointer"
+    },
+    "receiptsCurrency": {
+      "atPointer": "binding-state",
+      "from": "document",
+      "meaning": "Currency copied from the first accepted instruction's paymentTerms.currency; later projections must match.",
+      "path": "/currency",
+      "source": "stateFact-receiptsCurrency",
+      "type": "currency"
+    },
+    "reconciliationActivation": {
+      "from": "document",
+      "meaning": "Executing document activation flag; reconcile proceeds only when exactly true.",
+      "path": "/activation/active",
+      "source": "stateFact-reconciliationActivation",
+      "type": "boolean"
+    },
+    "refunds": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "/refundsMinor",
+      "type": "integer"
+    },
+    "state": {
+      "defaultIfOmitted": "/receipts",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "amounts": {
+      "dependsOn": [
+        "orders",
+        "instruction",
+        "expectedCurrencyPath",
+        "state"
+      ],
+      "source": [
+        "confirm",
+        "money"
+      ],
+      "text": "Confirmed captures increase gross receipts and confirmed reversals increase refunds. Receipts for an order are gross less refunds in its instruction currency. Each revised snapshot replaces that order’s previous amounts by the difference. Repeating the same snapshot changes nothing. Currency must match the established projection and any configured expectation; negative or excessive reversals are refused."
+    },
+    "eligibility": {
+      "dependsOn": [
+        "orders",
+        "binding-entries",
+        "instruction"
+      ],
+      "source": [
+        "attach",
+        "confirm",
+        "reconcile",
+        "money"
+      ],
+      "text": "Attachment may project an active registered usable order when its required sources are ready. A matching completion or reversal event from the selected instruction of an active usable order can refresh its totals without rechecking named-source readiness. A connected reconciliation on an active parent revisits usable active orders with ready sources and positive confirmed captures. It retains previous amounts for skipped or inaccessible orders."
+    }
+  },
+  "semanticText": {
+    "summary": "These receipt totals project confirmed completed payments and reversals for eligible usable Orders in one currency. They track gross customer captures, refunds and net receipts separately.",
+    "topics": {
+      "accounting": {
+        "sources": [
+          "mount",
+          "money"
+        ],
+        "text": "Use the exact currency and cumulative completed and reversed minor-unit amounts. Project each Order's replacement target by delta. Replaying a target does not double count, and a valid reversal can lower net receipts. Reject malformed amounts, mismatched currency and reversals in excess of completion. Zero initialized receipts require a visible initialized state; unreadable financial fields are not zero."
+      },
+      "bindings": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "All five bindings require non-root JSON pointers. Overrides change the locations read or maintained:\n\n- `currency` defaults to `/terms/currency`: the expected currency, when present.\n- `entries` defaults to `/process_orders/entries`: the registry used to verify usable order attachments.\n- `orders` defaults to `/orders`: the order-document collection.\n- `instruction` defaults to `/payment`: the Payment Instruction location **inside each order**, not inside the document holding receipt totals.\n- `state` defaults to `/receipts`: the receipt projection in the executing document.\n\nInitialization supplies zero for `grossConfirmedMinor`, `refundsMinor` and `netReceivedMinor`, and an empty `targets` map. It does not initialize a receipt currency. Missing state remains unknown; these defaults apply only after initialization runs."
+      },
+      "limits": {
+        "sources": [
+          "reconcile",
+          "money"
+        ],
+        "text": "Reconcile does not clear retained amounts simply because an old row is not currently accessible or eligible. Confirmed gross, total refunds and net customer receipts are different values; calculated commission, commission paid, available payout and actual bank transfer need their own source evidence."
+      },
+      "modes": {
+        "sources": [
+          "confirm",
+          "attach",
+          "reconcile"
+        ],
+        "text": "On attachment the clause verifies the exact usable row, active Order and named source readiness before projecting. The payment-event observer accepts only completion and reversal-after-completion on the configured instruction path in an eligible usable child and then checks active child state. Reconcile is a separately connected action working on eligible active-parent rows and ready child sources. A partial source collection is not a live sum of every historical payment."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "money",
+          "confirm"
+        ],
+        "text": "Keep net customer receipts primary, with gross captures and refunds in details. A recorded zero is a valid amount. A hidden currency leaves its denomination unknown: retain visible minor units without borrowing a currency. This projection measures customer payments, not commission earned, transferred or payable."
+      },
+      "projection-triggers-and-eligibility": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`attached` automatically handles `Document Attached`. It verifies the attachment's registry, request correlation and document origin, then requires the order's named sources to be ready. `confirmed` automatically observes `Payment Event Received` from direct members of `orders`, accepting only the configured `instructionPath` and a nested `Payment Completed` or `Payment Reversed After Completion` response. These responses represent authoritative guarantor outcomes. The clause reads the instruction's recorded totals rather than adding the event's amount.\n\nBoth routes require a registry entry with matching key, collection path and initialized document origin, and `status` equal to `usable`. Projection also requires the order's `/activation/active` to be exactly `true`. The `confirmed` route does not repeat the named-source readiness check.\n\n`reconcile` has no automatic trigger declared here; its invocation depends on configured connections. It runs only when the executing document's `/activation/active` is exactly `true`. It scans valid usable registry entries, requiring active orders, ready named sources and positive recorded `/payment/completed` in each selected instruction.\n\nNamed-source readiness requires each declared source to be initialized, have the required origin, be active and cover the order's parties through matching lead channels and nonempty matching reader-key sets. A nonempty `selectionPath` must select an initialized document with the order's origin. With no declared requirements, this check passes.\n\nInherited connection conditions can further gate actions. A configured workflow connection determines its actor channel; declaring an action alone grants no viewer permission. Changing an installed connection configuration requires a new clause key."
+      },
+      "receipt-meaning-and-updates": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "For each accepted Payment Instruction, `targets` stores an entry under the order key:\n\n- `grossConfirmedMinor`: cumulative confirmed captures from the instruction's `/payment/completed`, before refunds.\n- `refundsMinor`: cumulative confirmed refunds from `/payment/reversed`.\n- `netReceivedMinor`: confirmed captures less confirmed refunds.\n\nThe same fields at the root of `state` maintain totals across recorded targets, in integer minor units of `state.currency`. The currency comes from the instruction's `/paymentTerms/currency`; the first accepted projection establishes it. Every projection must match both that established currency and the expected `currency` value when supplied. There is no currency conversion. Missing or empty instruction currency, or a mismatch, fails with `RECEIPT_CURRENCY_MISMATCH`. Noninteger amounts, negative reversals or reversals exceeding completed captures fail with `INVALID_RECEIPT_INPUT`.\n\nAn unchanged target is a duplicate and makes no update. A value that is not a Payment Instruction is also ignored as a duplicate. A changed target replaces its previous snapshot, adjusts the maintained totals by the change, and emits `Confirmed Receipts Changed` with `key` and `receiptState`. Repeated observation therefore does not add the same captured amount again. The planner does not require snapshots to increase, so accepted corrections can reduce totals.\n\nReconciliation updates eligible targets; it does not clear totals or remove previously recorded targets that have become absent or ineligible. Consequently, totals describe recorded receipt projections, not necessarily only orders currently eligible for projection."
+      },
+      "sources": {
+        "sources": [
+          "mount",
+          "confirm",
+          "attach"
+        ],
+        "text": "Follow the configured Orders collection and its process entries. The instruction binding is relative to each usable Order, never an unrelated instruction in this Agreement. Active child identity and applicable source readiness matter. A matching selected, pending or unrelated child and a payment authorization fall outside confirmed captures."
+      }
+    }
+  },
+  "sources": {
+    "attach": "clause-payment/types/receipts-clause.blue#/actions/attached",
+    "confirm": "clause-payment/types/receipts-clause.blue#/actions/confirmed",
+    "declared-binding-entries": "blue-exact:Eu7G85oiFYPFkzwYaZ8TBYvuZenBAw1EvhD4Y5rNdmXU#/bindingTypes/entries",
+    "declared-default-entries": "blue-exact:Eu7G85oiFYPFkzwYaZ8TBYvuZenBAw1EvhD4Y5rNdmXU#/defaultBindings/entries",
+    "definition": "clause-payment/dist/package.bluepkg::package-records.json#/Eu7G85oiFYPFkzwYaZ8TBYvuZenBAw1EvhD4Y5rNdmXU",
+    "money": "clause-payment/types/conditional-setup.blue#/functions/planConfirmedReceipt",
+    "mount": "clause-payment/types/receipts-clause.blue",
+    "publishedCard": "semantics/cards/Eu7G85oiFYPFkzwYaZ8TBYvuZenBAw1EvhD4Y5rNdmXU.json#/semanticText",
+    "publishedMetadata": "semantics/cards/Eu7G85oiFYPFkzwYaZ8TBYvuZenBAw1EvhD4Y5rNdmXU.json#/metadata",
+    "reconcile": "clause-payment/types/receipts-clause.blue#/actions/reconcile",
+    "stateFact-confirmedRefunds": "publishedMetadata#/stateFacts/1",
+    "stateFact-expectedCurrency": "publishedMetadata#/stateFacts/7",
+    "stateFact-grossConfirmed": "publishedMetadata#/stateFacts/0",
+    "stateFact-netReceived": "publishedMetadata#/stateFacts/2",
+    "stateFact-orderEntryEligibility": "publishedMetadata#/stateFacts/9",
+    "stateFact-receiptsCurrency": "publishedMetadata#/stateFacts/3",
+    "stateFact-reconciliationActivation": "publishedMetadata#/stateFacts/8",
+    "stateFact-targetGrossConfirmed": "publishedMetadata#/stateFacts/4",
+    "stateFact-targetNetReceived": "publishedMetadata#/stateFacts/6",
+    "stateFact-targetRefunds": "publishedMetadata#/stateFacts/5"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "amounts",
+          "eligibility"
+        ],
+        "title": "Confirmed customer receipts"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

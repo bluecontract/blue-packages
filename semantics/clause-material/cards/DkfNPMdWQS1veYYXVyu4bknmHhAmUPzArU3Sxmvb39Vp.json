@@ -1,0 +1,288 @@
+{
+  "blueId": "DkfNPMdWQS1veYYXVyu4bknmHhAmUPzArU3Sxmvb39Vp",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Registration Scope Clause",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {
+          "key": {
+            "input": "text1To200Characters"
+          },
+          "values": {
+            "input": "object"
+          }
+        },
+        "kind": "openForm",
+        "label": "Register a key",
+        "onUnknown": "omit",
+        "operation": "register",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "equals": [
+            "status",
+            "Active"
+          ]
+        }
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Maximum registrations",
+        "value": "liveLimit",
+        "when": {
+          "present": "liveLimit"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "label": "Registrations used",
+        "value": "used",
+        "when": {
+          "present": "used"
+        }
+      }
+    ]
+  },
+  "overviewExtension": {
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "display": "setting",
+            "id": "configured-limit",
+            "plane": "authored",
+            "read": {
+              "from": "mount",
+              "path": "/parameters/limit"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "registration",
+        "label": "Registrations",
+        "main": [
+          {
+            "display": "metric",
+            "id": "used",
+            "plane": "current",
+            "read": {
+              "from": "binding",
+              "name": "registry",
+              "path": "/used"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "limit",
+            "plane": "current",
+            "read": {
+              "from": "binding",
+              "name": "registry",
+              "path": "/limit"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "registry",
+      "businessMeaning": "This registration registry, its used count and limit"
+    }
+  ],
+  "reads": {
+    "connections": {
+      "from": "clause",
+      "path": "/bindings/register",
+      "type": "map<route,connection>"
+    },
+    "entries": {
+      "atPointer": "registry",
+      "from": "document",
+      "path": "/entries",
+      "type": "map<key,values>"
+    },
+    "grants": {
+      "from": "clause",
+      "path": "/parameters/grants",
+      "type": "map<key,grant>"
+    },
+    "limit": {
+      "from": "clause",
+      "path": "/parameters/limit",
+      "type": "integer"
+    },
+    "liveLimit": {
+      "atPointer": "registry",
+      "from": "document",
+      "path": "/limit",
+      "type": "integer"
+    },
+    "pattern": {
+      "from": "clause",
+      "path": "/parameters/registrationPattern",
+      "type": "blueValue"
+    },
+    "registry": {
+      "from": "clause",
+      "path": "/bindings/registry",
+      "type": "documentPointer"
+    },
+    "status": {
+      "from": "document",
+      "path": "/status",
+      "type": "text"
+    },
+    "used": {
+      "atPointer": "registry",
+      "from": "document",
+      "path": "/used",
+      "type": "integer"
+    }
+  },
+  "rules": {
+    "empty": {
+      "dependsOn": [
+        "grants",
+        "pattern"
+      ],
+      "source": [
+        "contract",
+        "plan"
+      ],
+      "text": "An explicitly empty grant map permits no supplied fields. If the native pattern accepts an empty values object, registering it under a new key still consumes one registration and creates no delegated authority.",
+      "whenConfigured": {
+        "equals": [
+          "grants",
+          {}
+        ]
+      }
+    },
+    "grant": {
+      "dependsOn": [
+        "grants"
+      ],
+      "source": [
+        "contract",
+        "plan"
+      ],
+      "text": "For each configured grant, mapped text fills the approved target or request constraints. An initialized target identity, channel and operation are required. One full grant must match the later target and request. Registration stores supplied values without embedding or observing the named documents or proving their origin."
+    },
+    "quota": {
+      "dependsOn": [
+        "limit"
+      ],
+      "source": [
+        "contract"
+      ],
+      "text": "Each new key consumes one of {{limit}} registrations immediately even if no target operation ever succeeds. Identical values for an existing key are a repeat after actor and input checks, including at capacity. Different values conflict; a new key at capacity is refused."
+    },
+    "registration": {
+      "dependsOn": [
+        "pattern",
+        "grants",
+        "connections"
+      ],
+      "source": [
+        "contract",
+        "plan"
+      ],
+      "text": "Only the actual authorized delegate of an Active mandate can register through an installed connection. The key must be text of 1–200 characters. The supplied object must match the approved native pattern, supply every mapped grant field as text, and contain no unmapped fields."
+    }
+  },
+  "semanticText": {
+    "summary": "The authorized delegate registers immutable groups of scalar values within an occurrence-specific quota.",
+    "topics": {
+      "grant": {
+        "sources": [
+          "contract"
+        ],
+        "text": "Each configured grant receives its mapped values before insertion in mandate scope. A target requires an initial document identity, channel and operation. Registration alone proves neither target origin nor the suitability of a later request. Evaluate each complete grant against the actual target and request."
+      },
+      "ordering": {
+        "sources": [
+          "contract",
+          "plan"
+        ],
+        "text": "A configured before-step may reject even an otherwise identical retry. For a workflow, require the signed channel and any configured limits. A new registration passes the active/actor, shape, pattern, allowed-field, immutable-key and capacity checks before committing entries and grants together."
+      },
+      "overview": {
+        "sources": [
+          "contract",
+          "plan"
+        ],
+        "text": "Show the bound registry’s consumed slots and limit independently. Current status and registration usage do not demonstrate a successful delegated action. A registry at capacity may still recognize identical retries. Show the workflow form only with viewer and revision evidence, and explain the allowed fields from the frozen configuration."
+      },
+      "quota": {
+        "sources": [
+          "contract"
+        ],
+        "text": "A new accepted key consumes one registration in this bound registry even if no delegated operation ever succeeds. An exact repeat of the same key and values succeeds without a new slot even at capacity. A conflicting repeat fails before any new grant is installed. Each separately bound registry has its own quota."
+      }
+    }
+  },
+  "sources": {
+    "contract": "clause-mandates/types/registration-scope.blue",
+    "definition": "clause-mandates/dist/package.bluepkg::package-records.json#/DkfNPMdWQS1veYYXVyu4bknmHhAmUPzArU3Sxmvb39Vp",
+    "plan": "clause-mandates/types/registration-scope-plan.blue"
+  },
+  "taskMaterial": {
+    "overview": {
+      "reactivePresentation": {
+        "owner": "clause",
+        "rules": [
+          {
+            "description": "Report observed registrations used and the limit for this mounted registry.",
+            "facts": [
+              {
+                "at": {
+                  "from": "read",
+                  "key": "used"
+                },
+                "format": "integer",
+                "label": "Registrations used"
+              },
+              {
+                "at": {
+                  "from": "read",
+                  "key": "liveLimit"
+                },
+                "format": "integer",
+                "label": "Registration limit"
+              }
+            ],
+            "id": "registrationUsage",
+            "legacyAnchor": "component.main.0",
+            "section": "Registration usage",
+            "slots": [
+              "headline",
+              "details"
+            ],
+            "when": []
+          }
+        ]
+      }
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "registration",
+          "quota",
+          "grant",
+          "empty"
+        ],
+        "title": "Registering a group of values"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "blueId": "CWQoWUEB4rSpQQSywVSdJ2ipf7nU4Fzwa1c9qoz1aKJz",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Schedule Clause",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": []
+  },
+  "provides": [],
+  "reads": {
+    "guards": {
+      "from": "clause",
+      "path": "/parameters/conditionGroups",
+      "type": "blueValue"
+    },
+    "key": {
+      "from": "clause",
+      "path": "/parameters/key",
+      "type": "text"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings/fire",
+      "type": "blueValue"
+    }
+  },
+  "rules": {
+    "timer": {
+      "dependsOn": [
+        "routes"
+      ],
+      "source": [
+        "planning"
+      ],
+      "text": "For an installed timer, an absolute deadline is a Unix-microsecond instant armed at initialization. A relative deadline adds the configured positive delay in milliseconds to the source time. The default first policy arms once; latest can replace a pending registration. A configured cancellation source requests withdrawal of that registration and cannot undo an earlier firing. Firing can be processed later at its logical deadline."
+    },
+    "trigger": {
+      "dependsOn": [
+        "key",
+        "routes",
+        "guards"
+      ],
+      "source": [
+        "fire",
+        "planning"
+      ],
+      "text": "Identify the connected triggering event, workflow or timer and its guards. When admitted, it emits Schedule Fired with its configured label and invocation timestamp. An initialized event supplies no external time. A recipient must independently accept and commit its effects."
+    }
+  },
+  "semanticText": {
+    "summary": "When a configured trigger is admitted, this occurrence emits a labelled scheduling signal. Any action taken because of it belongs to the receiving workflow.",
+    "topics": {
+      "action-and-configuration": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`fire` emits a Domain Event with `kind: \"Schedule Fired\"`, `clause` identifying the clause key, `scheduleKey` copied from `parameters.key`, and `at` copied from the invocation's timestamp binding. `parameters.key` has no declared type, required constraint or default. It labels the emitted signal; it is separate from the timer registration key.\n\nThe action ignores its `input` and returns `outcome: \"acceptedNew\"`. Its event becomes effective only if the invocation commits, including any configured hooks. This outcome confirms the clause's event-producing action, not completion of downstream work. For a timer invocation, `at` is the requested logical deadline in Unix microseconds, not an observed execution time. Initialization supplies no external timestamp.\n\n`bindings.fire` contains named connections. Each connection requires `on`, selecting `timer`, `workflow`, `channel`, `event`, `embedded`, `collection`, `change`, `initialized` or `activated`. Clause and connection names must be nonempty and contain no dot, slash or tilde.\n\n- `event` supplies an event selector; `channel` names an existing channel. `embedded`, `collection` and `change` require a non-root JSON Pointer in `path`. Collection handling accepts events whose `sourcePath` lies below that path. Embedded and collection sources request embedding unless `embed` is false. `initialized` selects Clauses Initialized; `activated` selects Document Activated.\n- `when` defaults to true and silently skips the action when false. `once` defaults to false; when true, a completed accepted invocation suppresses later action invocations on that connection. `before` runs before the action, and `after` runs after its accepted result.\n- `parameters.conditions.fire` defaults to true. Applicable `parameters.conditionGroups` add requirements through their `actions` and `condition`; a missing group condition defaults to false, and `inputs` enables the group's `$some` test using `conditionInputs`. Failing an action condition rejects the invocation with `ACTION_CONDITION_FAILED`.\n- `parameters.connectionProfiles` supplies named profiles selected by `profile`. A profile may contain only `params` and `when`; selecting one forbids either field locally. Unknown profiles and unsupported connection fields are rejected.\n\nConnections can supply `params`. Workflow connections additionally accept `input` to merge the request into arguments, followed by connection `params`, then `inputParams` and `documentParams` projections. Projection mappings use target pointers as keys and source pointers as values; both must be non-root pointers. These arguments can support guards and hooks, but the built-in `fire` body ignores them.\n\nA workflow connection requires an authenticated channel named by `party` or `channel`, and can specify `request` and `event`. Setting `requireExactDocumentVersion` to true requires the call's corresponding flag to be true or rejects it with `EXACT_REVIEW_REQUIRED`. A configured operation does not establish the current viewer's permission. Changing an installed clause's configuration requires a new clause key."
+      },
+      "evidence": {
+        "sources": [
+          "fire"
+        ],
+        "text": "Show that the schedule fired only from a matching event. A downstream action must independently admit the event; having the fired event does not prove fulfilment, expiry, payment or any other subscribed effect."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- parameters.key has no declared type, required constraint or default in the supplied definition.\n- The supplied clause state exposes no stored Schedule Fired event, computed relative deadline, current pending registration or terminal timer disposition."
+      },
+      "recorded-connection-state": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`/connectionState_{clauseKey}` contains an entry named `fire.<connectionName>` for each connection. Planning supplies initial `armed: false` and `fired: false`; absent state is unknown.\n\n`armed` becomes true when a timer arm handler stages a request. Neither cancellation nor firing clears it, so it does not prove that a timer remains pending. In particular, cancellation does not make a `first` timer eligible to arm again.\n\n`fired` becomes true only for `once: true`, after an `acceptedNew` result and the `after` hook. With `once: false`, it remains false even after successful actions. It is neither a firing count nor a general timer completion status."
+      },
+      "render": {
+        "sources": [
+          "fire",
+          "planning"
+        ],
+        "text": "Merge the schedule into its correlated consumer’s business consequence. There is no retained general proof of firing or pending timer here. Hide a separate timer/status panel unless an actual recipient supplies its own observable business fact."
+      },
+      "timer-connections": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "An `on: \"timer\"` connection requires exactly one scheduling form:\n\n- `timestamp`: an absolute Unix-microsecond deadline, an integer from 0 through 9007199254740991. It arms from the `initialized` source and forbids `delayMs` and `policy`.\n- `afterEvent`: an `event`, `channel`, `embedded`, `collection` or `change` source, with `delayMs` from 1 through 9007199254740 milliseconds. The deadline is derived from the source invocation's timestamp. Initialization cannot supply this relative-time base, and a derived deadline outside the portable timestamp range is rejected.\n\nRelative timers use `policy: \"first\"` by default, suppressing further arming after `armed` becomes true. `policy: \"latest\"` permits later matching sources to emit replacement requests until a successful `once` connection has fired. Every request uses key `connection` within its own timer channel, so replacement affects that connection's pending registration.\n\n`cancelOn` optionally selects a cancellation source from the relative-source modes or `initialized`. If supplied, it must name a source. Cancellation emits a Cancel Timer Request for the same key; a missing pending registration is a no-op, and cancellation cannot reverse a prior firing. `when` and action conditions gate handling of the firing, not the separate arming and cancellation handlers.\n\nA Timer Request is not a firing. Registration, replacement and cancellation require committed effects and explicit support for the Time runtime. Admission awaits authoritative time, sufficiently complete input history and a still-pending registration. Processing may occur late while retaining the requested logical deadline. New requests must follow the invocation's logical position; a new standalone document without an existing position may initialize with an elapsed absolute deadline. Each registration is one-shot; recurrence requires subsequent requests."
+      },
+      "timing": {
+        "sources": [
+          "planning",
+          "fire"
+        ],
+        "text": "Only describe the applicable trigger. A firing guard or once flag can suppress the action. Arming and cancellation use separate handlers; the stored armed marker need not clear. A timer request alone proves no deadline consequence."
+      },
+      "trigger": {
+        "sources": [
+          "mount",
+          "fire"
+        ],
+        "text": "The clause defines an effect for its fire action. The calling connection determines how or when it is invoked. The helper emits a new event on invocation and does not itself install a clock, book a date, check deadline or deduplicate events."
+      }
+    }
+  },
+  "sources": {
+    "definition": "clause-schedule/dist/package.bluepkg::package-records.json#/CWQoWUEB4rSpQQSywVSdJ2ipf7nU4Fzwa1c9qoz1aKJz",
+    "fire": "clause-schedule/types/functions.blue#/functions/fire",
+    "mount": "clause-schedule/types/clause.blue",
+    "planning": "clause-connections/types/planning-functions.blue#/functions/planConnections",
+    "publishedCard": "semantics/cards/CWQoWUEB4rSpQQSywVSdJ2ipf7nU4Fzwa1c9qoz1aKJz.json#/semanticText",
+    "publishedMetadata": "semantics/cards/CWQoWUEB4rSpQQSywVSdJ2ipf7nU4Fzwa1c9qoz1aKJz.json#/metadata",
+    "stateFact-absoluteDeadline": "publishedMetadata#/stateFacts/2",
+    "stateFact-connectionArmed": "publishedMetadata#/stateFacts/0",
+    "stateFact-connectionFired": "publishedMetadata#/stateFacts/1",
+    "stateFact-relativeDelay": "publishedMetadata#/stateFacts/3"
+  },
+  "surfacePolicy": {
+    "overview": {
+      "mode": "no-surface",
+      "reason": "Use a matching receiving workflow’s independently recorded business consequence. Arming or firing is insufficient to establish a subsequent status.",
+      "sources": [
+        "mount",
+        "fire"
+      ]
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "trigger",
+          "timer"
+        ],
+        "title": "Scheduled trigger"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

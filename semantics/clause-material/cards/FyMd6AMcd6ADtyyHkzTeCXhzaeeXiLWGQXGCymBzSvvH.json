@@ -1,0 +1,888 @@
+{
+  "blueId": "FyMd6AMcd6ADtyyHkzTeCXhzaeeXiLWGQXGCymBzSvvH",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Whole Order Cancellation Policy",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {
+          "key": {
+            "new": "uniqueText"
+          },
+          "reason": {
+            "input": "text"
+          }
+        },
+        "intent": "accept",
+        "kind": "openForm",
+        "label": "Cancel the order",
+        "onUnknown": "omit",
+        "operation": "accept",
+        "requiresOffer": "currentViewerOccurrenceAndRevision"
+      },
+      {
+        "arguments": {
+          "key": {
+            "new": "uniqueText"
+          },
+          "reason": {
+            "input": "text"
+          }
+        },
+        "intent": "acceptWithoutCharge",
+        "kind": "openForm",
+        "label": "Cancel and waive the charge",
+        "onUnknown": "omit",
+        "operation": "acceptWithoutCharge",
+        "requiresOffer": "currentViewerOccurrenceAndRevision"
+      }
+    ],
+    "details": [
+      {
+        "component": "status",
+        "slot": "lastCancellationObservation",
+        "text": "Last check: waiting for the cancellation window to start.",
+        "when": {
+          "equals": [
+            "availability",
+            "awaiting_window_start"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "lastCancellationObservation",
+        "text": "Last check: waiting for a confirmed service start.",
+        "when": {
+          "equals": [
+            "availability",
+            "awaiting_service_start"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "lastCancellationObservation",
+        "text": "Last check: the order was closed to new cancellations.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "availability",
+                "unavailable"
+              ]
+            },
+            {
+              "equals": [
+                "availabilityReason",
+                "order_closed"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "format": "timestampMicros",
+        "label": "Free cancellation cutoff at decision (Unix time in microseconds)",
+        "value": "freeUntil",
+        "when": {
+          "all": [
+            {
+              "present": "freeUntil"
+            },
+            {
+              "equals": [
+                "status",
+                "accepted"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "format": "timestampMicros",
+        "label": "Cancellation accepted at (Unix time in microseconds)",
+        "value": "decisionTime",
+        "when": {
+          "all": [
+            {
+              "present": "decisionTime"
+            },
+            {
+              "equals": [
+                "status",
+                "accepted"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "format": "percent",
+        "label": "Configured late charge (%)",
+        "value": "lateCancellationChargePercent",
+        "when": {
+          "present": "lateCancellationChargePercent"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Retained allocation in minor units",
+        "value": "retainedMinor",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "status",
+                "accepted"
+              ]
+            },
+            {
+              "present": "retainedMinor"
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Released allocation in minor units",
+        "value": "releasedMinor",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "status",
+                "accepted"
+              ]
+            },
+            {
+              "present": "releasedMinor"
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Last observed free cutoff (Unix microseconds)",
+        "value": "observedFreeUntil",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "availability",
+                "available"
+              ]
+            },
+            {
+              "present": "observedFreeUntil"
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Recorded ordinary cancellation instant at last check (Unix microseconds)",
+        "value": "ordinaryCap",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "availability",
+                "available"
+              ]
+            },
+            {
+              "present": "ordinaryCap"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "slot": "cancellationStatus",
+        "text": "Cancellation accepted.",
+        "when": {
+          "equals": [
+            "status",
+            "accepted"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "cancellationCharge",
+        "text": "The cancellation decision waived the charge.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "status",
+                "accepted"
+              ]
+            },
+            {
+              "equals": [
+                "feeWaived",
+                true
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overviewExtension": {
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "display": "setting",
+            "id": "free-after-window-start",
+            "label": "Free cancellation period after the window opens",
+            "plane": "authored",
+            "read": {
+              "from": "mount",
+              "path": "/parameters/freeCancellationHoursAfterStart"
+            },
+            "settingsTopic": {
+              "id": "cancellation",
+              "label": "Cancellation",
+              "order": 40
+            }
+          },
+          {
+            "display": "setting",
+            "id": "free-before-service-start",
+            "label": "Free cancellation cutoff before the visit",
+            "plane": "authored",
+            "read": {
+              "from": "mount",
+              "path": "/parameters/freeCancellationHoursBeforeStart"
+            },
+            "settingsTopic": {
+              "id": "cancellation",
+              "label": "Cancellation",
+              "order": 40
+            }
+          },
+          {
+            "display": "setting",
+            "id": "late-charge",
+            "label": "Late cancellation charge rate",
+            "plane": "authored",
+            "read": {
+              "from": "mount",
+              "path": "/parameters/lateCancellationChargePercent"
+            },
+            "settingsTopic": {
+              "id": "cancellation",
+              "label": "Cancellation",
+              "order": 40
+            }
+          }
+        ],
+        "display": "settings",
+        "id": "terms-and-settings",
+        "label": "Terms and settings",
+        "main": [],
+        "placement": "document-settings"
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "decisionPath",
+      "meaning": "Accepted cancellation decision and allocation",
+      "reads": [
+        "status",
+        "basisMinor",
+        "retainedMinor",
+        "releasedMinor",
+        "freeUntil"
+      ]
+    },
+    {
+      "atPointer": "availabilityPath",
+      "meaning": "Observed cancellation availability",
+      "reads": [
+        "availability"
+      ]
+    }
+  ],
+  "reads": {
+    "amount": {
+      "atPointer": "amountPath",
+      "from": "document",
+      "type": "integer"
+    },
+    "amountPath": {
+      "from": "clause",
+      "path": "/bindings/amount",
+      "type": "documentPointer"
+    },
+    "availability": {
+      "atPointer": "availabilityPath",
+      "from": "document",
+      "path": "/status",
+      "type": "text"
+    },
+    "availabilityPath": {
+      "from": "clause",
+      "path": "/bindings/availability",
+      "type": "documentPointer"
+    },
+    "availabilityReason": {
+      "atPointer": "availabilityPath",
+      "from": "document",
+      "path": "/reason",
+      "type": "text"
+    },
+    "availabilityStatus": {
+      "atPointer": "binding-availability",
+      "from": "document",
+      "meaning": "available; awaiting_window_start/service_start awaits bound facts; unavailable means closed; cancelled means accepted.",
+      "path": "/status",
+      "source": "stateFact-availabilityStatus",
+      "type": "text"
+    },
+    "awaitingWindowStart": {
+      "atPointer": "binding-availability",
+      "from": "document",
+      "meaning": "The elapsed-window rule is configured but lacks a valid start; policy exceptions can still permit acceptance.",
+      "path": "/awaitingWindowStart",
+      "source": "stateFact-awaitingWindowStart",
+      "type": "boolean"
+    },
+    "basisMinor": {
+      "atPointer": "decisionPath",
+      "from": "document",
+      "path": "/basisMinor",
+      "type": "integer"
+    },
+    "beforeConfirmation": {
+      "atPointer": "binding-availability",
+      "from": "document",
+      "meaning": "A configured confirmation binding is not exactly true; ordinary acceptance bypasses timing guards.",
+      "path": "/beforeConfirmation",
+      "source": "stateFact-beforeConfirmation",
+      "type": "boolean"
+    },
+    "beforeWindowStarts": {
+      "from": "clause",
+      "path": "/parameters/beforeWindowStarts",
+      "type": "text"
+    },
+    "binding-amount": {
+      "from": "clause",
+      "path": "/bindings/amount",
+      "source": "stateFact-orderAmount",
+      "type": "documentPointer"
+    },
+    "binding-availability": {
+      "from": "clause",
+      "path": "/bindings/availability",
+      "source": "stateFact-availabilityStatus",
+      "type": "documentPointer"
+    },
+    "binding-confirmation": {
+      "from": "clause",
+      "path": "/bindings/confirmation",
+      "source": "stateFact-confirmation",
+      "type": "documentPointer"
+    },
+    "binding-decision": {
+      "from": "clause",
+      "path": "/bindings/decision",
+      "source": "stateFact-decisionStatus",
+      "type": "documentPointer"
+    },
+    "binding-orderStatus": {
+      "from": "clause",
+      "path": "/bindings/orderStatus",
+      "source": "stateFact-orderStatus",
+      "type": "documentPointer"
+    },
+    "binding-retentionBasis": {
+      "from": "clause",
+      "path": "/bindings/retentionBasis",
+      "source": "stateFact-retentionBasis",
+      "type": "documentPointer"
+    },
+    "binding-serviceStart": {
+      "from": "clause",
+      "path": "/bindings/serviceStart",
+      "source": "stateFact-serviceStart",
+      "type": "documentPointer"
+    },
+    "binding-windowStart": {
+      "from": "clause",
+      "path": "/bindings/windowStart",
+      "source": "stateFact-windowStart",
+      "type": "documentPointer"
+    },
+    "blockedOperations": {
+      "defaultIfOmitted": [],
+      "from": "clause",
+      "path": "/parameters/blockedOperationsAfterAcceptance",
+      "type": "list<text>"
+    },
+    "closedStatuses": {
+      "defaultIfOmitted": [],
+      "from": "clause",
+      "path": "/parameters/closedOrderStatuses",
+      "type": "list<text>"
+    },
+    "confirmation": {
+      "atPointer": "binding-confirmation",
+      "from": "document",
+      "meaning": "Only exactly true exits the before-confirmation branch when this binding is configured.",
+      "path": "",
+      "source": "stateFact-confirmation",
+      "type": "boolean"
+    },
+    "confirmationPath": {
+      "from": "clause",
+      "path": "/bindings/confirmation",
+      "type": "documentPointer"
+    },
+    "decisionBasis": {
+      "atPointer": "binding-decision",
+      "from": "document",
+      "meaning": "Snapshot of amount used for acceptance, in minor units of its unspecified currency.",
+      "path": "/basisMinor",
+      "source": "stateFact-decisionBasis",
+      "type": "money-minor"
+    },
+    "decisionFreeCutoff": {
+      "atPointer": "binding-decision",
+      "from": "document",
+      "meaning": "Inclusive free-cancellation cutoff used for the accepted decision, in Unix microseconds.",
+      "path": "/freeCancellationUntilMicros",
+      "source": "stateFact-decisionFreeCutoff",
+      "type": "date-micros"
+    },
+    "decisionPath": {
+      "from": "clause",
+      "path": "/bindings/decision",
+      "type": "documentPointer"
+    },
+    "decisionStatus": {
+      "atPointer": "binding-decision",
+      "from": "document",
+      "meaning": "accepted records the single cancellation decision, not completion of its independent external effects.",
+      "path": "/status",
+      "source": "stateFact-decisionStatus",
+      "type": "text"
+    },
+    "decisionTime": {
+      "atPointer": "decisionPath",
+      "from": "document",
+      "path": "/timestampMicros",
+      "type": "integer"
+    },
+    "decisionTimestamp": {
+      "atPointer": "binding-decision",
+      "from": "document",
+      "meaning": "Logical invocation timestamp copied at acceptance, in Unix microseconds; not a wall-clock observation.",
+      "path": "/timestampMicros",
+      "source": "stateFact-decisionTimestamp",
+      "type": "date-micros"
+    },
+    "feeWaived": {
+      "atPointer": "decisionPath",
+      "from": "document",
+      "meaning": "True for acceptWithoutCharge; false for accept, which can still produce a zero charge.",
+      "path": "/feeWaived",
+      "source": "stateFact-feeWaived",
+      "type": "boolean"
+    },
+    "freeCancellationHoursAfterStart": {
+      "from": "clause",
+      "path": "/parameters/freeCancellationHoursAfterStart",
+      "type": "integer"
+    },
+    "freeCancellationHoursBeforeStart": {
+      "from": "clause",
+      "path": "/parameters/freeCancellationHoursBeforeStart",
+      "type": "integer"
+    },
+    "freeUntil": {
+      "atPointer": "decisionPath",
+      "from": "document",
+      "path": "/freeCancellationUntilMicros",
+      "type": "integer"
+    },
+    "lateCancellationChargePercent": {
+      "from": "clause",
+      "path": "/parameters/lateCancellationChargePercent",
+      "type": "integer"
+    },
+    "lateChargeAwaitingCapture": {
+      "atPointer": "binding-availability",
+      "from": "document",
+      "meaning": "Valid basis implies a positive rounded charge but retention is not ready; does not mean the cutoff has passed.",
+      "path": "/lateCancellationAwaitingCapture",
+      "source": "stateFact-lateChargeAwaitingCapture",
+      "type": "boolean"
+    },
+    "observedFreeCutoff": {
+      "atPointer": "binding-availability",
+      "from": "document",
+      "meaning": "Inclusive free-cancellation cutoff from evaluated time rules, in Unix microseconds.",
+      "path": "/freeCancellationUntilMicros",
+      "source": "stateFact-observedFreeCutoff",
+      "type": "date-micros"
+    },
+    "observedFreeUntil": {
+      "atPointer": "availabilityPath",
+      "from": "document",
+      "path": "/freeCancellationUntilMicros",
+      "type": "integer"
+    },
+    "orderAmount": {
+      "atPointer": "binding-amount",
+      "from": "document",
+      "meaning": "Whole-order cancellation basis in minor units; currency is not specified by this type.",
+      "path": "",
+      "source": "stateFact-orderAmount",
+      "type": "money-minor"
+    },
+    "orderStatus": {
+      "atPointer": "binding-orderStatus",
+      "from": "document",
+      "meaning": "Order status compared with configured closedOrderStatuses; no fixed status vocabulary is defined.",
+      "path": "",
+      "source": "stateFact-orderStatus",
+      "type": "text"
+    },
+    "orderStatusPath": {
+      "from": "clause",
+      "path": "/bindings/orderStatus",
+      "type": "documentPointer"
+    },
+    "ordinaryCancellationLimit": {
+      "atPointer": "binding-availability",
+      "from": "document",
+      "meaning": "Inclusive ordinary limit: service start if before-start hours is zero, otherwise one microsecond earlier.",
+      "path": "/lastCancellationMicros",
+      "source": "stateFact-ordinaryCancellationLimit",
+      "type": "date-micros"
+    },
+    "ordinaryCap": {
+      "atPointer": "availabilityPath",
+      "from": "document",
+      "path": "/lastCancellationMicros",
+      "type": "integer"
+    },
+    "releasedAmount": {
+      "atPointer": "binding-decision",
+      "from": "document",
+      "meaning": "Basis portion not retained, in amount's unspecified currency; not an executed release or refund.",
+      "path": "/releasedMinor",
+      "source": "stateFact-releasedAmount",
+      "type": "money-minor"
+    },
+    "releasedMinor": {
+      "atPointer": "decisionPath",
+      "from": "document",
+      "path": "/releasedMinor",
+      "type": "integer"
+    },
+    "retainedAmount": {
+      "atPointer": "binding-decision",
+      "from": "document",
+      "meaning": "Charge designated for retention in amount's unspecified currency; not a confirmed capture.",
+      "path": "/retainedMinor",
+      "source": "stateFact-retainedAmount",
+      "type": "money-minor"
+    },
+    "retainedMinor": {
+      "atPointer": "decisionPath",
+      "from": "document",
+      "path": "/retainedMinor",
+      "type": "integer"
+    },
+    "retentionBasis": {
+      "atPointer": "binding-retentionBasis",
+      "from": "document",
+      "meaning": "Confirmed retention basis compared with amount; same unspecified currency and minor units.",
+      "path": "",
+      "source": "stateFact-retentionBasis",
+      "type": "money-minor"
+    },
+    "retentionBasisPath": {
+      "from": "clause",
+      "path": "/bindings/retentionBasis",
+      "type": "documentPointer"
+    },
+    "retentionReady": {
+      "atPointer": "binding-availability",
+      "from": "document",
+      "meaning": "Retention basis is unbound or equals integer amount; true alone does not prove a capture.",
+      "path": "/retentionReady",
+      "source": "stateFact-retentionReady",
+      "type": "boolean"
+    },
+    "serviceStart": {
+      "atPointer": "binding-serviceStart",
+      "from": "document",
+      "meaning": "Service start as a positive Unix-microsecond instant; also establishes the ordinary cancellation limit.",
+      "path": "",
+      "source": "stateFact-serviceStart",
+      "type": "date-micros"
+    },
+    "serviceStartPath": {
+      "from": "clause",
+      "path": "/bindings/serviceStart",
+      "type": "documentPointer"
+    },
+    "status": {
+      "atPointer": "decisionPath",
+      "from": "document",
+      "path": "/status",
+      "type": "text"
+    },
+    "windowStart": {
+      "atPointer": "binding-windowStart",
+      "from": "document",
+      "meaning": "Elapsed-window start as a positive Unix-microsecond instant.",
+      "path": "",
+      "source": "stateFact-windowStart",
+      "type": "date-micros"
+    },
+    "windowStartPath": {
+      "from": "clause",
+      "path": "/bindings/windowStart",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "beforeConfirmation": {
+      "dependsOn": [
+        "confirmationPath"
+      ],
+      "source": [
+        "limits",
+        "decision"
+      ],
+      "text": "A configured confirmation binding whose underlying value is not exactly true takes the before-confirmation branch, allowing ordinary acceptance with zero retention without timing checks. An omitted confirmation binding has no such effect. An unreadable current value cannot tell a viewer which branch applies.",
+      "whenConfigured": {
+        "present": "confirmationPath"
+      }
+    },
+    "elapsed": {
+      "dependsOn": [
+        "freeCancellationHoursAfterStart",
+        "windowStartPath",
+        "beforeWindowStarts"
+      ],
+      "source": [
+        "decision",
+        "limits"
+      ],
+      "text": "When the elapsed rule is configured, free cancellation lasts through the configured hours after the bound window starts. A known future start defers ordinary acceptance. Before an unavailable start, the explicit free-before-start policy permits this component of ordinary cancellation only without a confirmation binding.",
+      "whenConfigured": {
+        "present": "freeCancellationHoursAfterStart"
+      }
+    },
+    "fee": {
+      "dependsOn": [
+        "lateCancellationChargePercent",
+        "retentionBasisPath",
+        "amountPath"
+      ],
+      "source": [
+        "round",
+        "decision"
+      ],
+      "text": "After the inclusive cutoff the ordinary route retains the configured whole-order percentage rounded half up to minor units. A positive retention requires the bound retention basis to equal the amount when that binding exists. The remainder is released from the price allocation. Neither allocation confirms a capture, void or refund."
+    },
+    "scope": {
+      "dependsOn": [
+        "amountPath",
+        "orderStatusPath",
+        "closedStatuses"
+      ],
+      "source": [
+        "decision",
+        "limits"
+      ],
+      "text": "The connected actor must review this exact revision and supply a nonempty key and reason. New acceptance requires an open order, positive logical timestamp and valid whole-order amount. The configured closed-status list applies only to the bound order status. Identical actor, key, reason and waiver choice replay once. Any competing decision is refused."
+    },
+    "service": {
+      "dependsOn": [
+        "freeCancellationHoursBeforeStart",
+        "serviceStartPath"
+      ],
+      "source": [
+        "decision",
+        "limits"
+      ],
+      "text": "When the service rule is configured, free cancellation lasts through the configured hours before the bound service start. With both clocks the earlier cutoff wins. After confirmation the ordinary cap at a known service start is the instant itself for zero service hours and one microsecond earlier otherwise, even without service hours configured."
+    },
+    "waiver": {
+      "dependsOn": [
+        "blockedOperations"
+      ],
+      "source": [
+        "decision",
+        "plan"
+      ],
+      "text": "The actor connected to fee waiver may retain zero and bypass timing and positive-retention checks. Both routes still enforce exact review, policy validity, a nonclosed order, amount and timestamp. Once accepted, the configured veto applies only to the listed external operations."
+    }
+  },
+  "semanticText": {
+    "summary": "The connected ordinary and fee-waiver routes can each record one accepted whole-order decision. The decision fixes a price allocation, and separate payment evidence establishes cash movement.",
+    "topics": {
+      "acceptance-and-subsequent-effects": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`accept` and `acceptWithoutCharge` require nonempty `key` and `reason` strings and reject additional input fields. Both require an exact-document-version review and a nonempty actor channel from the call. Actors and access depend on configured authenticated workflow connections; declaring an action does not grant a viewer permission or impose an obligation.\n\nFor a new decision, both actions validate the policy, reject a closed order, and require a valid amount and positive logical invocation timestamp. Outside the before-confirmation branch, ordinary `accept` rejects an unavailable elapsed-window start when the policy requires it, a known window start later than the invocation, an unavailable required service start, or an invocation after the ordinary cancellation limit. With `beforeWindowStarts: \"free\"` and no `confirmation` binding, an unavailable elapsed-window start creates no elapsed cutoff. This permits free cancellation under an elapsed-only policy when the remaining guards pass. A configured service cutoff or ordinary cancellation limit still applies independently.\n\nOrdinary acceptance retains a charge only when the invocation is strictly after an established free-cancellation cutoff. The configured percentage is rounded to whole minor units, with halves rounded upward. A positive retained amount requires `retentionReady`; otherwise acceptance fails with `CANCELLATION_AWAITING_CAPTURE`. Before confirmation, no cutoff is produced and retention is zero. `acceptWithoutCharge` also retains zero and bypasses the timing and retention-readiness guards, while still requiring valid policy configuration, an open order, amount, timestamp and exact review.\n\nA successful new acceptance writes `status: \"accepted\"`, `key`, `reason`, `actor`, `feeWaived`, `timestampMicros`, `basisMinor`, `retainedMinor`, and `releasedMinor`, together with available timing snapshots and the `beforeConfirmation` and `awaitingWindowStart` flags. `releasedMinor` is the portion of the basis not designated for retention, not evidence of an executed payment release. It emits a Domain Event with kind `Order Cancellation Accepted`, the clause key, and the cancellation key as `entityId`.\n\nAfter acceptance, an exact repeat with the same key, reason, actor and waiver choice returns `duplicate` without another decision or event. A conflicting attempt fails with `ORDER_CANCELLED`. Connection conditions and guards can prevent execution; under `outcome-v1`, connection `after` effects and completion of `once` apply only to `acceptedNew` outcomes.\n\nIf `blockedOperationsAfterAcceptance` is configured, acceptance causes a local dispatch policy to skip listed external operations with reason `ORDER_CANCELLED`. This veto does not cover internal or embedded deliveries. Skipped external inputs are consumed, not deferred for replay. Changing an installed clause configuration requires a new clause key."
+      },
+      "availability-and-time-boundaries": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`refreshAvailability` runs automatically on successful initial clause installation and can also run through configured connections. It observes bound facts without reading a clock. Its `available` status is therefore not proof that a later attempt will pass amount, timestamp, timing or retention checks.\n\nA closed order produces `unavailable` with reason `order_closed`. Otherwise, before-confirmation handling returns `available` without calculating time cutoffs. If the elapsed-window start is missing or invalid, the status is `awaiting_window_start`, except when `beforeWindowStarts` is `\"free\"` and no `confirmation` binding exists. A required but missing or invalid service start produces `awaiting_service_start`. These states await updated bound facts and another refresh or acceptance evaluation; no automatic refresh on those changes is declared.\n\nThe free-cancellation cutoff is inclusive. When both time rules can be evaluated, the earlier cutoff applies: the elapsed window ends the configured hours after `windowStart`, while the service rule ends the configured hours before `serviceStart`. Overflow of the elapsed cutoff is rejected. A valid service start also establishes the ordinary cancellation limit: exactly the service start when `freeCancellationHoursBeforeStart` is zero, otherwise one microsecond before it, including when that parameter is absent.\n\n`retentionReady` reports the basis check. `lateCancellationAwaitingCapture` means a valid amount would produce a positive rounded charge but the basis check is not ready; it does not establish that the free period has already expired. Once acceptance is recorded, availability is replaced with `cancelled`, without the earlier observation fields."
+      },
+      "before": {
+        "sources": [
+          "limits",
+          "decision"
+        ],
+        "text": "If a confirmation binding is configured and has not supplied exactly true, the ordinary route can cancel before confirmation without starting the ordinary window or retaining a fee. Omitting the confirmation binding does not supply that branch. For an unstarted window without a confirmation binding, apply the configured before-window rule, if any. A known future window start can still defer the ordinary route."
+      },
+      "configuration-and-bindings": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`amount` and `decision` are required non-root JSON Pointer bindings. `amount` supplies the whole-order basis in minor currency units, an integer from 0 through 1,000,000,000,000. `decision` receives the accepted record and has an empty-object initialization. No currency binding or currency default is defined.\n\nThe optional pointer bindings are:\n\n- `windowStart` and `serviceStart`: positive Unix-microsecond instants, at most 9,007,199,254,740,991. They supply the elapsed-window start and service start respectively.\n- `confirmation`: when bound, any value other than exactly `true`, including missing data, selects the before-confirmation branch. Omitting this binding does not select that branch.\n- `retentionBasis`: the confirmed retention basis. When bound, retention is ready only when it equals the integer `amount`. Omitting the binding bypasses this readiness check; it does not establish that funds were captured.\n- `availability`: optional destination for an availability observation.\n- `orderStatus`: compared with `closedOrderStatuses`; a match prevents a new acceptance.\n\nAt least one of `freeCancellationHoursAfterStart` and `freeCancellationHoursBeforeStart` is required. Each supplied value must be an integer from 0 through 2,501,999 and requires its corresponding `windowStart` or `serviceStart` binding. `lateCancellationChargePercent` is required and must be an integer from 0 through 100. These settings have no supplied defaults. `beforeWindowStarts` may be absent or exactly `\"free\"`. `closedOrderStatuses` and `blockedOperationsAfterAcceptance` default to empty lists and must contain nonempty strings."
+      },
+      "cutoffs": {
+        "sources": [
+          "limits",
+          "decision"
+        ],
+        "text": "Resolve each configured cutoff from its own clock. If both a duration after the window start and a minimum lead time before service apply, use the earlier free cutoff. The free cutoff itself is included. The ordinary service cap is the service start itself when the specified before-start hours are zero, otherwise one microsecond earlier. Describe a shared current cutoff only when the exact underlying clocks are readable."
+      },
+      "display": {
+        "sources": [
+          "decision",
+          "refresh",
+          "plan"
+        ],
+        "text": "Reported availability is a stored observation that can lag changing inputs and the clock; it cannot authorize a live action. Present an accepted decision, its allocation and settlement as separate facts. The word released in the decision record identifies the allocation (whole basis less retention); an actual release, refund or collection requires a correlated payment result."
+      },
+      "evidence": {
+        "sources": [
+          "decision",
+          "refresh",
+          "limits"
+        ],
+        "text": "The accepted result takes priority over any availability observation. A recorded availability check uses no current clock. It cannot promise that an operation will pass on the next revision. Read fee waiver from the decision, not from an amount of zero. A late-charge readiness flag alone cannot establish that time has passed the cutoff."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- The evidence supplies no currency field, binding or default for amount, retentionBasis or decision amounts.\n- No specific actor assignments or external payment and fulfilment effects are established by this type."
+      },
+      "late": {
+        "sources": [
+          "limits",
+          "round",
+          "decision"
+        ],
+        "text": "After the free cutoff, within any ordinary service limit, compute the retained amount from the whole order basis using half-up rounding and the configured fee rate. Any positive retention requires the matching confirmed retention basis where that binding is configured. A zero retained amount does not require the positive-retention check. Do not assume that a cancellation event captures or refunds money."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "mount",
+          "decision",
+          "refresh"
+        ],
+        "text": "An accepted decision takes precedence over observed availability. Show an open cutoff as an observation and a stored decision cutoff as history. Group retention and release as allocations. This clause supplies no currency binding. Use currency only after an exact same-order basis join. A payment outcome and current operation offer need separate evidence."
+      },
+      "retry": {
+        "sources": [
+          "decision",
+          "plan"
+        ],
+        "text": "After one decision is accepted, only the same key, reason, authenticated caller and waiver flag repeats that decision without further effects, after the exact-review preliminaries. A different intent is refused. On a new decision the configured closed-order status prevents acceptance, including ordinary cancellation and waiver."
+      },
+      "scope": {
+        "sources": [
+          "mount",
+          "limits",
+          "plan"
+        ],
+        "text": "The decision concerns the full amount at this occurrence's amount binding. Read the configured actors for ordinary cancellation and for fee waiver separately. Deadline policy, activation or window start, confirmed service start, a status that bars cancellation, and the confirmed retention basis each come from their own configuration. A disabled or unreadable prerequisite leaves availability unresolved."
+      },
+      "waiver": {
+        "sources": [
+          "mount",
+          "decision"
+        ],
+        "text": "A separately connected fee-waiver action records zero retention and bypasses the ordinary time gates. Exact review, valid input, an authenticated caller, an open order, a valid amount and a native timestamp still matter. Do not present a waiver from the mere presence of a definition."
+      }
+    }
+  },
+  "sources": {
+    "decision": "clause-commerce/dist/package.bluepkg!/package-records.json#/7m95j3ScJbiTPV39ckZNAzMNucwhJj2Qvuhu271scuoc/text/functions/acceptCancellation",
+    "definition": "clause-commerce/dist/package.bluepkg::package-records.json#/FyMd6AMcd6ADtyyHkzTeCXhzaeeXiLWGQXGCymBzSvvH",
+    "limits": "clause-commerce/dist/package.bluepkg!/package-records.json#/7m95j3ScJbiTPV39ckZNAzMNucwhJj2Qvuhu271scuoc/text/functions/cancellationAvailability",
+    "mount": "clause-commerce/types/whole-order-cancellation-clause.blue",
+    "nativeFunctionSet": "clause-commerce/dist/package.bluepkg!/package-records.json#/7m95j3ScJbiTPV39ckZNAzMNucwhJj2Qvuhu271scuoc/text",
+    "nativeParent": "clause-commerce/dist/package.bluepkg!/package-records.json#/C8ZEht8u9KanZoJSU7uNJ3z5mnNnUNYKWi6t1ebvKDod/text",
+    "nativeType": "clause-commerce/dist/package.bluepkg!/package-records.json#/FyMd6AMcd6ADtyyHkzTeCXhzaeeXiLWGQXGCymBzSvvH/text",
+    "plan": "clause-commerce/types/whole-order-cancellation-plan.blue",
+    "publishedCard": "semantics/cards/FyMd6AMcd6ADtyyHkzTeCXhzaeeXiLWGQXGCymBzSvvH.json#/semanticText",
+    "publishedMetadata": "semantics/cards/FyMd6AMcd6ADtyyHkzTeCXhzaeeXiLWGQXGCymBzSvvH.json#/metadata",
+    "refresh": "clause-commerce/types/whole-order-cancellation-functions.blue#/functions/refreshAvailability",
+    "round": "clause-commerce/types/whole-order-cancellation-functions.blue#/functions/roundedRetention",
+    "stateFact-availabilityStatus": "publishedMetadata#/stateFacts/13",
+    "stateFact-awaitingWindowStart": "publishedMetadata#/stateFacts/15",
+    "stateFact-beforeConfirmation": "publishedMetadata#/stateFacts/14",
+    "stateFact-confirmation": "publishedMetadata#/stateFacts/1",
+    "stateFact-decisionBasis": "publishedMetadata#/stateFacts/8",
+    "stateFact-decisionFreeCutoff": "publishedMetadata#/stateFacts/12",
+    "stateFact-decisionStatus": "publishedMetadata#/stateFacts/6",
+    "stateFact-decisionTimestamp": "publishedMetadata#/stateFacts/11",
+    "stateFact-feeWaived": "publishedMetadata#/stateFacts/7",
+    "stateFact-lateChargeAwaitingCapture": "publishedMetadata#/stateFacts/17",
+    "stateFact-observedFreeCutoff": "publishedMetadata#/stateFacts/18",
+    "stateFact-orderAmount": "publishedMetadata#/stateFacts/0",
+    "stateFact-orderStatus": "publishedMetadata#/stateFacts/5",
+    "stateFact-ordinaryCancellationLimit": "publishedMetadata#/stateFacts/19",
+    "stateFact-releasedAmount": "publishedMetadata#/stateFacts/10",
+    "stateFact-retainedAmount": "publishedMetadata#/stateFacts/9",
+    "stateFact-retentionBasis": "publishedMetadata#/stateFacts/2",
+    "stateFact-retentionReady": "publishedMetadata#/stateFacts/16",
+    "stateFact-serviceStart": "publishedMetadata#/stateFacts/4",
+    "stateFact-windowStart": "publishedMetadata#/stateFacts/3"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "scope",
+          "elapsed",
+          "service",
+          "beforeConfirmation",
+          "fee",
+          "waiver"
+        ],
+        "title": "Whole-order cancellation"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

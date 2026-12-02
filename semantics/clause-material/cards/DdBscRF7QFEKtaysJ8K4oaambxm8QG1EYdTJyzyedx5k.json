@@ -1,0 +1,143 @@
+{
+  "blueId": "DdBscRF7QFEKtaysJ8K4oaambxm8QG1EYdTJyzyedx5k",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 1,
+  "name": "Order with Seller Decision",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": []
+  },
+  "overviewExtension": {
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "booleanLabels": {
+              "affirmative": "Required",
+              "negative": "Not required"
+            },
+            "display": "setting",
+            "id": "booking-service-date",
+            "label": "Visit date for booking",
+            "plane": "authored",
+            "read": {
+              "from": "mount",
+              "path": "/reservationPolicy/dateRequired"
+            },
+            "settingsTopic": {
+              "id": "booking",
+              "label": "Booking",
+              "order": 30
+            }
+          }
+        ],
+        "display": "settings",
+        "id": "terms-and-settings",
+        "label": "Terms and settings",
+        "main": [],
+        "placement": "document-settings"
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "activationRevision": {
+      "from": "document",
+      "meaning": "Current activation revision that the seller's rejection request must match.",
+      "path": "/activation/revision",
+      "source": "stateFact-activationRevision",
+      "type": "number"
+    },
+    "activationTermsReference": {
+      "from": "document",
+      "meaning": "Activation terms reference used as the source of the recorded rejection's termsRef.",
+      "path": "/activation/terms/ref",
+      "source": "stateFact-activationTermsReference",
+      "type": "text"
+    },
+    "clauseConfigurationIdentity": {
+      "from": "document",
+      "meaning": "Identity of installed clauses, checked with expectedRevision before an amendment proceeds.",
+      "path": "/clauseRuntime/configurationId",
+      "source": "stateFact-clauseConfigurationIdentity",
+      "type": "text"
+    },
+    "clauseConfigurationRevision": {
+      "from": "document",
+      "meaning": "Installed clause configuration revision; advances on material installation, unchanged on refusal or no-op.",
+      "path": "/clauseRuntime/revision",
+      "source": "stateFact-clauseConfigurationRevision",
+      "type": "number"
+    },
+    "rejectedRevision": {
+      "from": "document",
+      "meaning": "Activation revision copied when rejection is recorded; distinct from the clause configuration revision.",
+      "path": "/orderDecision/revision",
+      "source": "stateFact-rejectedRevision",
+      "type": "number"
+    },
+    "rejectedTermsReference": {
+      "from": "document",
+      "meaning": "Terms reference copied from /activation/terms/ref when the seller rejection is recorded.",
+      "path": "/orderDecision/termsRef",
+      "source": "stateFact-rejectedTermsReference",
+      "type": "text"
+    },
+    "sellerApproval": {
+      "from": "document",
+      "meaning": "A true seller approval prevents rejection with ORDER_ALREADY_ACCEPTED; it does not prove full activation.",
+      "path": "/activation/approved/seller",
+      "source": "stateFact-sellerApproval",
+      "type": "boolean"
+    },
+    "sellerDecisionStatus": {
+      "from": "document",
+      "meaning": "PENDING is initialized without rejection; REJECTED records seller rejection. Approval is tracked separately.",
+      "path": "/orderDecision/status",
+      "source": "stateFact-sellerDecisionStatus",
+      "type": "text"
+    }
+  },
+  "rules": {},
+  "semanticText": {
+    "summary": "An Order with a seller rejection decision tied to its activation revision and terms reference. It installs the `orderDecision` clause and enables `contracts.orderOpen.constants.sellerDecision`. Rejection blocks the activation approval routes recognized by the lifecycle guard; it does not stop all document processing.",
+    "topics": {
+      "effect-on-subsequent-operations": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "When `/orderDecision/status` is `REJECTED`, the guard returns `ORDER_REJECTED` for recognized activation approval routes and selected external workflow operations. These include operation names in `/clauses/orderDecision/parameters/activationOperations`, plus those selected through the guard’s `operations` and `actions` constants. Both constants default to empty collections. The rejection-specific branch does not itself block another `rejectOrder` request.\n\nThe inherited `closedStates` constant defaults to an empty collection. Configured entries match a document `path` against `equals` and can restrict additional actions and approvals. With `sellerDecision` enabled, omitted `approvals` defaults to `[\"seller\"]`; `\"all\"` selects all recognized approval roles. Their default refusal reason is `ORDER_CLOSED`.\n\nThese checks apply to external and triggered deliveries; other delivery kinds pass this guard. A denied delivery skips its handlers, and consumed external input is not deferred for later replay. Seller approval and activation completion are supplied by other behavior; this type does not define an acceptance action.\n\nThe inherited clause host installs validated clause plans atomically. Amendment requests are distinct from accepted configuration changes: refusals preserve effective configuration and state, unchanged configurations retain their revision, and material installations advance `/clauseRuntime/revision`. Later amendments require an amendment-governing clause; the supplied `orderDecision` clause supplies no such authority and requires its installed configuration to remain unchanged."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- The supplied behavior reads activation revision, seller approval and terms reference but does not define their initialization, approval workflow or activation completion.\n- The generated handler checks the exact-document-version flag; native version matching and channel authentication details are not supplied.\n- Terms references are copied opaquely; their format and resolution rules are not established."
+      },
+      "seller-rejection": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The `rejectOrder` workflow connects the clause’s `reject` action to the `seller` channel. Its request declares an integer `revision`, and `input: true` passes request fields into action parameters. The connection sets `requireExactDocumentVersion: true`; the generated handler fails with `EXACT_REVIEW_REQUIRED` if the call does not carry that flag. The supplied definitions do not establish the native document-version comparison mechanism.\n\nThe action checks, in order:\n\n- The calling channel is `seller`, otherwise `SELLER_DECISION_REQUIRED`.\n- The supplied `revision` equals `/activation/revision`, otherwise `ORDER_REVISION_CHANGED`.\n- `/activation/approved/seller` is not `true`, otherwise `ORDER_ALREADY_ACCEPTED`.\n\nAfter these checks, an already `REJECTED` decision is a no-op. Otherwise, the action writes `/orderDecision` with `status: REJECTED`, the current activation `revision`, and `termsRef` copied from `/activation/terms/ref`, then emits an Event named `Order rejected` carrying those recorded references. A submitted request alone does not establish rejection; the recorded decision distinguishes the outcome. Repeated requests still face the preceding checks.\n\nThe clause declares the pointer binding `orderDecision`, defaulting to `/orderDecision`, with initial state `{status: PENDING}`. Initialization supplies this state only when the claimed state is absent; existing object state is preserved. `PENDING` means no rejection has been recorded by this action, not that seller approval is absent. Although initialization uses the binding, the rejection action and lifecycle guard explicitly use `/orderDecision`; changing the binding does not redirect those accesses."
+      }
+    }
+  },
+  "sources": {
+    "definition": "blue-orders/dist/package.bluepkg::package-records.json#/DdBscRF7QFEKtaysJ8K4oaambxm8QG1EYdTJyzyedx5k",
+    "publishedCard": "semantics/cards/DdBscRF7QFEKtaysJ8K4oaambxm8QG1EYdTJyzyedx5k.json#/semanticText",
+    "publishedMetadata": "semantics/cards/DdBscRF7QFEKtaysJ8K4oaambxm8QG1EYdTJyzyedx5k.json#/metadata",
+    "stateFact-activationRevision": "publishedMetadata#/stateFacts/3",
+    "stateFact-activationTermsReference": "publishedMetadata#/stateFacts/5",
+    "stateFact-clauseConfigurationIdentity": "publishedMetadata#/stateFacts/7",
+    "stateFact-clauseConfigurationRevision": "publishedMetadata#/stateFacts/6",
+    "stateFact-rejectedRevision": "publishedMetadata#/stateFacts/1",
+    "stateFact-rejectedTermsReference": "publishedMetadata#/stateFacts/2",
+    "stateFact-sellerApproval": "publishedMetadata#/stateFacts/4",
+    "stateFact-sellerDecisionStatus": "publishedMetadata#/stateFacts/0"
+  },
+  "terms": {
+    "sections": []
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "blueId": "Bn8E8eawqZy6XgDADd9RQrMizhKXRAk3rF3LFD2CXGpN",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Secure Timestamp Projection",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "First recorded full authorization (Unix microseconds)",
+        "value": "frozenAt",
+        "when": {
+          "present": "frozenAt"
+        }
+      }
+    ],
+    "main": []
+  },
+  "provides": [
+    {
+      "atPointer": "binding-fact",
+      "meaning": "Recorded first full authorization fact for this instruction. Timestamp is in Unix microseconds.",
+      "reads": [
+        "frozenAt"
+      ]
+    }
+  ],
+  "reads": {
+    "authorizationRequestId": {
+      "atPointer": "binding-fact",
+      "from": "document",
+      "meaning": "Request identifier preserved when complete authorization passes record's success and provenance checks.",
+      "path": "/requestId",
+      "source": "stateFact-authorizationRequestId",
+      "type": "text"
+    },
+    "authorizationTimestamp": {
+      "atPointer": "binding-fact",
+      "from": "document",
+      "meaning": "Native guarantor operation instant copied from timestamp, in Unix microseconds; not current fund availability.",
+      "path": "/timestampMicros",
+      "source": "stateFact-authorizationTimestamp",
+      "type": "date-micros"
+    },
+    "binding-fact": {
+      "from": "clause",
+      "path": "/bindings/fact",
+      "source": "stateFact-authorizationRequestId",
+      "type": "documentPointer"
+    },
+    "factPointer": {
+      "from": "clause",
+      "path": "/bindings/fact",
+      "type": "documentPointer"
+    },
+    "frozenAt": {
+      "atPointer": "factPointer",
+      "from": "document",
+      "path": "/timestampMicros",
+      "type": "integer"
+    },
+    "guarantorChannel": {
+      "from": "document",
+      "meaning": "Expected channel of the causal secureFunds operation checked before recording authorization.",
+      "path": "/paymentTerms/guarantorChannel",
+      "source": "stateFact-guarantorChannel",
+      "type": "text"
+    },
+    "requiredAuthorizationAmount": {
+      "from": "document",
+      "meaning": "Positive full instruction amount required to match both secured intent and triggering amount, in minor units of paymentTerms.currency.",
+      "path": "/paymentTerms/amountMinor",
+      "source": "stateFact-requiredAuthorizationAmount",
+      "type": "money-minor"
+    }
+  },
+  "rules": {
+    "first": {
+      "dependsOn": [
+        "binding-fact"
+      ],
+      "source": [
+        "exact"
+      ],
+      "text": "If connected, the first qualifying full authorization records the time (Unix microseconds) and request identity while the bound destination is absent. It must come from secureFunds on the instruction guarantor’s channel for the same request, with a positive integer processing timestamp. Request status and response must both be successful; its secure intent amount and the event’s secured amount must both equal the positive instruction amount. An existing destination, even incomplete, is preserved."
+    }
+  },
+  "semanticText": {
+    "summary": "Preserve the first complete authorization time from the matching native guarantor operation.",
+    "topics": {
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`bindings.fact` is required and must be a non-root JSON Pointer in the executing document. There is no default destination or initial fact. `record` runs through configured connections and their conditions; this type declares no automatic trigger."
+      },
+      "recording-conditions": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`record` reads `requestId` from the trigger and `timestamp` from the execution binding. It uses `processingEvent/operation` as the cause when `processingEvent/operation/operation` exists; otherwise it uses `processingEvent`.\n\nRecording requires all of the following:\n\n- The trigger's `requestId` is nonempty text, and the `fact` destination does not already exist.\n- The cause's `operation` is `secureFunds`, its `channel` equals `/paymentTerms/guarantorChannel`, and its `request/requestId` matches the trigger's identifier.\n- The execution timestamp is a positive integer, and `/paymentTerms/amountMinor` is positive.\n- The matching entry in `/payment/requests` has both `status` and `response/outcome` equal to `succeeded`, with `intent/action` equal to `secure`.\n- Both the request's `intent/amountMinor` and the trigger's `amountSecured` equal `/paymentTerms/amountMinor`. Both amounts refer to this instruction, whose agreed currency denominates the authorization.\n\nWhen these checks pass, `record` adds `{requestId, timestampMicros}` at `bindings.fact`. `timestampMicros` copies the native execution timestamp, a Unix instant in microseconds, rather than reading a clock. A request attempt or success-shaped trigger alone is insufficient.\n\nFailed recording checks leave the fact unchanged without an explicit rejection result. Any existing destination blocks recording, even if its contents are incomplete. This action never updates or clears a recorded fact: “first” means the first qualifying invocation recorded while the destination is absent, not a search for the earliest historical authorization. An absent fact leaves authorization and its time unknown."
+      },
+      "use": {
+        "sources": [
+          "exact"
+        ],
+        "text": "Use the fact time only where this same instruction’s bound projection and authorized value are visible. It is the time of the first qualifying call that found an empty destination, not necessarily the earliest historical hold. A deadline needs a separate rule linking it to this clock; no deadline or participant action is declared here."
+      }
+    }
+  },
+  "sources": {
+    "definition": "clause-payment/dist/package.bluepkg::package-records.json#/Bn8E8eawqZy6XgDADd9RQrMizhKXRAk3rF3LFD2CXGpN",
+    "exact": "clause-payment/dist/package.bluepkg!/package-records.json#/Bn8E8eawqZy6XgDADd9RQrMizhKXRAk3rF3LFD2CXGpN/text",
+    "publishedCard": "semantics/cards/Bn8E8eawqZy6XgDADd9RQrMizhKXRAk3rF3LFD2CXGpN.json#/semanticText",
+    "publishedMetadata": "semantics/cards/Bn8E8eawqZy6XgDADd9RQrMizhKXRAk3rF3LFD2CXGpN.json#/metadata",
+    "stateFact-authorizationRequestId": "publishedMetadata#/stateFacts/0",
+    "stateFact-authorizationTimestamp": "publishedMetadata#/stateFacts/1",
+    "stateFact-guarantorChannel": "publishedMetadata#/stateFacts/3",
+    "stateFact-requiredAuthorizationAmount": "publishedMetadata#/stateFacts/2"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "first"
+        ],
+        "title": "Time of full authorization"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

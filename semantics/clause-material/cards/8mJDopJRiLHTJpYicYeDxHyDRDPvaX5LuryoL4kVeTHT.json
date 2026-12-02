@@ -1,0 +1,284 @@
+{
+  "blueId": "8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Ledger Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "format": "integer",
+        "label": "Reserved for settlement (minor units)",
+        "unitMeaning": "ledger minor units; only convert to money with a proven same-ledger currency",
+        "value": "reserved",
+        "when": {
+          "present": "reserved"
+        }
+      },
+      {
+        "component": "list",
+        "label": "Payout entries by status",
+        "value": "settlementStatuses",
+        "when": {
+          "knownNonempty": "settlementStatuses"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "format": "integer",
+        "label": "Accrued amount (minor units)",
+        "unitMeaning": "ledger minor units; only convert to money with a proven same-ledger currency",
+        "value": "accrued",
+        "when": {
+          "present": "accrued"
+        }
+      },
+      {
+        "component": "field",
+        "format": "integer",
+        "label": "Recorded settled amount (minor units)",
+        "unitMeaning": "ledger minor units; only convert to money with a proven same-ledger currency",
+        "value": "paid",
+        "when": {
+          "present": "paid"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "ledgerPointer",
+      "meaning": "Accrual, reservations and settlements",
+      "reads": [
+        "accrued",
+        "reserved",
+        "paid"
+      ]
+    }
+  ],
+  "reads": {
+    "accrued": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/accrued",
+      "type": "integer"
+    },
+    "binding-frozenRate": {
+      "from": "clause",
+      "path": "/bindings/frozenRate",
+      "source": "declared-binding-frozenRate",
+      "type": "documentPointer"
+    },
+    "binding-orderEntries": {
+      "from": "clause",
+      "path": "/bindings/orderEntries",
+      "source": "declared-binding-orderEntries",
+      "type": "documentPointer"
+    },
+    "binding-orders": {
+      "from": "clause",
+      "path": "/bindings/orders",
+      "source": "declared-binding-orders",
+      "type": "documentPointer"
+    },
+    "binding-payoutEntries": {
+      "from": "clause",
+      "path": "/bindings/payoutEntries",
+      "source": "declared-binding-payoutEntries",
+      "type": "documentPointer"
+    },
+    "binding-payouts": {
+      "from": "clause",
+      "path": "/bindings/payouts",
+      "source": "declared-binding-payouts",
+      "type": "documentPointer"
+    },
+    "binding-receipts": {
+      "from": "clause",
+      "path": "/bindings/receipts",
+      "source": "declared-binding-receipts",
+      "type": "documentPointer"
+    },
+    "ledgerPointer": {
+      "defaultIfOmitted": "/balance",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    },
+    "paid": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/paid",
+      "type": "integer"
+    },
+    "reserved": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/reserved",
+      "type": "integer"
+    },
+    "settlementStatuses": {
+      "atPointer": "ledgerPointer",
+      "from": "document",
+      "path": "/settlements",
+      "pickEach": "/status",
+      "type": "map<key,text>"
+    }
+  },
+  "rules": {
+    "balance": {
+      "dependsOn": [
+        "ledgerPointer"
+      ],
+      "source": [
+        "targets",
+        "reserve"
+      ],
+      "text": "Replacing a nonnegative keyed target changes accrued only by the difference, including downward corrections. A positive reservation is limited to accrued less paid and reserved. The same key and amount replay once; a changed amount on an existing reservation conflicts. These are integer minor units and the ledger does no currency conversion."
+    },
+    "closing": {
+      "dependsOn": [
+        "ledgerPointer"
+      ],
+      "source": [
+        "settle",
+        "exact"
+      ],
+      "text": "Full settlement moves the reservation into paid. A close can instead recognize zero through the reserved amount, release the entire original reservation and later revise the paid amount by the difference. An unchanged close is idempotent. No external transfer follows from any of these internal accounting entries alone."
+    },
+    "percentage": {
+      "dependsOn": [
+        "binding-receipts",
+        "binding-frozenRate"
+      ],
+      "source": [
+        "accrue",
+        "rounding"
+      ],
+      "text": "The optional percentage route uses a matching receipt-state event with a nonempty order key, the admitted order entry’s frozen rate, and measured net receipts for that key. It rounds half up per order in basis points (10,000 per whole). An absent rate or net amount skips this target change.",
+      "whenConfigured": {
+        "present": "binding-receipts"
+      }
+    }
+  },
+  "semanticText": {
+    "summary": "A keyed ledger changes accrued obligations by target differences, reserves available amounts and records full or partial settlements.",
+    "topics": {
+      "amountEvidence": {
+        "sources": [
+          "definition"
+        ],
+        "text": "Show accrued and recognized paid independently. Reserved is a separate commitment. Use integer minor units unless the denomination of this ledger is established. Keep totals separate from keyed entries. A partial list cannot justify a total, a zero balance, or a statement that nothing remains unpaid."
+      },
+      "balance": {
+        "sources": [
+          "exact",
+          "targets",
+          "reserve",
+          "settle"
+        ],
+        "text": "The ledger maintains per-key targets and totals for accrued, reserved and paid amounts. A changed target updates accrual by the difference. A reservation is a distinct claim on available accrued balance. Settle or close only the matching record, preserving the effect of an exact repeat."
+      },
+      "bindings-and-balances": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`state` is the ledger's document pointer, defaulting to `/balance`. Its declared initial state has `accrued`, `paid` and `reserved` equal to zero, with empty `targets` and `settlements` dictionaries. These are initialization values; absent state is not evidence of zero balances.\n\n- `accrued` maintains the total of current obligation targets. Targets can decrease, so this is not cumulative historical accrual.\n- `reserved` maintains the original amounts of outstanding reservations.\n- `paid` maintains currently recognized settlement payment amounts. Later corrections can increase or decrease it; it is not an immutable cumulative payment total.\n\nAmounts are in minor currency units, but the supplied definitions establish no currency field or currency source. Reducing targets does not automatically release reservations or reverse payments, and can leave `paid` and `reserved` above the revised obligation.\n\nOptional bindings have no defaults: `receipts` locates receipt state; `orders` and `orderEntries` locate linked order documents and their entry records. `frozenRate` is a pointer evaluated **within an order entry**, selecting its basis-point rate; the ledger reads that value without freezing it itself. `payouts` and `payoutEntries` are declared optional pointers, but their operational use is not established by the supplied implementations. Supplied pointer bindings must begin with `/` and cannot be `/` alone."
+      },
+      "connections-and-outcomes": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "No ledger action declares an automatic trigger. Named action connections determine invocation through workflows, events, channels, document changes, embedded documents or collections, lifecycle events, or timers. Workflow connections require an authenticated channel; this type assigns no particular actor or viewer permission.\n\n`reserve` defaults `key` and `amountMinor` from `trigger`; other ledger actions have no argument defaults. Connection `params` can supply arguments. For workflows, `input: true` merges request fields over action defaults, then connection `params` overrides them; existing values projected through `inputParams` and then `documentParams` take precedence afterward. `requireExactDocumentVersion: true` requires an exact-version call.\n\nConnection `when` defaults to true; false skips execution. Individual `parameters.conditions` default to true and must pass together with applicable `conditionGroups`; a missing group condition defaults to false. Failed action conditions reject execution. `connectionProfiles` can share only `params` and `when`, which cannot also be supplied locally.\n\nConfigured `before` steps run before the ledger function, including before it might return a duplicate. Only `acceptedNew` proceeds to `after` steps and consumes `once: true`; `once` defaults to false. A duplicate or skipped outcome does not establish a new ledger change. Changes to an installed connected clause require a new clause key."
+      },
+      "denomination-and-settlement": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "The accrued, paid and reserved counters are distinct. Gross recognized paid can include a fee. A transfer to the recipient is its own settlement fact, with a recorded transfer amount. These counters alone do not determine currency. A composed display can use a common denomination only after proving that the related receipts or settlement set uses the same currency for the same ledger; otherwise the amounts remain in minor units. Do not combine balances across different denominations."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- The supplied definitions establish no currency source or currency conversion, and do not define the composition of receipt netReceivedMinor.\n- observePayout and catchUpPayout have no supplied function bodies; operational use of payouts and payoutEntries is not established.\n- recordSettlement can copy feeMinor and transferredMinor, but no supplied action calls it. Their calculation and independent verification are unspecified."
+      },
+      "execution": {
+        "sources": [
+          "exact",
+          "settle"
+        ],
+        "text": "Report the totals only where the viewer can read the mounted ledger state and the currency is independently grounded. A queued reservation is not the recipient's transfer. A missing total stays unknown even when the default initialized state would be zero."
+      },
+      "ledger-actions": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`setTarget`, `reserve` and `settle` require nonempty text `key` values without `/` or `~`. Keys identify obligations or reservations and are intended for reuse only for the same one.\n\n- **`setTarget`** accepts a nonnegative integer `amountMinor`, creates or revises `targets[key]`, and adjusts `accrued` by the change. A missing target is treated as zero for comparison; setting an absent target to zero returns `duplicate` without creating an entry. An unchanged target is also a duplicate. A change emits `Balance Target Changed`, including `amountMinor` and `deltaMinor`.\n- **`reserve`** accepts a positive integer `amountMinor` within the ledger-wide obligation remaining after recognized payments and existing reservations. It does not require a corresponding target under the reservation key. It creates a settlement with `amountMinor` and `status: reserved`, increases `reserved`, and emits `Settlement Reserved`. An existing settlement with the same amount returns `duplicate` even if already paid or closed; a different amount fails with `SETTLEMENT_ID_CONFLICT`. Invalid amounts or insufficient availability fail with `INSUFFICIENT_UNRESERVED_OBLIGATION`.\n- **`settle`** takes `key` and uses the existing reservation's amount. It changes `reserved` to `paid`, releases the full reservation from `reserved`, adds that amount to `paid`, and emits `Settlement Confirmed`. An unknown key fails; an already `paid` settlement is a duplicate; a `closed` settlement cannot be settled again this way. This is a ledger confirmation, not an external transfer request.\n- **`closeReservation`** takes an existing `key` and an integer `paidMinor` between zero and the original reserved amount. It applies a terminal amount supplied as verified by the calling payment method; this function itself checks amount and settlement status. For a reserved settlement it releases the entire reservation, recognizes the paid portion, and stores `status: closed` with `paidMinor`. It also permits corrections to previously closed or paid settlements, adjusting the total `paid` by the difference. A repeated terminal amount is a duplicate; an accepted change emits `Settlement Closed`. `closed` can represent zero, partial or full payment. A downward correction alone does not establish that a refund occurred.\n- **`accruePercent`** reads the current event's `key` and `receiptState`. It skips when the receipt binding is absent, the event names another receipt state, the key is invalid, or the receipt basis or rate is missing. It reads `receipts/targets/<key>/netReceivedMinor` and the rate selected by `frozenRate` from a usable linked order entry. That entry must match the order key and path, have `status: usable`, and match the order's initialized origin. The receipt basis must be an integer from 0 through 1,000,000,000,000, and the rate an integer from 0 through 10,000 basis points. It sets the percentage obligation target, rounding to the nearest minor unit with halves rounded up. Target keys escape `%`, `/` and `~` as `%25`, `%2F` and `%7E`. The composition of the receipt's net amount is not defined here.\n\nThe helper `recordSettlement` applies a result's `paidMinor` through `closeReservation`. Only after a newly accepted closure, and when `feeMinor` is present, does it also copy `feeMinor` and `transferredMinor` into the settlement. Those copied fields do not change the ledger totals. Their calculation and verification are unspecified, and no supplied action invokes this helper.\n\n`observePayout` and `catchUpPayout` are declared actions, but their function bodies are not supplied. Their names do not establish payout execution, observation or completion behavior."
+      },
+      "percentage": {
+        "sources": [
+          "exact",
+          "accrue",
+          "rounding"
+        ],
+        "text": "The percentage-accrual route takes the measured net receipts of the relevant admitted order and the rate frozen on that order entry. It rounds the basis-points result to the nearest minor unit with halves rounded up. Without the right receipt and frozen rate this route skips the update."
+      },
+      "routes": {
+        "sources": [
+          "exact",
+          "accrue"
+        ],
+        "text": "The base ledger declares no automatic trigger. Describe an operative accrual, reserve, settle or close route only when connected. Its observePayout and catchUpPayout declarations rely on implementations supplied by a specialization."
+      }
+    }
+  },
+  "sources": {
+    "accrue": "clause-balance/dist/package.bluepkg!/package-records.json#/HJNwWVfDZ6PhWofXE2PR3ESLujQRbMjXnZFWQRaEirZG/text/functions/accruePercent",
+    "declared-binding-frozenRate": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/frozenRate",
+    "declared-binding-orderEntries": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/orderEntries",
+    "declared-binding-orders": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/orders",
+    "declared-binding-payoutEntries": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/payoutEntries",
+    "declared-binding-payouts": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/payouts",
+    "declared-binding-receipts": "blue-exact:8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT#/bindingTypes/receipts",
+    "definition": "clause-balance/dist/package.bluepkg::package-records.json#/8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT",
+    "exact": "clause-balance/dist/package.bluepkg!/package-records.json#/8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT/text",
+    "nativeFunctionSet": "clause-balance/dist/package.bluepkg!/package-records.json#/HJNwWVfDZ6PhWofXE2PR3ESLujQRbMjXnZFWQRaEirZG/text",
+    "nativeParent": "clause-balance/dist/package.bluepkg!/package-records.json#/5F8CAS5wXyETFCFowUdyfQachUiVSvzbPZcUSWBjCNk8/text",
+    "nativeType": "clause-balance/dist/package.bluepkg!/package-records.json#/8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT/text",
+    "publishedCard": "semantics/cards/8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT.json#/semanticText",
+    "publishedMetadata": "semantics/cards/8mJDopJRiLHTJpYicYeDxHyDRDPvaX5LuryoL4kVeTHT.json#/metadata",
+    "reserve": "clause-balance/dist/package.bluepkg!/package-records.json#/7YvuWuRgSqyZYAXmZ8H9jEmUoHVaSG3BbvunFZUqskxm/text/functions/reserve",
+    "rounding": "blue-money/dist/package.bluepkg!/package-records.json#/868Uc5RNCk85BMMQpwU6TRUEnt5TTcBQ1Ss8TiUdSU5q/text/functions/roundBps",
+    "settle": "clause-balance/dist/package.bluepkg!/package-records.json#/7YvuWuRgSqyZYAXmZ8H9jEmUoHVaSG3BbvunFZUqskxm/text/functions/closeReservation",
+    "stateFact-accrued": "publishedMetadata#/stateFacts/0",
+    "stateFact-paid": "publishedMetadata#/stateFacts/1",
+    "stateFact-receiptNetBasis": "publishedMetadata#/stateFacts/9",
+    "stateFact-reserved": "publishedMetadata#/stateFacts/2",
+    "stateFact-settlementAmount": "publishedMetadata#/stateFacts/4",
+    "stateFact-settlementFee": "publishedMetadata#/stateFacts/7",
+    "stateFact-settlementPaidAmount": "publishedMetadata#/stateFacts/6",
+    "stateFact-settlementStatus": "publishedMetadata#/stateFacts/5",
+    "stateFact-settlementTransferred": "publishedMetadata#/stateFacts/8",
+    "stateFact-targetAmount": "publishedMetadata#/stateFacts/3",
+    "targets": "clause-balance/dist/package.bluepkg!/package-records.json#/7YvuWuRgSqyZYAXmZ8H9jEmUoHVaSG3BbvunFZUqskxm/text/functions/setTarget"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "balance",
+          "closing",
+          "percentage"
+        ],
+        "title": "Obligations and settlements"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

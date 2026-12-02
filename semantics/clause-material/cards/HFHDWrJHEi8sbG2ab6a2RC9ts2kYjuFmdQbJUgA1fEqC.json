@@ -1,0 +1,268 @@
+{
+  "blueId": "HFHDWrJHEi8sbG2ab6a2RC9ts2kYjuFmdQbJUgA1fEqC",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Confirmation Clause",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": [
+      {
+        "component": "list",
+        "label": "Fulfilment group statuses",
+        "value": "groupStatuses",
+        "when": {
+          "knownNonempty": "groupStatuses"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "state",
+      "meaning": "Reseller fulfilment group decisions",
+      "reads": [
+        "groupStatuses",
+        "proposedStarts",
+        "confirmedStarts",
+        "deadlines"
+      ]
+    }
+  ],
+  "reads": {
+    "confirmationMode": {
+      "atPointer": "snapshot",
+      "from": "document",
+      "path": "/terms/confirmationMode",
+      "type": "text"
+    },
+    "confirmedStarts": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/confirmedStartMicros",
+      "type": "map<key,integer>"
+    },
+    "deadlines": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/responseDeadlineMicros",
+      "type": "map<key,integer>"
+    },
+    "groupStatuses": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/status",
+      "type": "map<key,text>"
+    },
+    "proposedStarts": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/proposal/proposedStartMicros",
+      "type": "map<key,integer>"
+    },
+    "requests": {
+      "defaultIfOmitted": "/reservationRequests",
+      "from": "clause",
+      "path": "/bindings/requests",
+      "type": "documentPointer"
+    },
+    "snapshot": {
+      "defaultIfOmitted": "/orderSnapshot",
+      "from": "clause",
+      "path": "/bindings/snapshot",
+      "type": "documentPointer"
+    },
+    "state": {
+      "defaultIfOmitted": "/reservations",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "alternative": {
+      "dependsOn": [
+        "snapshot",
+        "state"
+      ],
+      "source": [
+        "offer"
+      ],
+      "text": "While either party’s review is pending, and before any deadline, a supplier alternative can replace the current proposal using a valid future start, same supplier and currency, and repriced selected lines. Its history must contain fewer than 20 proposals. It remains pending customer review even when the replacement price is unchanged."
+    },
+    "customer": {
+      "dependsOn": [
+        "state"
+      ],
+      "source": [
+        "accept"
+      ],
+      "text": "Customer acceptance needs the current supplier-approved pending-customer proposal and a still-future start, strictly before any deadline. Recheck the cutoff and rounded charge at acceptance; when already chargeable the customer must explicitly accept the immediate charge. The resulting confirmed start belongs to this proposal."
+    },
+    "deadline": {
+      "dependsOn": [
+        "requests",
+        "state"
+      ],
+      "source": [
+        "deadline",
+        "fulfil",
+        "confirm"
+      ],
+      "text": "Only a pending group can receive one future response deadline. Equality blocks confirm, alternative and accept. Reaching the deadline does not itself record expiration. Fulfilment needs a confirmed group at or after its confirmed start. Exact actor, action and input replay is inert; a different intent under the same key conflicts and a stale proposal cannot authorize a new decision."
+    },
+    "initial": {
+      "dependsOn": [
+        "snapshot",
+        "confirmationMode"
+      ],
+      "source": [
+        "initial"
+      ],
+      "text": "Supplier review starts pending. Automatic confirmation requires matching supplier readiness for the quote and group selections and a future exact start at snapshot acceptance. If a positive rounded late charge already applies, automatic confirmation also needs explicit consent to that immediate charge. Omitting a cancellation policy supplies no cancellation right."
+    },
+    "supplier": {
+      "dependsOn": [
+        "state"
+      ],
+      "source": [
+        "confirm"
+      ],
+      "text": "On the connected supplier route the exact pending-supplier proposal needs a future start and review strictly before any deadline. Confirmation after the free cutoff with a positive rounded charge records supplier approval but awaits customer consent. Otherwise it fixes the confirmed start. At the cutoff no immediate-charge consent is needed."
+    }
+  },
+  "semanticText": {
+    "summary": "Each fulfilment group has its own proposal, review status and confirmed start. Supplier approval can lead to customer review instead of final confirmation.",
+    "topics": {
+      "actions-and-transitions": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`initialize` runs automatically once on `Clauses Initialized`. It creates proposal number 1 and its `history` for each group. In `supplier` mode the initial status is `pending_supplier`. In `automatic` mode, `supplierReadiness` must match the snapshot's exact `quoteBlueId` and `groups`, and the proposed start must be after `acceptedAtMicros`. Initialization then records `confirmed`, using `acceptedAtMicros` as the confirmation instant. If immediate cancellation-charge consent is required, snapshot `acceptImmediateCharge` must be true.\n\nEvery other action requires `key`, `groupId` and `expectedProposalBlueId`. The group must exist and the expected identity must match its current proposal. Request keys and group identifiers must pass `validateIdentifier`. Unknown input fields are rejected. Reusing a request key with the same action, actor channel and complete input returns `duplicate`; a conflicting reuse fails. Duplicate recognition precedes current-state checks. At most 500 distinct requests can be recorded.\n\n- `confirm` requires `pending_supplier`, an exact future proposed start, and an unpassed response deadline if one exists. It records `supplierApproved: true`. Normally it sets `confirmed`, `confirmedAtMicros`, `confirmedStartMicros` and, when a policy exists, `freeCancellationUntilMicros`. If confirmation would immediately expose the customer to a positive cancellation charge, it instead sets `pending_customer` and `immediateChargeConsentRequired: true`.\n- `alternative` additionally requires `catalog`, `lines` and `proposedStartMicros`. It accepts either pending status before any response deadline, requires a future start, and permits at most 20 proposals including the original. The supplied catalog must validate and retain the original quote's `supplierId` and `currency`. Replacement selections are priced into a new quote and proposal, appended to `history`, and made current with `supplierApproved: true` and `pending_customer`. Changes require customer acceptance.\n- `accept` requires `pending_customer`, recorded supplier approval, a future proposed start and an unpassed response deadline. Optional Boolean `acceptImmediateCharge` defaults to false for this operation. Successful acceptance records `confirmed`, the confirmation and start instants, and `immediateChargeAccepted`.\n- `deadline` additionally requires `deadlineMicros`. It sets `responseDeadlineMicros` only while pending, only once, and only to a future instant. Setting it does not itself schedule expiry or change the pending status. At the deadline itself, `confirm`, `alternative` and `accept` are rejected.\n- `fulfil` requires `confirmed` and an operation timestamp at or after `confirmedStartMicros`. It records `fulfilled` and `fulfilledAtMicros`. Passing the start time alone does not mark fulfilment.\n\nImmediate-charge consent is required when the decision instant is strictly after the proposed start's free-cancellation cutoff and the policy's rounded charge on the group's proposal amount is positive. Equality with the cutoff does not trigger this requirement. Charge rounding is half-up to minor currency units. Acceptance flags may remain in state after subsequent merged transitions; `status` identifies whether acceptance is still awaited.\n\nSupplier and customer are the business roles described by these transitions. Actual action sources and authenticated workflow channels come from configured connections; the action bodies do not hard-code supplier/customer channel checks. Connection `params` supplies action inputs, `when` can skip execution, and `parameters.conditions` can impose additional action guards. Configured `before` and `after` effects may extend execution; `after` effects and `once` completion follow only `acceptedNew`. Installed clause configuration cannot change under the same clause key."
+      },
+      "approval": {
+        "sources": [
+          "initial",
+          "confirm",
+          "offer"
+        ],
+        "text": "The supplier acts on a pending group with an exact valid proposal and future start before the deadline. If that confirmation immediately introduces a cancellation charge and requires consent, the group moves to pending customer with supplier approval recorded. Otherwise the checked supplier confirmation can establish the final time. An alternative can be offered only from the applicable pending state with accepted supplier and currency and a valid future selection."
+      },
+      "bindings-and-order-terms": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The required data bindings are non-root JSON pointers: `bindings.snapshot` defaults to `/orderSnapshot`, `bindings.state` to `/reservations`, and `bindings.requests` to `/reservationRequests`. They locate the order snapshot, group state and accepted-request history in the executing document. Overrides change those locations. Initialization requires `state` and `requests` to already equal `{}`; missing values are not empty-state defaults.\n\nThe snapshot supplies `quote`, `quoteBlueId`, `terms`, `termsBlueId` and `groups`. The two identities must match their respective values. There must be 1–20 uniquely identified groups, each with nonempty `lineIndices`. These zero-based indices must partition the quote lines without duplication. A group may contain at most one distinct `serviceDate` among its dated lines.\n\n`terms` requires `fulfilmentText` (1–12,000 characters), `agreementDescription` (up to 4,000 characters, including empty text), and `confirmationMode`, either `supplier` or `automatic`. Optional Boolean `dateRequired` is treated as false when omitted during initialization. When true, every group needs `proposedStartMicros`; automatic confirmation also requires an exact start regardless of this flag.\n\nOptional `cancellationPolicy` requires integer `freeCancellationHoursBeforeStart` (0–8,760 hours) and `lateCancellationChargePercent` (0–100). Confirmation calculations use zero hours and zero percent when the policy is absent, but do not retain `freeCancellationUntilMicros`. That calculation fallback does not establish a cancellation entitlement."
+      },
+      "consent": {
+        "sources": [
+          "accept",
+          "deadline"
+        ],
+        "text": "The customer may accept the exact pending supplier-approved proposal before the deadline. A customer acceptance requiring immediate-charge consent must explicitly supply it. Confirmed time and amount belong to the proposal that actually passed. Setting a pending response deadline does not itself end the reservation."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- Supplier/customer actor channels are not fixed by this type; authority depends on configured connections.\n- No timezone mapping or consistency check between serviceDate and proposedStartMicros is established."
+      },
+      "keyedEvidence": {
+        "sources": [
+          "initial",
+          "confirm",
+          "offer",
+          "accept"
+        ],
+        "text": "Keep all values keyed by the same fulfilment group. A stored confirmed time can remain as history after cancellation. Pending customer can mean a supplier alternative or consent to an immediate charge. Distinguish them only with matched proposal evidence. A current status does not require the proposal digest, but a valid review action does."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "confirm",
+          "accept",
+          "deadline",
+          "fulfil"
+        ],
+        "text": "Group status by readable fulfilment group. If later displaying exact times, keep the current proposal and confirmed start of the same group together and label either retained time as historical when the group ended. A pending customer decision can reflect an alternate time or immediate-charge consent. Check the exact proposal and current reader before offering an action."
+      },
+      "proposals-prices-and-recorded-outcomes": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "A proposal retains `number`, `quote`, `quoteBlueId`, `lineIndices`, `amountMinor` and, when supplied, `proposedStartMicros`. Its amount is the stored sum of `lineTotalMinor` for its selected quote lines. Initially, each group's proposal contains the full original quote, so only `lineIndices` identifies that group's items. An alternative proposal selects all lines of its replacement quote. The original membership remains in `originalLineIndices`.\n\nFor alternatives, `catalog` supplies `revision`, `supplierId`, `currency` and 1–250 `entries`. Each entry requires `label`, `pricingUnit`, `dateRequired`, `maxQuantity` and `unitAmountMinor`; optional fields include `description`, `guestDiscountPercent`, `allowedDurationHours` and `dateSelectionHint`. `pricingUnit` is `per_unit` or `per_selected_hour`. Quantity must be a positive integer within the item's `maxQuantity`. Hourly selections require an offered integer `durationHours` from 1–168; per-unit selections prohibit it. `serviceDate` is required only for date-required items and must be a valid YYYY-MM-DD date in 2000–2099. A quote accepts 1–20 selections and rejects repeated combinations of item, date and duration.\n\nPriced lines preserve `itemLabel`, optional `itemDescription`, `quantity`, `pricingUnit`, `unitAmountMinor`, `billableUnits`, `subtotalMinor`, `guestDiscountPercent`, `discountMinor` and `lineTotalMinor`, plus applicable date and duration fields. Missing catalog `guestDiscountPercent` becomes zero during pricing. Discounts are rounded half-up separately per line; `lineTotalMinor` is the price after that discount. Monetary values use the containing quote's `currency`. Proposal amounts describe priced services, not reserved, secured or captured funds.\n\nExact starts, deadlines and recorded action instants are Unix microseconds. `serviceDate` is a separate calendar selection; no timezone conversion or check equating it with the exact start is defined.\n\nA successful non-initialization transition saves the group, records request `intent`, resulting `status` and `timestampMicros`, and emits `Reservation Changed`. The request's status is historical, whereas the group's status is current. `acceptedNew` means a new transition was recorded: for example, `confirm` may have produced `pending_customer` rather than final confirmation. An attempted call or emitted event alone does not establish external fulfilment or payment."
+      },
+      "service": {
+        "sources": [
+          "mount",
+          "initial",
+          "fulfil"
+        ],
+        "text": "The installed fulfilment route requires a confirmed group whose service has started. Show configured automatic/supplier mode and authenticated current pending/confirmed/fulfilled group separately. Do not borrow the typed Reservation Reviewed event or direct activation effect from another definition."
+      },
+      "timePresentation": {
+        "sources": [
+          "confirm",
+          "offer",
+          "accept"
+        ],
+        "text": "Display a time with the identity of its group, exact proposal and whether it was proposed or confirmed. If a renderer omits group keys, keep raw lists of numbers out of the view. A status list can still show the visible phases."
+      }
+    }
+  },
+  "sources": {
+    "accept": "clause-reseller/dist/package.bluepkg!/package-records.json#/9Qu5i1YyM9Jby5SL4vDmBXZynpaiGUZWSqStztaFyfJX/text/functions/acceptProposal",
+    "confirm": "clause-reseller/dist/package.bluepkg!/package-records.json#/9Qu5i1YyM9Jby5SL4vDmBXZynpaiGUZWSqStztaFyfJX/text/functions/confirmProposal",
+    "deadline": "clause-reseller/dist/package.bluepkg!/package-records.json#/9Qu5i1YyM9Jby5SL4vDmBXZynpaiGUZWSqStztaFyfJX/text/functions/setResponseDeadline",
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/HFHDWrJHEi8sbG2ab6a2RC9ts2kYjuFmdQbJUgA1fEqC",
+    "fulfil": "clause-reseller/dist/package.bluepkg!/package-records.json#/9Qu5i1YyM9Jby5SL4vDmBXZynpaiGUZWSqStztaFyfJX/text/functions/fulfilGroup",
+    "groupFns": "clause-reseller/dist/package.bluepkg!/package-records.json#/9Qu5i1YyM9Jby5SL4vDmBXZynpaiGUZWSqStztaFyfJX/text/functions",
+    "initial": "clause-reseller/dist/package.bluepkg!/package-records.json#/9Qu5i1YyM9Jby5SL4vDmBXZynpaiGUZWSqStztaFyfJX/text/functions/initialGroups",
+    "mount": "clause-reseller/dist/package.bluepkg!/package-records.json#/HFHDWrJHEi8sbG2ab6a2RC9ts2kYjuFmdQbJUgA1fEqC/text",
+    "nativeFunctionSet": "clause-reseller/dist/package.bluepkg!/package-records.json#/9Qu5i1YyM9Jby5SL4vDmBXZynpaiGUZWSqStztaFyfJX/text",
+    "nativeParent": "clause-reseller/dist/package.bluepkg!/package-records.json#/HpkinYzoCDoLo8FppfNSPzqPzGXtkY7XKnowvVeio2ia/text",
+    "nativeType": "clause-reseller/dist/package.bluepkg!/package-records.json#/HFHDWrJHEi8sbG2ab6a2RC9ts2kYjuFmdQbJUgA1fEqC/text",
+    "offer": "clause-reseller/dist/package.bluepkg!/package-records.json#/9Qu5i1YyM9Jby5SL4vDmBXZynpaiGUZWSqStztaFyfJX/text/functions/proposeAlternative",
+    "publishedCard": "semantics/cards/HFHDWrJHEi8sbG2ab6a2RC9ts2kYjuFmdQbJUgA1fEqC.json#/semanticText",
+    "publishedMetadata": "semantics/cards/HFHDWrJHEi8sbG2ab6a2RC9ts2kYjuFmdQbJUgA1fEqC.json#/metadata",
+    "stateFact-confirmedAt": "publishedMetadata#/stateFacts/15",
+    "stateFact-confirmedStart": "publishedMetadata#/stateFacts/14",
+    "stateFact-durationHours": "publishedMetadata#/stateFacts/11",
+    "stateFact-freeCancellationUntil": "publishedMetadata#/stateFacts/16",
+    "stateFact-fulfilledAt": "publishedMetadata#/stateFacts/17",
+    "stateFact-groupStatus": "publishedMetadata#/stateFacts/0",
+    "stateFact-immediateChargeAccepted": "publishedMetadata#/stateFacts/19",
+    "stateFact-itemDescription": "publishedMetadata#/stateFacts/4",
+    "stateFact-itemLabel": "publishedMetadata#/stateFacts/3",
+    "stateFact-itemQuantity": "publishedMetadata#/stateFacts/5",
+    "stateFact-lineDiscount": "publishedMetadata#/stateFacts/8",
+    "stateFact-lineTotal": "publishedMetadata#/stateFacts/9",
+    "stateFact-pricingUnit": "publishedMetadata#/stateFacts/6",
+    "stateFact-proposalAmount": "publishedMetadata#/stateFacts/1",
+    "stateFact-proposalCurrency": "publishedMetadata#/stateFacts/2",
+    "stateFact-proposedStart": "publishedMetadata#/stateFacts/12",
+    "stateFact-responseDeadline": "publishedMetadata#/stateFacts/13",
+    "stateFact-serviceDate": "publishedMetadata#/stateFacts/10",
+    "stateFact-supplierApproved": "publishedMetadata#/stateFacts/18",
+    "stateFact-unitPrice": "publishedMetadata#/stateFacts/7"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "initial",
+          "supplier",
+          "alternative",
+          "customer",
+          "deadline"
+        ],
+        "title": "Agreeing service times"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

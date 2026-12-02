@@ -1,0 +1,419 @@
+{
+  "blueId": "9EE7avLv6nw6BPyzeU5ZaZGGsN3wXYynHVstssbMJ4Vt",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "MyOS Account to Account Payment",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending authorization",
+        "value": "secureReservation",
+        "when": {
+          "present": "secureReservation"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending collection",
+        "value": "captureReservation",
+        "when": {
+          "present": "captureReservation"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending refund",
+        "value": "refundReservation",
+        "when": {
+          "present": "refundReservation"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending release",
+        "value": "voidReservation",
+        "when": {
+          "present": "voidReservation"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "instructionDecision",
+        "text": "The guarantor declined the payment instruction.",
+        "when": {
+          "equals": [
+            "rejected",
+            true
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "instructionDecision",
+        "text": "The guarantor accepted the payment instruction.",
+        "when": {
+          "equals": [
+            "accepted",
+            true
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Instruction amount",
+        "value": "instructionAmount",
+        "when": {
+          "present": "instructionAmount"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Collected",
+        "value": "completedAmount",
+        "when": {
+          "present": "completedAmount"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Refunded",
+        "value": "reversedAmount",
+        "when": {
+          "present": "reversedAmount"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Remaining authorization",
+        "value": "held",
+        "when": {
+          "present": "held"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "binding-instruction",
+      "meaning": "Instruction created at this occurrence’s bound destination, when its recorded identity matches."
+    }
+  ],
+  "reads": {
+    "accepted": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Recorded instruction acceptance; acceptance alone does not confirm securing or transferring funds.",
+      "path": "/payment/accepted",
+      "source": "stateFact-accepted",
+      "type": "boolean"
+    },
+    "binding-amount": {
+      "defaultIfOmitted": "/product/totalMinor",
+      "defaultSource": "declared-default-amount",
+      "from": "clause",
+      "path": "/bindings/amount",
+      "source": "declared-binding-amount",
+      "type": "documentPointer"
+    },
+    "binding-instruction": {
+      "defaultIfOmitted": "/payment",
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "source": "stateFact-instructionAmount",
+      "type": "documentPointer"
+    },
+    "captureReservation": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Capture reservation in paymentTerms.currency minor units; distinct from confirmed completed amounts.",
+      "path": "/payment/reserved/capture",
+      "source": "stateFact-captureReservation",
+      "type": "money-minor"
+    },
+    "completedAmount": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/completed",
+      "source": "stateFact-completedAmount",
+      "type": "money-minor"
+    },
+    "currency": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Currency selected when the instruction is created; denomination of its payment amounts.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-currency",
+      "type": "currency"
+    },
+    "held": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/secured",
+      "source": "childProtocol",
+      "type": "money-minor"
+    },
+    "instructionAmount": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Amount selected at creation, in paymentTerms.currency minor units; also initializes limitMinor.",
+      "path": "/paymentTerms/amountMinor",
+      "source": "stateFact-instructionAmount",
+      "type": "money-minor"
+    },
+    "payerAccount": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "MyOS account ID in the payer party snapshot taken at creation.",
+      "path": "/paymentDetails/parties/payer/myosAccountId",
+      "source": "stateFact-payerAccount",
+      "type": "text"
+    },
+    "recipientAccount": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "MyOS account ID in the recipient party snapshot; equal resolved payer and recipient IDs are rejected.",
+      "path": "/paymentDetails/parties/recipient/myosAccountId",
+      "source": "stateFact-recipientAccount",
+      "type": "text"
+    },
+    "recipientApproval": {
+      "defaultIfOmitted": false,
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/recipientApprovalRequired",
+      "source": "buildInstruction",
+      "type": "boolean"
+    },
+    "refundReservation": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Refund reservation in paymentTerms.currency minor units; distinct from confirmed reversed amounts.",
+      "path": "/payment/reserved/refund",
+      "source": "stateFact-refundReservation",
+      "type": "money-minor"
+    },
+    "rejected": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Recorded instruction rejection, distinct from an individual request being declined or failed.",
+      "path": "/payment/rejected",
+      "source": "childProtocol",
+      "type": "boolean"
+    },
+    "reversedAmount": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "path": "/payment/reversed",
+      "source": "stateFact-reversedAmount",
+      "type": "money-minor"
+    },
+    "secureReservation": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Securing reservation in paymentTerms.currency minor units; nonzero marks unresolved financial work.",
+      "path": "/payment/reserved/secure",
+      "source": "stateFact-secureReservation",
+      "type": "money-minor"
+    },
+    "startingAmount": {
+      "defaultIfOmitted": 0,
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/amountMinor",
+      "source": "buildInstruction",
+      "type": "money-minor"
+    },
+    "startingCurrency": {
+      "defaultIfOmitted": "EUR",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/currency",
+      "source": "buildInstruction",
+      "type": "currency"
+    },
+    "startingGuarantor": {
+      "defaultIfOmitted": "guarantor",
+      "defaultSource": "buildInstruction",
+      "from": "clause",
+      "path": "/parameters/guarantor",
+      "source": "buildInstruction",
+      "type": "text"
+    },
+    "startingPayee": {
+      "from": "clause",
+      "path": "/parameters/recipient",
+      "source": "setup",
+      "type": "participant-selector"
+    },
+    "startingPayer": {
+      "from": "clause",
+      "path": "/parameters/payer",
+      "source": "setup",
+      "type": "participant-selector"
+    },
+    "transactionId": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Guarantor transaction identifier associated with initiation; it does not itself confirm payment completion.",
+      "path": "/payment/transactionId",
+      "source": "stateFact-transactionId",
+      "type": "text"
+    },
+    "voidReservation": {
+      "atPointer": "binding-instruction",
+      "from": "document",
+      "meaning": "Void reservation in paymentTerms.currency minor units; concerns cancellation before completion, not refunds.",
+      "path": "/payment/reserved/void",
+      "source": "stateFact-voidReservation",
+      "type": "money-minor"
+    }
+  },
+  "rules": {
+    "accounts": {
+      "dependsOn": [
+        "startingPayer",
+        "startingPayee",
+        "startingGuarantor"
+      ],
+      "source": [
+        "setup",
+        "exact"
+      ],
+      "text": "The payer and recipient must resolve to declared participants with different MyOS accounts. An account supplied instead of a participant channel must identify exactly one declared participant with a channel. The chosen participants are recorded on the instruction; method execution and confirmations occur separately. The payment method reserves funds before transfer and relies on the authorized operator’s confirmation for the recorded outcome."
+    },
+    "initialTerms": {
+      "dependsOn": [
+        "startingAmount",
+        "binding-amount",
+        "startingCurrency"
+      ],
+      "source": [
+        "buildInstruction"
+      ],
+      "text": "The instruction starts with the positive configured amount, otherwise the amount at the agreed fallback location when the instruction is created. The initial amount and limit are equal, between 1 and 1,000,000,000,000 minor units of the configured currency."
+    },
+    "payeeApproval": {
+      "dependsOn": [
+        "recipientApproval"
+      ],
+      "source": [
+        "buildInstruction",
+        "childProtocol"
+      ],
+      "text": "Collection also requires approval from the currently selected payee. An accepted change of payee clears that approval.",
+      "whenConfigured": {
+        "equals": [
+          "recipientApproval",
+          true
+        ]
+      }
+    }
+  },
+  "semanticText": {
+    "summary": "Create a payment between distinct declared MyOS accounts. The financial outcome is recorded on its instruction.",
+    "topics": {
+      "amount-and-identity": {
+        "sources": [
+          "buildInstruction"
+        ],
+        "text": "Use the declared price source when a fixed positive amount is absent. Its current value may have changed since creation. Display the instruction’s own agreed amount and currency and its confirmed ledger at the bound path. The idempotent start returns the existing instruction for the same occurrence identity and refuses an occupied destination with a different identity. A host start route never confers the child guarantor’s authority."
+      },
+      "composing-the-overview": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "These values concern the payment at the configured instruction binding, when visible inside this document. Read amount and currency from that same instruction. A reference alone identifies an instruction but supplies no balance. An accepted instruction or a request reservation does not prove that money has moved. Merge amounts with an existing panel for that exact instruction."
+      },
+      "configuration": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `bindings.amount` is a non-root JSON pointer, defaulting to `/product/totalMinor`. It supplies the amount when `amountMinor` is not positive. `amountMinor` defaults to `0`; the selected amount must be an integer from 1 through 1,000,000,000,000, in minor currency units. `currency` defaults to `EUR` and must be nonempty text.\n- `bindings.instruction` is a non-root JSON pointer, defaulting to `/payment`. It identifies the destination and embedded instruction to observe. The child's `payment` ledger belongs inside that instruction, not directly to the enclosing agreement.\n- `payer` and `recipient` must be supplied for account resolution. Each accepts a declared party role, an account ID, or an object containing `myosAccountId`. Account-ID lookup must identify exactly one declared party with an existing channel. Direct role lookup uses the roster entry as supplied, without those additional lookup checks. Equal resolved account IDs are rejected. The resolved recipient determines `payee`, overriding a supplied `payee` parameter.\n- `guarantor` defaults to `guarantor`. The payer, recipient and guarantor must be declared in the enclosing activation roster and included in the child. A differently named guarantor is also exposed through the child's `guarantor` channel.\n- `parties` defaults to `[]`, selecting all enclosing parties; a nonempty list selects particular roles. `readers` defaults to `[]` and selects named readers from the enclosing activation. Child party configuration is frozen. `recipientApprovalRequired` defaults to `false` and is copied into the instruction's terms.\n- `instructionClauses` defaults to `{}`. It adds child clauses and can replace the supplied `method` clause. The keys `activation` and `payment` are reserved. Other keys must be nonempty and contain no dot, slash or tilde. Unknown payment parameter names are rejected.\n\nThe child receives the selected amount as both `paymentTerms.amountMinor` and `paymentTerms.limitMinor`, the selected currency, payer and payee channels, and the recipient as its sole initial `allowedPayees` entry. `paymentDetails` records `method: myos-account-to-account` and snapshots of the payer and recipient parties. This creation path does not establish a commission or gross/fee/net split."
+      },
+      "creation-and-execution": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`start` has no built-in automatic trigger; its configured connections determine when it runs. Creation checks the enclosing document's active state and participant access, and checks current actor authority for workflow calls. A successful creation stores one Payment Instruction with Clauses at `bindings.instruction`. Repeating creation with the same instruction identity returns `duplicate` without rebuilding it; a different identity occupying the destination is rejected.\n\nChild action connections execute within the instruction by default. `requestAuthorize`, `requestCapture`, `requestVoid` and `requestRefund` request securing funds, completing payment, cancellation before completion and reversal after completion, respectively. `approveRecipient` lets the current payee record recipient approval directly through its authenticated workflow. Other available actions request payee assignment, transaction-detail updates, final-amount resolution, and locking or unlocking completion, reversal or detail updates.\n\nAn explicit connection scope `in: agreement` can source agreement events, changes or embedded documents through the child's `/sources/order` reference; it requires an initialized enclosing document. Request workflows remain in the instruction. Merely declaring these actions neither schedules them nor grants a reader permission to invoke them.\n\nThe instruction exposes guarantor operations for acceptance or rejection, transaction initiation, and responses to recorded requests. `secureFunds`, `completePayment`, `cancelBeforeCompletion` and `reverseAfterCompletion` report successful outcomes for the corresponding financial requests. Responses identify a recorded request using nonempty `requestId`; declined, failed and unknown outcomes require a nonempty `reason`. Acceptance allows an empty request. Instruction rejection requires a reason. A reported `transactionId` must be nonempty and contain neither `/` nor `~`.\n\nUnless replaced, the `method` clause emits `Account Payment Instruction Created` once on initialization and emits `MyOS Execution Requested` when it receives `Payment Requested`. The enclosing clause observes typed child events and emits `Payment Event Received` with the clause, instruction path, original event reference and kind. These notifications retain the original event's meaning; they are not independent confirmation of transfer."
+      },
+      "payout-boundary": {
+        "sources": [
+          "setup",
+          "settlement"
+        ],
+        "text": "This setup creates the ordinary account instruction. A fee, fixed net transfer, or attested debit requires an independently declared payout preparation and matching evidence. Never infer gross debit, fees paid or final settlement from this method or its confirmed capture alone."
+      },
+      "reading-payment-state": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Instruction acceptance, transaction initiation, individual request outcomes and confirmed amounts are separate facts. `payment.completed` represents confirmed completions before refunds; `payment.reversed` represents refunds/reversals. A void is cancellation before completion, not a refund. Requested amounts and reservations are not confirmed transferred amounts.\n\nThe supplied unresolved-request check treats `pending` and `unknown` financial requests, or nonzero `reserved.secure`, `reserved.capture`, `reserved.void` or `reserved.refund`, as unresolved."
+      }
+    }
+  },
+  "sources": {
+    "base": "clause-payment/dist/package.bluepkg!/package-records.json#/HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs/text",
+    "buildInstruction": "myos/dist/package.bluepkg!/package-records.json#/6yYvQ8ARaZWXCrhQKC8Hk8jQRR8VLoHS63n4WmQoY5jg/text",
+    "childProtocol": "myos/dist/package.bluepkg!/package-records.json#/mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM/text",
+    "declared-binding-amount": "blue-exact:HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs#/bindingTypes/amount",
+    "declared-default-amount": "blue-exact:HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs#/defaultBindings/amount",
+    "definition": "myos/dist/package.bluepkg::package-records.json#/9EE7avLv6nw6BPyzeU5ZaZGGsN3wXYynHVstssbMJ4Vt",
+    "exact": "myos/dist/package.bluepkg!/package-records.json#/9EE7avLv6nw6BPyzeU5ZaZGGsN3wXYynHVstssbMJ4Vt/text",
+    "paymentBase": "myos/dist/package.bluepkg!/package-records.json#/HYhMRDJ9ja4ZTy2VvLRTYuNVZxNdwmM6ymU6cuExuACs/text",
+    "publishedCard": "semantics/cards/9EE7avLv6nw6BPyzeU5ZaZGGsN3wXYynHVstssbMJ4Vt.json#/semanticText",
+    "publishedMetadata": "semantics/cards/9EE7avLv6nw6BPyzeU5ZaZGGsN3wXYynHVstssbMJ4Vt.json#/metadata",
+    "settlement": "myos/dist/package.bluepkg!/package-records.json#/6JxhnzsB1jAFtuth47x3pz5ctnjicWmYsBtHHGwTCwxB/text",
+    "setup": "myos/dist/package.bluepkg!/package-records.json#/RXLPXgcyzM1EnFQehbTmGu9uNc12j8LMvZcHCkhrtyo/text",
+    "stateFact-accepted": "publishedMetadata#/stateFacts/4",
+    "stateFact-captureReservation": "publishedMetadata#/stateFacts/13",
+    "stateFact-completedAmount": "publishedMetadata#/stateFacts/7",
+    "stateFact-currency": "publishedMetadata#/stateFacts/1",
+    "stateFact-instructionAmount": "publishedMetadata#/stateFacts/0",
+    "stateFact-payerAccount": "publishedMetadata#/stateFacts/2",
+    "stateFact-recipientAccount": "publishedMetadata#/stateFacts/3",
+    "stateFact-refundReservation": "publishedMetadata#/stateFacts/15",
+    "stateFact-rejected": "publishedMetadata#/stateFacts/5",
+    "stateFact-requestAction": "publishedMetadata#/stateFacts/9",
+    "stateFact-requestAmount": "publishedMetadata#/stateFacts/10",
+    "stateFact-requestStatus": "publishedMetadata#/stateFacts/11",
+    "stateFact-reversedAmount": "publishedMetadata#/stateFacts/8",
+    "stateFact-secureReservation": "publishedMetadata#/stateFacts/12",
+    "stateFact-transactionId": "publishedMetadata#/stateFacts/6",
+    "stateFact-voidReservation": "publishedMetadata#/stateFacts/14"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "initialTerms",
+          "accounts",
+          "payeeApproval"
+        ],
+        "title": "Account-to-account payment"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

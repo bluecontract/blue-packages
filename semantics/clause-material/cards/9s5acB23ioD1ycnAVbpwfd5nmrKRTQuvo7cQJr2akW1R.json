@@ -1,0 +1,488 @@
+{
+  "blueId": "9s5acB23ioD1ycnAVbpwfd5nmrKRTQuvo7cQJr2akW1R",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Catalog Clause",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {
+          "catalogRevision": {
+            "from": "revision"
+          },
+          "key": {
+            "new": "uniqueText"
+          },
+          "lines": {
+            "input": "quoteLineSelections"
+          }
+        },
+        "intent": "quote",
+        "kind": "openForm",
+        "label": "Quote selections",
+        "onUnknown": "omit",
+        "operation": "quote",
+        "purpose": "Match the operation by its exact installed binding under this action, using the actual connection name and request projection. Use this form only when its fields match the exposed request.",
+        "requiresOffer": "currentViewerOccurrenceAndRevision"
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Offer",
+        "value": "offerTitle",
+        "when": {
+          "present": "offerTitle"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Offer description",
+        "value": "offerText",
+        "when": {
+          "present": "offerText"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Current catalogue revision",
+        "value": "revision",
+        "when": {
+          "present": "revision"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Catalogue currency",
+        "value": "currency",
+        "when": {
+          "present": "currency"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "list",
+        "label": "Catalogue items",
+        "value": "entryLabels",
+        "when": {
+          "knownNonempty": "entryLabels"
+        }
+      }
+    ]
+  },
+  "overviewExtension": {
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "display": "metric",
+            "id": "revision",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/products",
+              "from": "binding",
+              "name": "state",
+              "path": "/revision"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "currency",
+            "plane": "current",
+            "read": {
+              "defaultPath": "/products",
+              "from": "binding",
+              "name": "state",
+              "path": "/currency"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "catalogue",
+        "label": "Catalogue",
+        "main": []
+      },
+      {
+        "collection": {
+          "defaultPath": "/products",
+          "from": "binding",
+          "name": "state",
+          "path": "/entries"
+        },
+        "detail": [
+          {
+            "booleanLabels": {
+              "affirmative": "Required",
+              "negative": "Not used on this line"
+            },
+            "display": "setting",
+            "id": "booking-date",
+            "label": "Date on quote line",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/dateRequired"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "limit",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/maxQuantity"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "discount",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/guestDiscountPercent"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "catalogue-item",
+        "label": "Item",
+        "main": [
+          {
+            "display": "metric",
+            "id": "unit-price",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/unitAmountMinor"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "pricing-unit",
+            "plane": "row",
+            "read": {
+              "from": "row",
+              "path": "/pricingUnit"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "catalogPath",
+      "meaning": "Current catalogue revision, currency and entries",
+      "reads": [
+        "revision",
+        "currency"
+      ]
+    },
+    {
+      "atPointer": "quotesPath",
+      "meaning": "Immutable exact-intent quote registry",
+      "reads": []
+    },
+    {
+      "atPointer": "snapshotsPath",
+      "meaning": "Optional frozen quote snapshot registry",
+      "reads": []
+    }
+  ],
+  "reads": {
+    "catalogPath": {
+      "defaultIfOmitted": "/catalog",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    },
+    "currency": {
+      "atPointer": "catalogPath",
+      "from": "document",
+      "path": "/currency",
+      "type": "text"
+    },
+    "entryLabels": {
+      "atPointer": "catalogPath",
+      "from": "document",
+      "path": "/entries",
+      "pickEach": "/label",
+      "type": "map<key,text>"
+    },
+    "itemPricingUnits": {
+      "atPointer": "catalogPath",
+      "from": "document",
+      "path": "/entries",
+      "pickEach": "/pricingUnit",
+      "type": "map<key,text>"
+    },
+    "itemUnitPrices": {
+      "atPointer": "catalogPath",
+      "from": "document",
+      "path": "/entries",
+      "pickEach": "/unitAmountMinor",
+      "type": "map<key,integer>"
+    },
+    "offerText": {
+      "from": "clause",
+      "path": "/parameters/offer/text",
+      "type": "text"
+    },
+    "offerTitle": {
+      "from": "clause",
+      "path": "/parameters/offer/title",
+      "type": "text"
+    },
+    "quotesPath": {
+      "defaultIfOmitted": "/quotes",
+      "from": "clause",
+      "path": "/bindings/quotes",
+      "type": "documentPointer"
+    },
+    "revision": {
+      "atPointer": "catalogPath",
+      "from": "document",
+      "path": "/revision",
+      "type": "integer"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings/quote",
+      "type": "blueValue"
+    },
+    "snapshotFields": {
+      "from": "clause",
+      "path": "/parameters/quoteSnapshot",
+      "type": "map<field,pointer>"
+    },
+    "snapshotsPath": {
+      "from": "clause",
+      "path": "/bindings/quoteSnapshots",
+      "type": "documentPointer"
+    },
+    "supplier": {
+      "atPointer": "catalogPath",
+      "from": "document",
+      "path": "/supplierId",
+      "type": "text"
+    },
+    "termsOfOffer": {
+      "from": "clause",
+      "path": "/parameters/offer",
+      "type": "blueValue"
+    }
+  },
+  "rules": {
+    "amount": {
+      "dependsOn": [
+        "currency",
+        "termsOfOffer",
+        "catalogPath"
+      ],
+      "source": [
+        "line",
+        "select"
+      ],
+      "text": "Each subtotal equals unit price times quantity, multiplied by selected hours for hourly items. Apply the configured percentage to each line, rounding the discount half up to whole minor units, then sum the discounted lines in the quote currency. Descriptive offer prose adds no reservation, payment or availability obligation."
+    },
+    "bounds": {
+      "dependsOn": [
+        "catalogPath"
+      ],
+      "source": [
+        "itemRules",
+        "select",
+        "quote"
+      ],
+      "text": "The optional item quantity ceiling applies when present. Unit price, each line subtotal and the running discounted total are bounded at 1,000,000,000,000 minor units."
+    },
+    "changes": {
+      "dependsOn": [
+        "currency",
+        "supplier",
+        "revision"
+      ],
+      "source": [
+        "replace",
+        "catalogAction"
+      ],
+      "text": "This type exposes validation and quoting. A separate mechanism may use the replacement validator, which requires unchanged currency and supplier and exactly the next revision. Identify that route or state only the effect on retained quotes."
+    },
+    "quote": {
+      "dependsOn": [
+        "routes",
+        "catalogPath",
+        "supplier",
+        "revision"
+      ],
+      "source": [
+        "quote",
+        "itemRules",
+        "select"
+      ],
+      "text": "An installed quote route prices a new key at the current catalogue revision. Select a known item with positive integer quantity. An item marked date-required takes a valid calendar date in 2000–2099; other items forbid dates. Hourly items require an offered duration, while per-unit items forbid one. Item, service date and duration together may occur only once per quote."
+    },
+    "retry": {
+      "dependsOn": [
+        "quotesPath",
+        "revision"
+      ],
+      "source": [
+        "quote"
+      ],
+      "text": "An exact repeat under its original key is a duplicate without repricing, including after the catalogue changes. A different intent under that key is refused. A quote preserves its supplier, revision, currency, priced selections, subtotal, discount and total."
+    },
+    "snapshot": {
+      "dependsOn": [
+        "snapshotFields",
+        "snapshotsPath"
+      ],
+      "source": [
+        "snapshot"
+      ],
+      "text": "If extra snapshot fields are configured, all mapped values must exist. Store them once under the quote key in a separate collection outside the quotes subtree; a missing field or occupied snapshot fails the new quote.",
+      "whenConfigured": {
+        "present": "snapshotFields"
+      }
+    }
+  },
+  "semanticText": {
+    "summary": "This catalogue prices selected items for one supplier in one currency. Each stored quote preserves the prices and selections it reviewed. Catalogue changes require a separately installed route.",
+    "topics": {
+      "catalog-and-configuration": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`bindings.state` points to the catalog, defaulting to `/catalog`. `bindings.quotes` points to the keyed quote collection, defaulting to `/quotes`. Both are required non-root JSON pointers. Optional `bindings.quoteSnapshots` has no default.\n\nThe catalog requires exactly `revision`, `supplierId`, `currency` and `entries`. `revision` is a positive integer; `supplierId` is an identifier. `currency` must be three characters, but validation does not establish that it is a recognized currency code. `entries` is a nonempty dictionary keyed by item identifier.\n\nEach entry requires `label` (1–120 characters), `pricingUnit`, Boolean `dateRequired` and `unitAmountMinor`. Optional fields are `description` (1–2,000 characters), `maxQuantity` (positive integer), `allowedDurationHours`, `guestDiscountPercent` (integer 0–100) and `dateSelectionHint` (1–500 characters, permitted only when `dateRequired` is true). Unrecognized catalog and item fields are rejected.\n\n- `pricingUnit: per_unit` prices the selected quantity; `allowedDurationHours` must be absent or empty.\n- `pricingUnit: per_selected_hour` prices quantity across the selected hours. `allowedDurationHours` must contain distinct positive integers, and the requested duration must be one of them.\n- `unitAmountMinor` uses the catalog currency's minor units. Unit amounts, line subtotals and the running quote total must be integers from 0 through 1,000,000,000,000.\n- Missing `guestDiscountPercent` is treated as zero during pricing. Missing `maxQuantity` supplies no additional item-specific quantity cap.\n\nSupplier identifiers, item identifiers and quote keys must be 1–64 characters, contain neither `/` nor `~`, not begin with `$`, and not equal a reserved name: `name`, `description`, `type`, `itemType`, `keyType`, `valueType`, `value`, `items`, `blueId`, `blue`, `schema`, `constraints`, `mergePolicy`, `properties` or `contracts`.\n\n`parameters.offer` can carry descriptive `title`, `text` and `sections`. These do not participate in the supplied pricing functions."
+      },
+      "display": {
+        "sources": [
+          "mount",
+          "quote",
+          "snapshot"
+        ],
+        "text": "Read a visible stored quote or snapshot at its exact key before showing selected lines, price or time. A missing or masked quote entry on an incomplete collection does not support the claim that no quote exists. Only offer an action if the separate mounted route is actually available to this reader at this document version."
+      },
+      "itemRate": {
+        "sources": [
+          "itemRules",
+          "select"
+        ],
+        "text": "A rate belongs to the same item key as its label and pricingUnit. Match unitAmountMinor to that key and the catalogue currency. Per-selected-hour is a rate per unit per hour. Use the keyed data only in a host that preserves this correlation; flattened collections cannot safely display rate cards or infer quote totals."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "mount",
+          "shell",
+          "quote"
+        ],
+        "text": "Keep each catalogue entry with its documented selection rules. Its quote is a separate, exact keyed record. Selected quote arguments and permission use the current installed route. Complete collection evidence is required to give a catalogue entry count. Stock or slot availability requires a separate authorized source."
+      },
+      "ownership": {
+        "sources": [
+          "mount",
+          "shell"
+        ],
+        "text": "Use the configured catalogue and quote pointers for this occurrence. The default catalogue and quotes are /catalog and /quotes. An optional snapshot binding adds a separate stored projection. Catalogue offer title, prose and section headings are descriptive. Listed entries, their price mode and allowed selection options come from the validated catalogue. Quantity limits do not record stock or live availability. Supplier readiness and availability of a specific slot require their own authorized evidence. Unreadable or incomplete entries cannot support a complete product or price list."
+      },
+      "pricing": {
+        "sources": [
+          "itemRules",
+          "select"
+        ],
+        "text": "Read the actual item names, unit prices, item caps, duration choices, date rule and percentage from the authorized catalogue at the bound address. If the benefit is named a guest discount, the computation applies its percentage to each matching selection without a separate buyer-category check. A three-character currency identifier is validated as text. Preserve any disclosable limits and label unknown required amounts."
+      },
+      "quote": {
+        "sources": [
+          "quote",
+          "line",
+          "snapshot"
+        ],
+        "text": "A new keyed quote requires the current catalogue revision, a valid selection and the corresponding quantity and service selectors. Different service start or duration selections are evaluated under their own price rules when applicable. Store and display the resulting quote using its own currency, line breakdown and minor units. A catalogue price is a rate or listed offer; a quote records a priced selection; an Order and its actual payment are separate records."
+      },
+      "render": {
+        "sources": [
+          "quote",
+          "catalogAction"
+        ],
+        "text": "Lead with the visible offer and its item labels. Use the current revision for a new quote or publication. Group saved quote information by the exact key and its own currency. A selected calendar date is not a confirmed time slot. Do not infer a fixed supplier operation from the supplier identifier."
+      },
+      "repeat": {
+        "sources": [
+          "quote"
+        ],
+        "text": "A quote with the same key and exact original intent returns a duplicate outcome and the key. Its frozen stored amounts remain unchanged, even after a catalogue revision advances. A matching key with different intent is rejected. A different key must pass the then-current revision and selection checks. A duplicate response does not itself return the full quote."
+      },
+      "validation": {
+        "sources": [
+          "init",
+          "shell",
+          "replace"
+        ],
+        "text": "The initialized action validates a complete catalogue with its own supplier identifier, currency string, positive revision and entries, and requires an existing quote dictionary to be empty, allowing it to be absent. Validation creates no quote. The replacement validator checks the next catalogue revision and preserves supplier and currency; its definition is not authorization for a replacement. Follow the installed amendment or replacement route to describe who can change the current catalogue."
+      },
+      "validation-and-quoting": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`validate` runs automatically on `initialized`, once after an accepted execution. It validates the existing catalog and requires the quote collection, if present, to be an empty object. It does not populate the catalog or establish a persisted validation status.\n\n`quote` runs through configured connections; no caller or actor channel is fixed by this type. Workflow connections require an authenticated channel. Connection guards and configured action conditions can prevent execution, so the action's existence does not establish a viewer's permission.\n\nA quote input requires exactly `key`, `catalogRevision` and a nonempty `lines` list. For a new key, `catalogRevision` must match the current catalog revision. Each line requires `itemId` and positive-integer `quantity`, subject to the item's `maxQuantity` if present. Unknown items and additional line fields are rejected.\n\n`serviceDate` is required when `dateRequired` is true and forbidden otherwise. It must be a valid `YYYY-MM-DD` calendar date from 2000 through 2099, including leap-day validation. This validates the date, not service availability. `durationHours` is required for `per_selected_hour` and forbidden for `per_unit`. Repeated selections with the same `itemId`, `serviceDate` and `durationHours` are rejected even if their quantities differ.\n\nPricing records `billableUnits`, the undiscounted `subtotalMinor`, the percentage discount as `discountMinor`, and the discounted `lineTotalMinor`. Discounts are rounded to the nearest minor unit, with halves rounded upward, separately for each line. Quote-level `subtotalMinor`, `discountMinor` and `totalMinor` are the respective sums across its priced lines.\n\nAn accepted new quote stores `intent`, `catalogBlueId`, `catalogRevision`, `supplierId`, `currency`, priced `lines` and the three totals. Lines retain `itemId`, `itemLabel`, optional `itemDescription` and `dateSelectionHint`, `pricingUnit`, `quantity`, `unitAmountMinor`, `guestDiscountPercent`, calculated amounts, and applicable date and duration selections. These are captured quote values, not live catalog lookups.\n\nReusing a key with exactly the stored `intent` returns `duplicate` without repricing, even if the catalog revision has since changed. Different input under that key fails with `QUOTE_KEY_CONFLICT`. A new accepted quote emits a Domain Event with `kind: Quote Created`, `clause`, `quoteKey`, `catalogRevision` and `totalMinor`. The action returns `acceptedNew`; validation failures reject the attempt. Only `acceptedNew` proceeds to connection `after` effects and consumes a `once` connection. No per-quote lifecycle status is stored.\n\nIf `parameters.quoteSnapshot` is supplied, it maps field names to document paths whose existing values are copied into `bindings.quoteSnapshots` under the quote key. That collection must be separate from, and not nested inside, `bindings.quotes`; an existing snapshot or missing source field rejects creation. Without this parameter, no additional snapshot is taken.\n\nThe declared actions provide validation and quoting, with no catalog replacement action. The helper `validateCatalogReplacement` requires the next revision and unchanged supplier and currency, but its presence alone does not authorize a replacement."
+      }
+    }
+  },
+  "sources": {
+    "catalogAction": "clause-commerce/types/catalog-clause.blue",
+    "definition": "clause-commerce/dist/package.bluepkg::package-records.json#/9s5acB23ioD1ycnAVbpwfd5nmrKRTQuvo7cQJr2akW1R",
+    "init": "clause-commerce/types/catalog-functions.blue#/functions/validateInitialCatalog",
+    "itemRules": "clause-commerce/types/catalog-functions.blue#/functions/validateItems",
+    "line": "clause-commerce/types/catalog-functions.blue#/functions/priceLine",
+    "mount": "clause-commerce/types/catalog-clause.blue",
+    "publishedCard": "semantics/cards/9s5acB23ioD1ycnAVbpwfd5nmrKRTQuvo7cQJr2akW1R.json#/semanticText",
+    "publishedMetadata": "semantics/cards/9s5acB23ioD1ycnAVbpwfd5nmrKRTQuvo7cQJr2akW1R.json#/metadata",
+    "quote": "clause-commerce/types/catalog-functions.blue#/functions/createQuote",
+    "replace": "clause-commerce/types/catalog-functions.blue#/functions/validateCatalogReplacement",
+    "select": "clause-commerce/types/catalog-functions.blue#/functions/priceSelections",
+    "shell": "clause-commerce/types/catalog-functions.blue#/functions/validateCatalogState",
+    "snapshot": "clause-commerce/types/catalog-functions.blue#/functions/freezeQuoteSnapshot",
+    "stateFact-catalogCurrency": "publishedMetadata#/stateFacts/2",
+    "stateFact-catalogRevision": "publishedMetadata#/stateFacts/0",
+    "stateFact-dateRequired": "publishedMetadata#/stateFacts/9",
+    "stateFact-durationHours": "publishedMetadata#/stateFacts/19",
+    "stateFact-itemDescription": "publishedMetadata#/stateFacts/4",
+    "stateFact-itemDiscount": "publishedMetadata#/stateFacts/8",
+    "stateFact-itemLabel": "publishedMetadata#/stateFacts/3",
+    "stateFact-itemPrice": "publishedMetadata#/stateFacts/5",
+    "stateFact-lineDiscount": "publishedMetadata#/stateFacts/16",
+    "stateFact-lineSubtotal": "publishedMetadata#/stateFacts/15",
+    "stateFact-lineTotal": "publishedMetadata#/stateFacts/17",
+    "stateFact-maximumQuantity": "publishedMetadata#/stateFacts/7",
+    "stateFact-pricingUnit": "publishedMetadata#/stateFacts/6",
+    "stateFact-quoteCurrency": "publishedMetadata#/stateFacts/10",
+    "stateFact-quoteDiscount": "publishedMetadata#/stateFacts/21",
+    "stateFact-quoteSubtotal": "publishedMetadata#/stateFacts/20",
+    "stateFact-quoteTotal": "publishedMetadata#/stateFacts/22",
+    "stateFact-quotedItemDescription": "publishedMetadata#/stateFacts/12",
+    "stateFact-quotedItemLabel": "publishedMetadata#/stateFacts/11",
+    "stateFact-quotedQuantity": "publishedMetadata#/stateFacts/13",
+    "stateFact-quotedUnitPrice": "publishedMetadata#/stateFacts/14",
+    "stateFact-serviceDate": "publishedMetadata#/stateFacts/18",
+    "stateFact-supplier": "publishedMetadata#/stateFacts/1"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "quote",
+          "amount",
+          "bounds",
+          "retry",
+          "changes",
+          "snapshot"
+        ],
+        "title": "Prices and quotes"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}
