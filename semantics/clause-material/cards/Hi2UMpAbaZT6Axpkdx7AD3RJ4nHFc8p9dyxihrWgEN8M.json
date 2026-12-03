@@ -1,0 +1,194 @@
+{
+  "blueId": "Hi2UMpAbaZT6Axpkdx7AD3RJ4nHFc8p9dyxihrWgEN8M",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Account Transfer Preparation Functions",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": []
+  },
+  "provides": [],
+  "reads": {},
+  "rules": {
+    "available": {
+      "source": [
+        "selectedPrepare",
+        "reserve"
+      ],
+      "text": "A newly accepted preparation emits a payout-opened event carrying the collection, key and requested gross amount. Where a matching Ledger reservation consumes that event, the gross must fit the available commission: accrued minus paid minus already reserved. A new valid key reserves that gross once. The balance limit comes from that connected reservation, so the event alone does not prove that a ledger was debited or money was sent."
+    },
+    "basis": {
+      "source": [
+        "exact",
+        "setup",
+        "rounding"
+      ],
+      "text": "The workflow supplies the payout key and positive gross amount in minor units together with provider account context. Preparation uses the agreed currency, version 1 of the MyOS commission payout fee policy, a fee rate from zero through 9,999 basis points and the declared payer, payee and operator bindings. The fee is rounded to the nearest minor unit with halves rounded up. The payout instruction amount and limit use the resulting positive net amount."
+    },
+    "cancellation": {
+      "source": [
+        "selectedCancel",
+        "frameworkCancel",
+        "cancelCheck",
+        "preflight"
+      ],
+      "text": "The party on the configured cancellation workflow cannot cancel an account-transfer payout through that preparation route. The selected implementation refuses every new cancellation, including before an instruction is attached. It records no cancellation request and releases no reserved amount. Reconciliation of the actual instruction is a separate procedure."
+    },
+    "effect": {
+      "source": [
+        "exact",
+        "reservation",
+        "attestation"
+      ],
+      "text": "Reservation, when connected, uses the gross amount. Subsequent reconciliation of the selected instruction may record gross commission paid, beneficiary net and operator fee separately. The preparation itself neither settles commission nor proves a completed transfer."
+    },
+    "outstanding": {
+      "source": [
+        "reservation",
+        "selectedPrepare",
+        "prepareCheck",
+        "preflight"
+      ],
+      "text": "A new payout may be opened only while the selected ledger has exactly zero reserved. An outstanding reservation blocks another opening even when enough commission remains available. Matching preparation retries can return as duplicates before this test, with no new payout. A conflicting intent for the occupied key is refused."
+    },
+    "validation": {
+      "source": [
+        "exact",
+        "setup"
+      ],
+      "text": "Admission verifies that the candidate preserves the prepared contract. A changed split or account binding does not become an accepted transfer just because it was proposed. Operator identity remains an authority binding and its private reference should stay undisclosed."
+    }
+  },
+  "semanticText": {
+    "summary": "A Documents occurrence selecting this account-transfer definition prepares an instruction for the net transfer. A new payout requires zero already reserved on the selected ledger. This definition refuses a new preparation cancellation.",
+    "topics": {
+      "basis": {
+        "sources": [
+          "exact",
+          "setup",
+          "rounding"
+        ],
+        "text": "The workflow supplies the payout key and positive gross amount in minor units together with provider account context. Preparation uses the agreed currency, version 1 of the MyOS commission payout fee policy, a fee rate from zero through 9,999 basis points and the declared payer, payee and operator bindings. The fee is rounded to the nearest minor unit with halves rounded up. The payout instruction amount and limit use the resulting positive net amount."
+      },
+      "effect": {
+        "sources": [
+          "exact",
+          "reservation",
+          "attestation"
+        ],
+        "text": "Reservation, when connected, uses the gross amount. Subsequent reconciliation of the selected instruction may record gross commission paid, beneficiary net and operator fee separately. The preparation itself neither settles commission nor proves a completed transfer."
+      },
+      "ledgerConnection": {
+        "sources": [
+          "selectedPrepare",
+          "reserve",
+          "result"
+        ],
+        "text": "Read the host preparation’s ledger pointer, collection and workflow caller. Check any reservation listener’s event, collection filter, gross-amount input, key, conditions and target ledger in that document before describing its limit. No matching listener supplies no evidence of a reservation. A different ledger must not be combined with the preparation ledger. Usable account-transfer settlement requires the matching initialized instruction, frozen split, reservation, and its actual outcome; unresolved financial requests defer the result."
+      },
+      "routeOverride": {
+        "sources": [
+          "selectedCancel",
+          "frameworkCancel",
+          "cancelCheck",
+          "preflight"
+        ],
+        "text": "Apply this refusal only to a Documents occurrence selecting this exact definition. The generic Documents cancellation right is replaced on that occurrence. A missing preparation or already attached instruction can fail generic preflight first. An already recorded cancellation request can be a repeat without new effect. None of these branches can initiate a new payout cancellation here. Never present the declared route as an available cancellation action. Independently configured operations on the payment instruction have their own rules."
+      },
+      "validation": {
+        "sources": [
+          "exact",
+          "setup"
+        ],
+        "text": "Admission verifies that the candidate preserves the prepared contract. A changed split or account binding does not become an accepted transfer just because it was proposed. Operator identity remains an authority binding and its private reference should stay undisclosed."
+      }
+    }
+  },
+  "sources": {
+    "attestation": "myos/dist/package.bluepkg!/package-records.json#/6JxhnzsB1jAFtuth47x3pz5ctnjicWmYsBtHHGwTCwxB/text",
+    "cancelCheck": "clause-documents/types/preparation-functions.blue#/functions/checkCancellation",
+    "definition": "myos/dist/package.bluepkg::package-records.json#/Hi2UMpAbaZT6Axpkdx7AD3RJ4nHFc8p9dyxihrWgEN8M",
+    "exact": "myos/dist/package.bluepkg!/package-records.json#/Hi2UMpAbaZT6Axpkdx7AD3RJ4nHFc8p9dyxihrWgEN8M/text",
+    "frameworkCancel": "clause-documents/types/base.blue#/actions/cancel",
+    "preflight": "clause-connections/types/planning-functions.blue#/functions/planConnections",
+    "prepareCheck": "clause-documents/types/preparation-functions.blue#/functions/checkPreparation",
+    "reservation": "myos/dist/package.bluepkg!/package-records.json#/66psawYQET7vymLoTL9Sw9vDArB1Q4h98KiAhsbD2uEv/text",
+    "reserve": "clause-balance/types/target-and-settlement-functions.blue#/functions/reserve",
+    "result": "myos/types/setup.blue#/functions/accountTransferResult",
+    "rounding": "blue-money/dist/package.bluepkg!/package-records.json#/868Uc5RNCk85BMMQpwU6TRUEnt5TTcBQ1Ss8TiUdSU5q/text/functions/roundBps",
+    "selectedCancel": "myos/types/account-transfer-preparation-functions.blue#/functions/sharedCancel",
+    "selectedPrepare": "myos/types/payout-preparation-functions.blue#/functions/sharedPrepare",
+    "setup": "myos/dist/package.bluepkg!/package-records.json#/RXLPXgcyzM1EnFQehbTmGu9uNc12j8LMvZcHCkhrtyo/text"
+  },
+  "taskMaterial": {
+    "terms": {
+      "actionEvidence": {
+        "functions": {
+          "sharedCancel": {
+            "portion": "Account-transfer preparation",
+            "result": "refused",
+            "text": "The party on the configured cancellation workflow cannot cancel an account-transfer payout through that preparation route. The selected implementation refuses every new cancellation, including before an instruction is attached. It records no cancellation request and releases no reserved amount. Reconciliation of the actual instruction is a separate procedure."
+          }
+        }
+      },
+      "preparationFacets": {
+        "process": {
+          "consumer": {
+            "collection": "/bindings/collection",
+            "eventType": "HTAdHVkjPAbr15Mx8L6zcndb7hknyHrdtZoUVnpmAWbq",
+            "group": "/bindings/reserve",
+            "kind": "Commission Payout Opened",
+            "ledgerAt": "/parameters/ledger",
+            "ledgerBinding": "/bindings/state",
+            "transfer": "The connected ledger reserves the gross once for the matching payout. The amount must fit commission accrued less commission paid and already reserved.",
+            "type": "Dm7RSKsudNMdcVcopgKBkyQCjksLdK8ABEqJqL28irt4"
+          },
+          "eligibleRequest": {
+            "untyped": true
+          },
+          "facets": {
+            "before": [
+              "A new account-transfer preparation requires no unresolved payout already reserved on its configured ledger."
+            ],
+            "evidence": [
+              "The agreed fee policy, fee rate, currency, party and account bindings determine the split. The fee rounds to the nearest minor unit, with halves rounded up. Subtracting the fee from gross must leave positive net."
+            ],
+            "invariants": [
+              "Opening a preparation does not establish settlement. Gross reserved commission, beneficiary net and operator fee are different amounts."
+            ],
+            "outcome": [
+              "The new preparation freezes the split and emits the payout opening. The instruction amount and its limit both equal the beneficiary net. The supplied instruction must preserve the prepared split and account bindings."
+            ],
+            "request": [
+              "The request supplies a payout key, a positive whole gross amount in minor currency units, and the required provider account context. It cannot replace child fields, supply a different fee or choose the net transfer."
+            ]
+          },
+          "interface": "documents.preparation"
+        }
+      }
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "basis",
+          "outstanding",
+          "available",
+          "validation"
+        ],
+        "title": "Preparing the payout"
+      },
+      {
+        "rules": [
+          "cancellation",
+          "effect"
+        ],
+        "title": "Cancellation and settlement"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "blueId": "8qMYWPCxh179u4StrVrBUsZh3YwuPz65dXjtDwqSeXoy",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Commercial Terms Negotiation Clause",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {
+          "commissionBps": {
+            "input": "integerBasisPoints"
+          },
+          "exclusive": {
+            "input": "boolean"
+          },
+          "revision": {
+            "from": "revision"
+          }
+        },
+        "intent": "propose",
+        "kind": "openForm",
+        "label": "Propose commercial terms",
+        "onUnknown": "omit",
+        "operation": "propose",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "active",
+                false
+              ]
+            },
+            {
+              "equals": [
+                "frozen",
+                false
+              ]
+            },
+            {
+              "present": "revision"
+            }
+          ]
+        }
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Activation revision",
+        "value": "revision",
+        "when": {
+          "present": "revision"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "slot": "proposalClosure",
+        "text": "Commercial terms changes are closed.",
+        "when": {
+          "any": [
+            {
+              "equals": [
+                "active",
+                true
+              ]
+            },
+            {
+              "equals": [
+                "frozen",
+                true
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Current commission rate (basis points)",
+        "value": "commission",
+        "when": {
+          "present": "commission"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Exclusive agreement",
+        "value": "exclusive",
+        "when": {
+          "present": "exclusive"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "terms",
+      "businessMeaning": "The commission rate and exclusivity last stored in these terms. No payment ledger.",
+      "reads": [
+        "commission",
+        "exclusive"
+      ]
+    }
+  ],
+  "reads": {
+    "active": {
+      "from": "document",
+      "meaning": "Activation flag checked by propose; true blocks further proposals. This action does not activate the document.",
+      "path": "/activation/active",
+      "source": "stateFact-active",
+      "type": "boolean"
+    },
+    "commission": {
+      "atPointer": "terms",
+      "from": "document",
+      "path": "/commissionBps",
+      "type": "integer"
+    },
+    "exclusive": {
+      "atPointer": "terms",
+      "from": "document",
+      "meaning": "Whether the stored proposed terms specify exclusivity; propose requires a Boolean.",
+      "path": "/exclusive",
+      "source": "stateFact-exclusive",
+      "type": "boolean"
+    },
+    "frozen": {
+      "from": "document",
+      "meaning": "Freezing flag checked by propose; true blocks further proposals. This action does not set or clear it.",
+      "path": "/activation/frozen",
+      "source": "stateFact-frozen",
+      "type": "boolean"
+    },
+    "revision": {
+      "from": "document",
+      "meaning": "Revision that a proposal must match; each successful proposal advances it by one.",
+      "path": "/activation/revision",
+      "source": "stateFact-revision",
+      "type": "integer"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings/propose",
+      "type": "map<route,connection>"
+    },
+    "terms": {
+      "defaultIfOmitted": "/terms",
+      "from": "clause",
+      "path": "/bindings/terms",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "effect": {
+      "dependsOn": [
+        "terms"
+      ],
+      "source": [
+        "propose"
+      ],
+      "text": "A successful proposal writes those values immediately at the bound terms location, clears every current activation approval and advances the activation revision once, even for unchanged values. Approval or activation remains separate. Retrying with the prior revision fails."
+    },
+    "newTerms": {
+      "dependsOn": [
+        "routes",
+        "terms"
+      ],
+      "source": [
+        "propose"
+      ],
+      "text": "An installed proposer reviewing the exact document version and matching activation revision may replace the commission rate and exclusivity together, unless active or frozen is true. The request must contain an integer rate from 0 through 10,000 basis points and a boolean exclusivity choice."
+    }
+  },
+  "semanticText": {
+    "summary": "A configured proposal route can replace the current commission and exclusivity terms before activation or freeze. It clears all prior approvals and advances the activation revision.",
+    "topics": {
+      "actor": {
+        "sources": [
+          "contract",
+          "propose",
+          "planner"
+        ],
+        "text": "The action reads the signed request (revision, commissionBps, exclusive). Check each named route, its party in preference to channel, its conditions and before/after steps. A configured route does not itself give the viewer permission. The Partnership Terms Proposed event gives previous and proposed rates, exclusivity and new revision. It records a change of terms, never a commission accrual, payment or settlement currency change."
+      },
+      "view": {
+        "sources": [
+          "propose"
+        ],
+        "text": "Display each readable bound rate in basis points and each readable exclusivity choice at this revision. One hundred basis points equals one percent. An active or frozen flag closes only this negotiation route. Present the actual earlier rate only with prior authorized evidence or the matching event. No pending amendment object exists here."
+      }
+    }
+  },
+  "sources": {
+    "contract": "clause-reseller/types/commercial-terms-negotiation-clause.blue",
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/8qMYWPCxh179u4StrVrBUsZh3YwuPz65dXjtDwqSeXoy",
+    "planner": "clause-connections/types/planning-functions.blue#/functions/planConnections",
+    "propose": "clause-reseller/types/commercial-terms-negotiation-clause.blue#/actions/propose",
+    "publishedMetadata": "semantics/cards/8qMYWPCxh179u4StrVrBUsZh3YwuPz65dXjtDwqSeXoy.json#/metadata",
+    "stateFact-active": "publishedMetadata#/stateFacts/2",
+    "stateFact-exclusive": "publishedMetadata#/stateFacts/1",
+    "stateFact-frozen": "publishedMetadata#/stateFacts/3",
+    "stateFact-revision": "publishedMetadata#/stateFacts/4"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "newTerms",
+          "effect"
+        ],
+        "title": "Revising commission and exclusivity"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

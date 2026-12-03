@@ -1,0 +1,364 @@
+{
+  "blueId": "E6ZYVPbeVB1Tk7iyLKeaKpZmPRHFaw8dor9ns8f1ff39",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Document Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "status",
+        "slot": "childAccess",
+        "text": "Child activation is outstanding.",
+        "when": {
+          "equals": [
+            "childActive",
+            false
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "list",
+        "label": "Document preparation",
+        "value": "itemPhases",
+        "when": {
+          "knownNonempty": "itemPhases"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "destination",
+      "meaning": "Singleton independently prepared document destination",
+      "reads": []
+    }
+  ],
+  "reads": {
+    "childActive": {
+      "atPointer": "destination",
+      "from": "document",
+      "path": "/activation/active"
+    },
+    "destination": {
+      "from": "clause",
+      "path": "/bindings/document",
+      "type": "documentPointer"
+    },
+    "inactiveSelection": {
+      "defaultIfOmitted": false,
+      "from": "clause",
+      "path": "/parameters/selectBeforeActivation",
+      "type": "boolean"
+    },
+    "inputTemplate": {
+      "from": "clause",
+      "path": "/parameters/template",
+      "type": "blueValue"
+    },
+    "itemPhases": {
+      "from": "document",
+      "pathByOccurrence": "/process_{{clauseKey}}/entries",
+      "pickEach": "/status",
+      "source": "items",
+      "type": "map<key,text>"
+    },
+    "mappedParties": {
+      "defaultIfOmitted": {},
+      "from": "clause",
+      "path": "/bindings/parties",
+      "type": "map<party,channel>"
+    },
+    "mode": {
+      "defaultIfOmitted": "inherited",
+      "from": "clause",
+      "path": "/parameters/prepareFor",
+      "type": "text"
+    },
+    "obtain": {
+      "defaultIfOmitted": "create",
+      "from": "clause",
+      "path": "/parameters/obtain",
+      "type": "text"
+    },
+    "provider": {
+      "from": "clause",
+      "path": "/parameters/suppliedBy",
+      "type": "channel"
+    },
+    "slots": {
+      "from": "clause",
+      "path": "/parameters/specialization/dataPaths",
+      "type": "blueValue"
+    },
+    "sourceMap": {
+      "defaultIfOmitted": {},
+      "from": "clause",
+      "path": "/bindings/sources",
+      "type": "blueValue"
+    },
+    "specialization": {
+      "from": "clause",
+      "path": "/parameters/preparationDefinition",
+      "type": "blueValue"
+    },
+    "template": {
+      "from": "clause",
+      "path": "/bindings/template",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "bootstrap": {
+      "dependsOn": [
+        "mode",
+        "inactiveSelection"
+      ],
+      "source": [
+        "baseMode",
+        "admit",
+        "lifecycle"
+      ],
+      "text": "Independent bootstrap permits fresh transports under the agreed participant and reader identities. It requires provision and forbids inherited channels. An explicitly permitted early selection still leaves activation and access outstanding.",
+      "whenConfigured": {
+        "equals": [
+          "mode",
+          "bootstrap"
+        ]
+      }
+    },
+    "cancel": {
+      "dependsOn": [
+        "specialization"
+      ],
+      "source": [
+        "baseCancel",
+        "override",
+        "wireOverride",
+        "denyCancel"
+      ],
+      "text": "Resolve the effective preparation definition and actual cancellation route first. In the base procedure, cancellation before selection records a request for reconciliation. Repeating it creates no second request. Once the child has a selected origin, its own cancellation procedure applies. An override may refuse even before selection. If its meaning is unavailable, leave the cancellation outcome unresolved."
+    },
+    "creation": {
+      "dependsOn": [
+        "obtain",
+        "sourceMap"
+      ],
+      "source": [
+        "lifecycle",
+        "override"
+      ],
+      "text": "Where the effective procedure creates the document, an accepted preparation installs it as selected and cannot leave participant slots for a provider. Activation, named sources and reader access determine usability separately.",
+      "whenConfigured": {
+        "equals": [
+          "obtain",
+          "create"
+        ]
+      }
+    },
+    "progress": {
+      "dependsOn": [
+        "sourceMap",
+        "mappedParties"
+      ],
+      "source": [
+        "admit",
+        "lifecycle"
+      ],
+      "text": "Admission can require a current host grant, each incoming party’s consent and access. Decline or a changed revision can block it or require new approval. A selected child is usable only while its identity, activation, named sources and reader coverage satisfy the checks."
+    },
+    "provision": {
+      "dependsOn": [
+        "obtain",
+        "provider",
+        "mappedParties",
+        "slots"
+      ],
+      "source": [
+        "lifecycle",
+        "admit",
+        "override"
+      ],
+      "text": "Where independent provision applies, the named provider must respond to the exact request and frozen requirement with an initialized matching child. Only declared slots may be filled. Clause policy, mapped parties, approval requirements, sources and initialized identity must match. A different child cannot replace the selected one.",
+      "whenConfigured": {
+        "equals": [
+          "obtain",
+          "provide"
+        ]
+      }
+    },
+    "requirement": {
+      "dependsOn": [
+        "mappedParties",
+        "inputTemplate",
+        "specialization"
+      ],
+      "source": [
+        "baseMode",
+        "lifecycle",
+        "override"
+      ],
+      "text": "One document occupies this destination. The ordinary procedure requires a nonempty party mapping and a free destination. An exact retry retains the first requirement. Different request, fields, values, template or configuration under the same key conflicts. State the child purpose and mapped participants from the effective requirement."
+    }
+  },
+  "semanticText": {
+    "summary": "One prepared document has a frozen requirement, its own selected origin and a readiness decision. The installed preparation definition governs the effective checks and cancellation result.",
+    "topics": {
+      "business-processing": {
+        "sources": [
+          "definition",
+          "publishedCard"
+        ],
+        "text": "The sole item has a preparation request, a candidate origin, a selected origin, and a usability decision. Follow their distinct records. A created/provided child must satisfy the prepared requirements and participant identities. A selected child can still await access, consent or a named source. Describe the current outstanding requirement only when that requirement is readable for this child."
+      },
+      "configuration": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `bindings.document` is the required destination: a non-root JSON Pointer in the document where this clause executes. It has no default path and is registered for embedding. `cardinality` is fixed to `single`; preparation accepts only `key: \"single\"`, which is also the input default.\n- `bindings.parties` is an object containing explicit child-party mappings. Its binding default is `{}`, but preparation rejects an empty mapping. The template must contain the required Activation clause and be uninitialized. Detailed mapping-value validation is delegated to inherited functions not supplied here.\n- `bindings.template` is an optional non-root pointer whose value is snapshotted during planning. `parameters.template`, when present, takes precedence over that snapshot. No template default is established.\n- `bindings.sources` defaults to `{}` and maps declared source aliases to document paths or `self`. Mappings must cover the declarations collected from the template’s `sources` and its clauses’ `parameters.sources`; conflicting declarations are rejected. Named sources must be initialized, active and match their declarations. Their process identities are pinned. The alternative `parameters.sourcePaths` supplies source references directly; it cannot be combined with nonempty `bindings.sources`. An empty source path denotes the executing document.\n\n`parameters.obtain` defaults to `create`. Creation writes the prepared document to the destination and records it as `selected`. With `obtain: \"provide\"`, preparation records `awaiting_provider` and emits a request to the nonempty `parameters.suppliedBy` party. `parameters.suppliedParties` identifies party slots for the supplier to resolve; it defaults to an empty list and is prohibited with creation.\n\nOmitting `parameters.prepareFor` uses inherited preparation. Its only accepted explicit value is `bootstrap`, which requires `obtain: \"provide\"`, forbids `inheritChannels`, and requires a template without `timelineAccess` or Activation `accessPaths`. This mode allows fresh transports while checking the mapped parties’ actors, representatives and reader identities; it does not itself initialize or approve the supplied document. `parameters.selectBeforeActivation` defaults to false. Setting it to true permits selection before candidate activation, subject to unchanged selection configuration and the remaining checks; usability still requires activation.\n\nPreparation inputs `fields` and `values` default to `{}`. `parameters.allowedFields` permits selected top-level field replacements, excluding reserved structural and executable fields. `parameters.fieldPaths` maps `values` names to existing constrained template slots outside reserved paths. `parameters.specialization.dataPaths` declares additional supplier-filled data slots; paths must exist, avoid reserved areas and not overlap. Provided data must satisfy its constraints and remain unchanged between initialization and the supplied publication. `parameters.inheritChannels` copies only explicit participant channels and rejects template conflicts. `parameters.identityChildren` identifies uninitialized nested templates that receive derived instance identities. `parameters.privateTerms` freezes named terms from configured fields or an existing snapshot selected through `stored.collection` and the input path `stored.key`; each configured snapshot source must exist at its bound path.\n\nThe default `Document Preparation Functions` add no domain terms, accept the domain-specific candidate check and return no domain next-action descriptions. Shared validation still applies. `parameters.preparationDefinition` can replace the computation definition with another Compute Definition; its behavior depends on that definition."
+      },
+      "destination": {
+        "sources": [
+          "mount",
+          "base",
+          "prepare"
+        ],
+        "text": "A singleton has a document destination and can default a missing key to the single entry. Read the occurrence's destination and preparation state. A document name, request or reference only shows the evidence actually at hand; it does not show an active or usable attachment."
+      },
+      "effectiveBehavior": {
+        "sources": [
+          "effective",
+          "configure",
+          "denyingSpecialization"
+        ],
+        "text": "Read the effective preparation definition for this occurrence before promising any prepare, provide or cancel effect. An authored preparationDefinition can replace the implementation while retaining the stock operation names and preflight shape. An unresolved or masked override leaves its outcome unknown. For example, the exact account-transfer preparation module refuses new cancellation of that preparation. A passed public preflight or visible operation is not proof of its eventual effect."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "A process status of cancellation_requested records a request only. Confirm a terminal cancellation from a matching disposition. Private fields are frozen by the effective snapshot function; the viewer may only see the values authorized for this document."
+      },
+      "expires": {
+        "sources": [
+          "cancel",
+          "effective",
+          "configure"
+        ],
+        "text": "With the published base sharedCancel implementation and the applicable checks, cancellation before selection records only a cancellation request for that preparation. A matching retry adds no new request. A selected child cannot be cancelled this way. Check the effective preparation definition and its connected route before describing a cancellation path or showing an action; an override can refuse it."
+      },
+      "operations-and-outcomes": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Configured action connections determine the triggers and actor channels for `prepare`, `provide`, `cancel` and `resume`; declaring these actions does not authorize a particular person. A connection’s `when` can skip a trigger, while failed requirements or configured action conditions reject it. The inherited `prepare`, `provide` and `cancel` connections run preflight checks. A duplicate preflight outcome stops that connection before its action body and connection hooks; `after` hooks run only for `acceptedNew` execution outcomes.\n\n**`prepare`** requires a nonempty party mapping and an unoccupied destination. `requestId` must be nonempty and defaults to the singleton key. The preparation intent records the configuration, template, request identifier, fields and values. Repeating the same intent is recognized as a duplicate; changing it for an existing entry is rejected. Successful preparation stores the prepared requirement and its `requirementRef`. A provision request records what is sought; it does not confirm delivery, activation or usability.\n\n**`provide`** requires an existing preparation with `obtain: \"provide\"`. The caller’s channel must match `supplier`; `inResponseTo` and `requirementRef` must match the recorded request. The supplied `document` must be an initialized publication. Its initialization source, effective clause policy, party identities, approval requirements and permitted specialization slots are checked against the prepared requirement, with the defined bootstrap normalization where applicable. Changed provider data, undeclared parties, inappropriate scope and replacement of a pinned candidate or selected identity are rejected.\n\nA valid candidate may still await progress. `awaiting_activation` waits for candidate Activation; `linking` waits for required source links, active sources and party coverage. When a host-source relationship needs additional participants, `admission_pending` depends on a matching admission grant, every proposed party’s consent, the current host Activation revision and sufficient access. A decline produces `admission_denied`; a changed revision produces `reapproval_required`. The supplied rebase helper requires exact-document review by a configured admission approver and the current `admissionRef`; it resets consent scope and returns the entry to `awaiting_provider` for renewed provision. `installing` precedes confirmed host-roster coverage, after which the entry returns to `linking`. Complete admission-operation wiring and consent-recording guards are not supplied.\n\nA candidate’s intermediate `ready` result causes attachment and a stored `selected` status. The emitted admission labels `admitted` and `reprovision_required` are not stored entry statuses in these functions.\n\n**`resume`** and installed destination-change, embedded-event and host-Activation handlers refresh selected entries. Once the selected document is initialized, refresh verifies its original process identity. It records `usable` only when the selected document is active, named sources are ready and applicable root-source reader checks pass. Entering `usable` emits `Document Attached`. Losing readiness can return the entry to `selected` and clear `nextActions`; attachment is therefore a readiness transition, not permanent completion. The default domain hook supplies no next actions.\n\n**`cancel`** requires an existing entry without `documentOrigin`. It records `cancellation_requested` and emits a cancellation request; repetition is a duplicate. A selected document requires domain-specific cancellation. The supplied cancellation code does not confirm completed cancellation. Provision guards also recognize `cancelled`, but its transition is not shown.\n\nThe plan additionally provides party-channel registration of one to sixteen initialized Timeline Access publications. Registration requires exact-document review by a current host party lead and validates initialization, provider history and executable policy. It embeds access evidence; permission changes remain provider-owned."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "mount",
+          "provide",
+          "refresh",
+          "registryPaths",
+          "registryKeys"
+        ],
+        "text": "Use the one authorized preparation entry of this single destination. It can wait for a provider, be selected or become usable. Do not inspect the independent child from its reference. An unresolved child or masked preparation status stays unknown."
+      },
+      "procedure": {
+        "sources": [
+          "override",
+          "wireOverride",
+          "baseMode"
+        ],
+        "text": "Apply the effective definition independently to each invoked action and hook. A local preparationDefinition takes priority over the type action definition. Inline/ref-only and inherited replacements may specialize or replace base checks. Name only the externally connected actors and routes. Authored inline template takes priority over the bound template snapshot. Only a proven omission permits a default."
+      },
+      "provision": {
+        "sources": [
+          "prepare",
+          "provide",
+          "refresh"
+        ],
+        "text": "Provide mode needs the configured provider and the same prepared original document. Creation has its own flow. An accepted request can wait, and a selected child can still be inactive or lack source readiness. Refresh can change readiness without choosing a new child."
+      },
+      "recorded-state": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Preparation entries live under `/process_{clauseKey}/entries`, separately from the embedded document at `bindings.document`. Planning initializes the entry dictionary to `{}`. Each entry retains the acquisition mode, supplier, request and requirement references. `candidateOrigin` identifies a reviewed candidate; `documentOrigin` identifies the selected process. Admission references, consent decisions and Activation revisions describe participant admission rather than child commercial approval. Missing runtime values are unknown; input defaults do not supply missing state."
+      },
+      "render": {
+        "sources": [
+          "lifecycle",
+          "admit"
+        ],
+        "text": "Use readable preparation phases for this occurrence. awaiting_provider is waiting for the named provider, awaiting_activation for candidate approval/activation, admission_pending for consent, linking for access, selected for attachment and usable for verified use. cancellation_requested means a request was recorded. Preserve each visible entry independently and flag partial coverage. Do not show registry hash keys or infer identities or missing documents. Child operations stay in their own scope."
+      },
+      "stateEvidence": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "A live value under the bound destination describes that locally visible child. A child that is active can still await the host’s source and reader requirements. A missing or hidden child or status gives no evidence that preparation failed."
+      }
+    }
+  },
+  "sources": {
+    "admit": "clause-documents/types/admission-functions.blue",
+    "base": "clause-documents/types/base.blue",
+    "baseCancel": "clause-documents/types/preparation-functions.blue#/functions/sharedCancel",
+    "baseMode": "clause-documents/types/base.blue",
+    "cancel": "clause-documents/types/preparation-functions.blue#/functions/sharedCancel",
+    "configure": "clause-documents/types/preparation-plan.blue#/functions/configurePreparationActions",
+    "declared-binding-parties": "blue-exact:BnXwxoNqzFwzRq44HzuR8aV2jjsHaj89gFQTEmaxSxQ#/bindingTypes/parties",
+    "declared-binding-sources": "blue-exact:BnXwxoNqzFwzRq44HzuR8aV2jjsHaj89gFQTEmaxSxQ#/bindingTypes/sources",
+    "declared-default-parties": "blue-exact:BnXwxoNqzFwzRq44HzuR8aV2jjsHaj89gFQTEmaxSxQ#/defaultBindings/parties",
+    "declared-default-sources": "blue-exact:BnXwxoNqzFwzRq44HzuR8aV2jjsHaj89gFQTEmaxSxQ#/defaultBindings/sources",
+    "definition": "clause-documents/dist/package.bluepkg::package-records.json#/E6ZYVPbeVB1Tk7iyLKeaKpZmPRHFaw8dor9ns8f1ff39",
+    "denyCancel": "myos/types/account-transfer-preparation-functions.blue#/functions/sharedCancel",
+    "denyingSpecialization": "myos/types/account-transfer-preparation-functions.blue#/functions/sharedCancel",
+    "effective": "clause-documents/types/preparation-plan.blue#/functions/prepareDefinitionPath",
+    "items": "clause-documents/types/preparation-functions.blue#/functions/itemPath",
+    "lifecycle": "clause-documents/types/preparation-functions.blue",
+    "mount": "clause-documents/types/document.blue",
+    "override": "clause-documents/types/preparation-plan.blue#/functions/prepareDefinitionPath",
+    "prepare": "clause-documents/types/preparation-functions.blue#/functions/sharedPrepare",
+    "provide": "clause-documents/types/preparation-functions.blue#/functions/checkProvision",
+    "publishedCard": "semantics/cards/E6ZYVPbeVB1Tk7iyLKeaKpZmPRHFaw8dor9ns8f1ff39.json#/semanticText",
+    "publishedMetadata": "semantics/cards/E6ZYVPbeVB1Tk7iyLKeaKpZmPRHFaw8dor9ns8f1ff39.json#/metadata",
+    "refresh": "clause-documents/types/preparation-functions.blue#/functions/sharedRefresh",
+    "registryKeys": "clause-documents/types/preparation-functions.blue#/functions/itemPath",
+    "registryPaths": "clause-documents/types/preparation-functions.blue#/functions/processStatePath",
+    "stateFact-acquisitionMode": "publishedMetadata#/stateFacts/1",
+    "stateFact-admissionActivationRevision": "publishedMetadata#/stateFacts/10",
+    "stateFact-admissionReference": "publishedMetadata#/stateFacts/8",
+    "stateFact-admittedRevision": "publishedMetadata#/stateFacts/11",
+    "stateFact-candidateOrigin": "publishedMetadata#/stateFacts/6",
+    "stateFact-embeddedDocumentActive": "publishedMetadata#/stateFacts/12",
+    "stateFact-participantConsent": "publishedMetadata#/stateFacts/9",
+    "stateFact-preparationMode": "publishedMetadata#/stateFacts/2",
+    "stateFact-preparationStatus": "publishedMetadata#/stateFacts/0",
+    "stateFact-recordedNextActionCount": "publishedMetadata#/stateFacts/13",
+    "stateFact-requestReference": "publishedMetadata#/stateFacts/4",
+    "stateFact-requirementReference": "publishedMetadata#/stateFacts/5",
+    "stateFact-selectedOrigin": "publishedMetadata#/stateFacts/7",
+    "stateFact-supplier": "publishedMetadata#/stateFacts/3",
+    "wireOverride": "clause-documents/types/preparation-plan.blue#/functions/configurePreparationActions"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "requirement",
+          "creation",
+          "provision",
+          "bootstrap",
+          "progress",
+          "cancel"
+        ],
+        "title": "Required document"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

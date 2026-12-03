@@ -1,0 +1,1234 @@
+{
+  "blueId": "DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Payment Request Actions",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Payment target",
+        "value": "target",
+        "when": {
+          "present": "target"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending authorization",
+        "value": "reservedSecure",
+        "when": {
+          "present": "reservedSecure"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending collection",
+        "value": "reservedCapture",
+        "when": {
+          "present": "reservedCapture"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending refund",
+        "value": "reservedRefund",
+        "when": {
+          "present": "reservedRefund"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending release",
+        "value": "reservedVoid",
+        "when": {
+          "present": "reservedVoid"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "cancellation",
+        "text": "Release requested. Confirmation is pending.",
+        "when": {
+          "equals": [
+            "cancellationPending",
+            true
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "lockedCollection",
+        "text": "Collection is locked.",
+        "when": {
+          "equals": [
+            "captureLocked",
+            true
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "lockedRefund",
+        "text": "Refunds are locked.",
+        "when": {
+          "equals": [
+            "refundLocked",
+            true
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Funds held",
+        "value": "secured",
+        "when": {
+          "present": "secured"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Collected",
+        "value": "completed",
+        "when": {
+          "present": "completed"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Refunded",
+        "value": "reversed",
+        "when": {
+          "present": "reversed"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "accepted": {
+      "from": "document",
+      "meaning": "Guarantor accepted the instruction; financial requests also require transaction initiation.",
+      "path": "/payment/accepted",
+      "source": "stateFact-accepted",
+      "type": "boolean"
+    },
+    "approveRecipientBindings": {
+      "from": "clause",
+      "path": "/bindings/approveRecipient",
+      "source": "actions",
+      "type": "map"
+    },
+    "cancellationPending": {
+      "from": "document",
+      "meaning": "Void awaits a definitive guarantor outcome; blocks secure, capture and another void even for zero amount.",
+      "path": "/payment/cancellationPending",
+      "source": "stateFact-cancellationPending",
+      "type": "boolean"
+    },
+    "captureLocked": {
+      "from": "document",
+      "meaning": "Guarantor-controlled lock preventing new capture requests; a lock request alone does not set it.",
+      "path": "/payment/locks/capture",
+      "source": "stateFact-captureLocked",
+      "type": "boolean"
+    },
+    "closed": {
+      "from": "document",
+      "meaning": "Successful void closed further financial requests except refunds; does not mean captures were refunded.",
+      "path": "/payment/closed",
+      "source": "stateFact-closed",
+      "type": "boolean"
+    },
+    "completed": {
+      "from": "document",
+      "path": "/payment/completed",
+      "source": "stateFact-completed",
+      "type": "money-minor"
+    },
+    "currency": {
+      "from": "document",
+      "meaning": "Instruction currency for financial amounts, reservations and emitted payment events.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-currency",
+      "type": "currency"
+    },
+    "detailsLocked": {
+      "from": "document",
+      "meaning": "Guarantor-controlled lock preventing application of payee and transaction-details changes.",
+      "path": "/payment/locks/details",
+      "source": "stateFact-detailsLocked",
+      "type": "boolean"
+    },
+    "finalResolved": {
+      "from": "document",
+      "meaning": "Guarantor resolved the final target amount; later resolution cannot change that amount.",
+      "path": "/payment/finalResolved",
+      "source": "stateFact-finalResolved",
+      "type": "boolean"
+    },
+    "payee": {
+      "from": "document",
+      "meaning": "Selected recipient channel; capture requires a selection, and only this channel can approve receipt.",
+      "path": "/payment/payeeChannel",
+      "source": "stateFact-payee",
+      "type": "text"
+    },
+    "recipientApproved": {
+      "from": "document",
+      "meaning": "Current recipient approved through its workflow; changing payee resets approval.",
+      "path": "/payment/recipientApproved",
+      "source": "stateFact-recipientApproved",
+      "type": "boolean"
+    },
+    "refundLocked": {
+      "from": "document",
+      "meaning": "Guarantor-controlled lock preventing new refund requests; a lock request alone does not set it.",
+      "path": "/payment/locks/refund",
+      "source": "stateFact-refundLocked",
+      "type": "boolean"
+    },
+    "rejected": {
+      "from": "document",
+      "meaning": "Guarantor rejected the instruction; it cannot later be accepted or request control changes.",
+      "path": "/payment/rejected",
+      "source": "stateFact-rejected",
+      "type": "boolean"
+    },
+    "requestAuthorizeBindings": {
+      "from": "clause",
+      "path": "/bindings/requestAuthorize",
+      "source": "actions",
+      "type": "map"
+    },
+    "requestCaptureBindings": {
+      "from": "clause",
+      "path": "/bindings/requestCapture",
+      "source": "actions",
+      "type": "map"
+    },
+    "requestRefundBindings": {
+      "from": "clause",
+      "path": "/bindings/requestRefund",
+      "source": "actions",
+      "type": "map"
+    },
+    "requestVoidBindings": {
+      "from": "clause",
+      "path": "/bindings/requestVoid",
+      "source": "actions",
+      "type": "map"
+    },
+    "reservedCapture": {
+      "from": "document",
+      "path": "/payment/reserved/capture",
+      "source": "stateFact-reservedCapture",
+      "type": "money-minor"
+    },
+    "reservedRefund": {
+      "from": "document",
+      "path": "/payment/reserved/refund",
+      "source": "stateFact-reservedRefund",
+      "type": "money-minor"
+    },
+    "reservedSecure": {
+      "from": "document",
+      "path": "/payment/reserved/secure",
+      "source": "stateFact-reservedSecure",
+      "type": "money-minor"
+    },
+    "reservedVoid": {
+      "from": "document",
+      "path": "/payment/reserved/void",
+      "source": "stateFact-reservedVoid",
+      "type": "money-minor"
+    },
+    "reversed": {
+      "from": "document",
+      "path": "/payment/reversed",
+      "source": "stateFact-reversed",
+      "type": "money-minor"
+    },
+    "secured": {
+      "from": "document",
+      "path": "/payment/secured",
+      "source": "stateFact-secured",
+      "type": "money-minor"
+    },
+    "target": {
+      "from": "document",
+      "meaning": "Payment target in /paymentTerms/currency minor units; initially paymentTerms.amountMinor.",
+      "path": "/payment/targetMinor",
+      "source": "stateFact-target",
+      "type": "money-minor"
+    },
+    "transaction": {
+      "from": "document",
+      "meaning": "Guarantor-attached transaction identifier; one instruction represents one transaction.",
+      "path": "/payment/transactionId",
+      "source": "stateFact-transaction",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "authority": {
+      "source": [
+        "actions",
+        "guarantor"
+      ],
+      "text": "Financial and control requests operate only through connected routes. The connection chooses the trigger, acting channel and supplied arguments. Automatic sources impose no duty on a participant. The guarantor separately reports financial or control outcomes."
+    },
+    "capture": {
+      "dependsOn": [
+        "requestCaptureBindings"
+      ],
+      "source": [
+        "actions",
+        "ledger",
+        "guarantor"
+      ],
+      "text": "Collection requires an accepted, initiated, open instruction without pending cancellation, a selected payee, any required recipient approval, an open capture gate, unlocked collection, enough unreserved hold and room under the target. A request reserves the amount; successful confirmation consumes held funds and increases gross collections.",
+      "whenConfigured": {
+        "present": "requestCaptureBindings"
+      }
+    },
+    "recipient": {
+      "source": [
+        "actions",
+        "ledger",
+        "guarantor"
+      ],
+      "text": "Only a workflow on the current nonempty payee channel can directly approve the recipient. Matching approval is a duplicate. Other controls propose a payee, final amount, details or lock; a matching guarantor decision is needed to apply them."
+    },
+    "refund": {
+      "dependsOn": [
+        "requestRefundBindings"
+      ],
+      "source": [
+        "actions",
+        "ledger",
+        "guarantor"
+      ],
+      "text": "A refund may be requested against an accepted, initiated instruction even after closure, while refunds are unlocked. The amount cannot exceed confirmed collections less earlier reversals and reserved refunds. A confirmed refund increases cumulative reversals.",
+      "whenConfigured": {
+        "present": "requestRefundBindings"
+      }
+    },
+    "release": {
+      "dependsOn": [
+        "requestVoidBindings"
+      ],
+      "source": [
+        "actions",
+        "ledger",
+        "guarantor"
+      ],
+      "text": "Release must cover the entire remaining authorization, including an allowed zero, with no competing secure, capture or release reservations or pending cancellation. A new release marks cancellation pending. Success clears the hold and closes further charges; definitive failure or decline clears the pending cancellation.",
+      "whenConfigured": {
+        "present": "requestVoidBindings"
+      }
+    },
+    "retry": {
+      "source": [
+        "actions",
+        "ledger",
+        "guarantor"
+      ],
+      "text": "A new financial request requires a nonempty request identifier and an integer amount in instruction minor units. An unchanged financial intent retried under the same identifier reserves nothing twice. Conflicting reuse is refused. An unknown financial outcome keeps the reservation pending reconciliation; a definitive report releases it."
+    },
+    "secure": {
+      "dependsOn": [
+        "requestAuthorizeBindings"
+      ],
+      "source": [
+        "actions",
+        "ledger"
+      ],
+      "text": "Authorization reserves room under the payment target after completed collections, remaining holds and outstanding authorization reservations. It requires an accepted, initiated, open reservation-compatible instruction without a pending cancellation.",
+      "whenConfigured": {
+        "present": "requestAuthorizeBindings"
+      }
+    }
+  },
+  "semanticText": {
+    "summary": "Mount reusable actions that ask the guarantor for financial or control work.",
+    "topics": {
+      "composing-the-overview": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "Group the confirmed balances by the identity of this payment instruction. The secured balance is the hold that remains; completed and reversed are separate cumulative confirmations. Pending requests describe amounts reserved for their own operation. Actions need an offered operation for the current viewer and exact arguments. Other clauses using this same payment state contribute qualifications to this one panel."
+      },
+      "connection-configuration": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Inherited `bindings` connect the named actions to `workflow`, `event`, `channel`, `embedded`, `collection`, `change`, `initialized`, `activated` or `timer` sources. No participant channel is fixed by this type. Workflow `party` overrides `channel`; `input` defaults to false. Arguments combine action defaults, the trigger when `input` is true, and connection `params`, followed by `inputParams` and `documentParams` projections.\n\nA false connection `when` skips execution. `parameters.conditions` and applicable `conditionGroups` must pass; individual conditions default to true, while a group's missing `condition` defaults to false. `connectionProfiles` supply shared `params` or `when` and cannot be combined with local versions of those fields. `before` runs before the action; `after` and a `once` connection's fired marker run only for `acceptedNew`, not duplicates. `once` defaults to false. `requireExactDocumentVersion: true` requires an exactly reviewed workflow call.\n\nTimers use either an absolute Unix-microsecond `timestamp` or timestamped `afterEvent` plus positive integer `delayMs`. Relative `policy` defaults to `first`; `latest` permits replacement. `cancelOn` requests cancellation. Scheduling does not establish firing and requires the supported Time runtime. Changed clause configuration requires a new clause key."
+      },
+      "control-requests-and-recipient-approval": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`requestPayeeAssignment` proposes `payeeRef`, which must occur in `paymentTerms.allowedPayees`. `requestTransactionDetailsUpdate` proposes an object in `transactionDetails`. `requestFinalAmountResolution` proposes integer `finalAmount` between zero and `paymentTerms.limitMinor`, in the instruction currency's minor units.\n\n`requestPaymentCompletionLock` and `requestPaymentCompletionUnlock` propose changes to the capture lock; `requestPaymentReversalLock` and `requestPaymentReversalUnlock` address refunds; `requestTransactionDetailsUpdateLock` and `requestTransactionDetailsUpdateUnlock` address payment details.\n\nThese actions use `requestId`, apply the same payment-method restriction, and reject changes to a rejected instruction. They record the complete proposal in `payment.controlRequests` as `pending` and emit a request. An identical repeated proposal is a duplicate; conflicting reuse is rejected. They do not themselves change the payee, final amount, details or locks.\n\nGuarantor approval applies the proposal subject to execution-time checks. Payee changes require unlocked details, a declared recipient channel, and no completed or reserved capture; changing payee clears recipient approval. Details updates require unlocked details. Final amount resolution cannot fall below completed plus reserved capture, exceed the limit, or change an already resolved target. Failed or declined decisions leave the proposed configuration unapplied.\n\n`approveRecipient` directly records approval only through a workflow on the current nonempty `payeeChannel`. Repeated approval is a duplicate. A callable connection alone establishes neither a viewer's permission nor a personal obligation."
+      },
+      "financial-requests": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `requestAuthorize` requests `secure`: reserve capacity to secure funds.\n- `requestCapture` requests `capture`: complete payment from secured funds.\n- `requestRefund` requests `refund`: reverse previously completed payment.\n- `requestVoid` requests `void`: release the entire remaining secured authorization and close further charges if confirmed.\n\nEach requires a nonempty `requestId` without `/` or `~`. `amount` takes precedence over `amountMinor`. Amounts are integers in minor units of `/paymentTerms/currency`, positive and at most 1,000,000,000,000; a void may be zero. If neither amount field is supplied for a void, execution uses the existing request's amount on retry, otherwise the current secured balance. `reason` defaults to an empty string.\n\nRequests require an accepted instruction and an attached `transactionId`. The supported `paymentTerms.method` values are `reservation`, `card` and `myos-customer`; absence defaults to `reservation` during this check. Closed instructions permit refunds only. Capture and refund respect their respective locks. A pending cancellation prevents new secure and capture requests.\n\nSecuring is limited by `targetMinor`, cumulative completed payments, remaining secured funds and outstanding secure reservations. Capture requires a selected payee, recipient approval when `recipientApprovalRequired` is true, sufficient unreserved secured funds, and room within the target. A configured `captureGate` must point to `true`. Refunds are limited by completed payments after confirmed reversals and outstanding refund reservations. Void requires no outstanding secure, capture or void amount reservations and must release all remaining secured funds; another pending cancellation blocks it.\n\nAn accepted new request is recorded in `payment.requests` with `status: pending`, increases the corresponding `reserved` amount, and emits its request event. A void also sets `cancellationPending`. Repeating the same financial intent under the same identifier is a duplicate without another reservation or event; changing its action, amount or reason is rejected. Financial and control requests cannot share identifiers."
+      },
+      "requests-and-confirmed-state": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Request emission and the action result `acceptedNew` mean local acceptance, not external payment completion. Guarantor responses are correlated by `requestId`. Financial outcomes are `succeeded`, `declined`, `failed` or `unknown`; `unknown` retains the reservation pending reconciliation. Definitive outcomes release it. Matching repeated responses are idempotent; conflicting terminal responses are rejected.\n\nSuccessful securing increases `secured`; successful capture reduces it and increases cumulative `completed`; successful refund increases cumulative `reversed`. `completed` is not net of refunds. Successful void clears remaining `secured` and sets `closed`; it is not a refund. A definitive void outcome clears `cancellationPending`, including failure or decline. Control requests await the guarantor's matching decision: payee and final amount support success or decline, details also support failure, and lock changes support success or failure.\n\nInitialization is separate from this library. When it runs, balances and reservations start at zero, lifecycle and lock flags at false, and `targetMinor` comes from `paymentTerms.amountMinor`. Missing state does not establish these defaults."
+      }
+    }
+  },
+  "sources": {
+    "actions": "payment-instruction/dist/package.bluepkg!/package-records.json#/8SyArpLrA57CwG1jdVJWxEMdtKDgnAcrnNM1sMs7LJoS/text",
+    "definition": "payment-instruction/dist/package.bluepkg::package-records.json#/DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp",
+    "exact": "payment-instruction/dist/package.bluepkg!/package-records.json#/DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp/text",
+    "guarantor": "payment-instruction/dist/package.bluepkg!/package-records.json#/ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh/text",
+    "input": "payment-instruction/dist/package.bluepkg!/package-records.json#/DnMjbJesrNHxTVuuwzapycnd5cfJ4raYGdAXWG2gYQ8U/text",
+    "ledger": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/request",
+    "publishedCard": "semantics/cards/DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp.json#/semanticText",
+    "publishedMetadata": "semantics/cards/DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp.json#/metadata",
+    "stateFact-accepted": "publishedMetadata#/stateFacts/0",
+    "stateFact-cancellationPending": "publishedMetadata#/stateFacts/12",
+    "stateFact-captureLocked": "publishedMetadata#/stateFacts/16",
+    "stateFact-closed": "publishedMetadata#/stateFacts/13",
+    "stateFact-completed": "publishedMetadata#/stateFacts/6",
+    "stateFact-currency": "publishedMetadata#/stateFacts/4",
+    "stateFact-detailsLocked": "publishedMetadata#/stateFacts/18",
+    "stateFact-finalResolved": "publishedMetadata#/stateFacts/19",
+    "stateFact-payee": "publishedMetadata#/stateFacts/14",
+    "stateFact-recipientApproved": "publishedMetadata#/stateFacts/15",
+    "stateFact-refundLocked": "publishedMetadata#/stateFacts/17",
+    "stateFact-rejected": "publishedMetadata#/stateFacts/1",
+    "stateFact-reservedCapture": "publishedMetadata#/stateFacts/9",
+    "stateFact-reservedRefund": "publishedMetadata#/stateFacts/10",
+    "stateFact-reservedSecure": "publishedMetadata#/stateFacts/8",
+    "stateFact-reservedVoid": "publishedMetadata#/stateFacts/11",
+    "stateFact-reversed": "publishedMetadata#/stateFacts/7",
+    "stateFact-secured": "publishedMetadata#/stateFacts/5",
+    "stateFact-target": "publishedMetadata#/stateFacts/3",
+    "stateFact-transaction": "publishedMetadata#/stateFacts/2"
+  },
+  "taskMaterial": {
+    "overview": {
+      "replace": {
+        "materialRevision": 4,
+        "overview": {
+          "actions": [],
+          "details": [
+            {
+              "component": "field",
+              "currencyFrom": "currency",
+              "format": "moneyMinor",
+              "label": "Payment target",
+              "retainedContextAlias": {
+                "owner": "clause",
+                "rootRead": "target",
+                "rootType": "mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM"
+              },
+              "value": "target",
+              "when": {
+                "present": "target"
+              }
+            },
+            {
+              "component": "field",
+              "currencyFrom": "currency",
+              "format": "moneyMinor",
+              "label": "Pending authorization",
+              "value": "reservedSecure",
+              "when": {
+                "present": "reservedSecure"
+              }
+            },
+            {
+              "component": "field",
+              "currencyFrom": "currency",
+              "format": "moneyMinor",
+              "label": "Pending collection",
+              "value": "reservedCapture",
+              "when": {
+                "present": "reservedCapture"
+              }
+            },
+            {
+              "component": "field",
+              "currencyFrom": "currency",
+              "format": "moneyMinor",
+              "label": "Pending refund",
+              "value": "reservedRefund",
+              "when": {
+                "present": "reservedRefund"
+              }
+            },
+            {
+              "component": "field",
+              "currencyFrom": "currency",
+              "format": "moneyMinor",
+              "label": "Pending release",
+              "value": "reservedVoid",
+              "when": {
+                "present": "reservedVoid"
+              }
+            },
+            {
+              "component": "status",
+              "slot": "cancellation",
+              "text": "Release requested. Confirmation is pending.",
+              "when": {
+                "equals": [
+                  "cancellationPending",
+                  true
+                ]
+              }
+            },
+            {
+              "component": "status",
+              "slot": "lockedCollection",
+              "text": "Collection is locked.",
+              "when": {
+                "equals": [
+                  "captureLocked",
+                  true
+                ]
+              }
+            },
+            {
+              "component": "status",
+              "slot": "lockedRefund",
+              "text": "Refunds are locked.",
+              "when": {
+                "equals": [
+                  "refundLocked",
+                  true
+                ]
+              }
+            }
+          ],
+          "main": [
+            {
+              "component": "field",
+              "currencyFrom": "currency",
+              "format": "moneyMinor",
+              "headline": {
+                "dimension": "metric",
+                "group": "confirmedFunds",
+                "owner": "clause",
+                "priority": 50,
+                "rootType": "mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM"
+              },
+              "label": "Funds held",
+              "value": "secured",
+              "when": {
+                "present": "secured"
+              }
+            },
+            {
+              "component": "field",
+              "currencyFrom": "currency",
+              "format": "moneyMinor",
+              "headline": {
+                "dimension": "metric",
+                "group": "confirmedFunds",
+                "owner": "clause",
+                "priority": 50,
+                "rootType": "mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM"
+              },
+              "label": "Collected",
+              "value": "completed",
+              "when": {
+                "present": "completed"
+              }
+            },
+            {
+              "component": "field",
+              "currencyFrom": "currency",
+              "format": "moneyMinor",
+              "headline": {
+                "dimension": "metric",
+                "group": "confirmedFunds",
+                "owner": "clause",
+                "priority": 50,
+                "rootType": "mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM"
+              },
+              "label": "Refunded",
+              "value": "reversed",
+              "when": {
+                "present": "reversed"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "terms": {
+      "composition": {
+        "format": "blue.terms-composition/1",
+        "locale": "en",
+        "profile": {
+          "atomsReplace": {
+            "rules": {
+              "capture": "requesting collection",
+              "release": "releasing the remaining hold"
+            },
+            "topics": []
+          },
+          "exactLinks": [],
+          "groups": {
+            "requestCapture": {
+              "amount": true,
+              "bindingRead": "captureRoute",
+              "coverageTags": [
+                "caller and amount source",
+                "eligibility and both capacity ceilings",
+                "reservation and confirmed collection"
+              ],
+              "effects": [
+                "Accepting the request sets the amount aside. When the guarantor confirms collection, the hold falls and the total collected before refunds rises."
+              ],
+              "packet": "requesting collection",
+              "qualifications": [
+                "A new collection requires acceptance, an attached transaction, an open instruction, no pending cancellation and an unlocked collection. The selected payee must have approved when required. If a collection gate is configured, it must pass.",
+                "The requested amount cannot exceed the remaining hold after allowing for collections and releases already requested. It must also fit within the payment target after subtracting amounts already collected before refunds and amounts reserved for collection."
+              ],
+              "verb": "request collection"
+            },
+            "requestVoid": {
+              "amount": true,
+              "bindingRead": "releaseRoute",
+              "coverageTags": [
+                "caller and amount source",
+                "eligibility and outstanding reservations",
+                "effects of admission and definitive release outcomes"
+              ],
+              "effects": [
+                "Accepting the request marks the release as pending. A successful decision clears the hold and closes further charges while leaving previous collections intact. A definitive decline or failure clears the pending cancellation."
+              ],
+              "packet": "releasing the remaining hold",
+              "qualifications": [
+                "A new release needs an accepted, initiated, open instruction and the entire remaining hold, which may be zero. No cancellation may be pending and no hold, collection or release amount may be reserved."
+              ],
+              "verb": "request release of the remaining hold"
+            }
+          },
+          "portion": "requesting collection or release",
+          "roleBasis": "attested workflow connection"
+        }
+      },
+      "effectiveDomain": {
+        "actions": {
+          "requestCapture": {
+            "domain": "fixed-request-amount-and-reference",
+            "uncertain": "Additional transfer limits may apply to this request."
+          },
+          "requestVoid": {
+            "commonQualifications": [
+              "A new release needs an accepted, initiated, open instruction and must cover the entire remaining hold. No cancellation may be pending and no hold, collection or release amount may be reserved."
+            ],
+            "domain": "fixed-request-amount-and-reference",
+            "uncertain": "Additional transfer limits may apply to this release."
+          }
+        }
+      },
+      "replace": {
+        "materialRevision": 3,
+        "reads": {
+          "accepted": {
+            "from": "document",
+            "meaning": "Instruction acceptance by the guarantor.",
+            "path": "/payment/accepted",
+            "source": "stateFact-accepted",
+            "type": "boolean"
+          },
+          "amountRoute": {
+            "from": "clause",
+            "path": "/bindings/requestFinalAmountResolution",
+            "source": "actions",
+            "type": "map"
+          },
+          "approvalRoute": {
+            "from": "clause",
+            "path": "/bindings/approveRecipient",
+            "source": "actions",
+            "type": "map"
+          },
+          "cancellationPending": {
+            "from": "document",
+            "meaning": "A release awaits a definitive outcome.",
+            "path": "/payment/cancellationPending",
+            "source": "stateFact-cancellationPending",
+            "type": "boolean"
+          },
+          "captureLocked": {
+            "from": "document",
+            "meaning": "New collections are locked.",
+            "path": "/payment/locks/capture",
+            "source": "stateFact-captureLocked",
+            "type": "boolean"
+          },
+          "captureRoute": {
+            "from": "clause",
+            "path": "/bindings/requestCapture",
+            "source": "actions",
+            "type": "map"
+          },
+          "closed": {
+            "from": "document",
+            "meaning": "Further charges are closed.",
+            "path": "/payment/closed",
+            "source": "stateFact-closed",
+            "type": "boolean"
+          },
+          "completed": {
+            "from": "document",
+            "path": "/payment/completed",
+            "source": "stateFact-completed",
+            "type": "money-minor"
+          },
+          "currency": {
+            "from": "document",
+            "meaning": "Instruction currency.",
+            "path": "/paymentTerms/currency",
+            "source": "stateFact-currency",
+            "type": "currency"
+          },
+          "detailsLocked": {
+            "from": "document",
+            "meaning": "Payee and details changes are locked.",
+            "path": "/payment/locks/details",
+            "source": "stateFact-detailsLocked",
+            "type": "boolean"
+          },
+          "detailsRoute": {
+            "from": "clause",
+            "path": "/bindings/requestTransactionDetailsUpdate",
+            "source": "actions",
+            "type": "map"
+          },
+          "finalResolved": {
+            "from": "document",
+            "meaning": "The final target is fixed.",
+            "path": "/payment/finalResolved",
+            "source": "stateFact-finalResolved",
+            "type": "boolean"
+          },
+          "holdRoute": {
+            "from": "clause",
+            "path": "/bindings/requestAuthorize",
+            "source": "actions",
+            "type": "map"
+          },
+          "lockCapture": {
+            "from": "clause",
+            "path": "/bindings/requestPaymentCompletionLock",
+            "source": "actions",
+            "type": "map"
+          },
+          "lockDetails": {
+            "from": "clause",
+            "path": "/bindings/requestTransactionDetailsUpdateLock",
+            "source": "actions",
+            "type": "map"
+          },
+          "lockRefund": {
+            "from": "clause",
+            "path": "/bindings/requestPaymentReversalLock",
+            "source": "actions",
+            "type": "map"
+          },
+          "payee": {
+            "from": "document",
+            "meaning": "Selected recipient channel.",
+            "path": "/payment/payeeChannel",
+            "source": "stateFact-payee",
+            "type": "text"
+          },
+          "payeeRoute": {
+            "from": "clause",
+            "path": "/bindings/requestPayeeAssignment",
+            "source": "actions",
+            "type": "map"
+          },
+          "recipientApproved": {
+            "from": "document",
+            "meaning": "The current payee has approved.",
+            "path": "/payment/recipientApproved",
+            "source": "stateFact-recipientApproved",
+            "type": "boolean"
+          },
+          "refundLocked": {
+            "from": "document",
+            "meaning": "New refunds are locked.",
+            "path": "/payment/locks/refund",
+            "source": "stateFact-refundLocked",
+            "type": "boolean"
+          },
+          "refundRoute": {
+            "from": "clause",
+            "path": "/bindings/requestRefund",
+            "source": "actions",
+            "type": "map"
+          },
+          "rejected": {
+            "from": "document",
+            "meaning": "Instruction rejection by the guarantor.",
+            "path": "/payment/rejected",
+            "source": "stateFact-rejected",
+            "type": "boolean"
+          },
+          "releaseRoute": {
+            "from": "clause",
+            "path": "/bindings/requestVoid",
+            "source": "actions",
+            "type": "map"
+          },
+          "reservedCapture": {
+            "from": "document",
+            "path": "/payment/reserved/capture",
+            "source": "stateFact-reservedCapture",
+            "type": "money-minor"
+          },
+          "reservedRefund": {
+            "from": "document",
+            "path": "/payment/reserved/refund",
+            "source": "stateFact-reservedRefund",
+            "type": "money-minor"
+          },
+          "reservedSecure": {
+            "from": "document",
+            "path": "/payment/reserved/secure",
+            "source": "stateFact-reservedSecure",
+            "type": "money-minor"
+          },
+          "reservedVoid": {
+            "from": "document",
+            "path": "/payment/reserved/void",
+            "source": "stateFact-reservedVoid",
+            "type": "money-minor"
+          },
+          "reversed": {
+            "from": "document",
+            "path": "/payment/reversed",
+            "source": "stateFact-reversed",
+            "type": "money-minor"
+          },
+          "secured": {
+            "from": "document",
+            "path": "/payment/secured",
+            "source": "stateFact-secured",
+            "type": "money-minor"
+          },
+          "target": {
+            "from": "document",
+            "meaning": "Current target amount.",
+            "path": "/payment/targetMinor",
+            "source": "stateFact-target",
+            "type": "money-minor"
+          },
+          "transaction": {
+            "from": "document",
+            "meaning": "Transaction attached by the guarantor.",
+            "path": "/payment/transactionId",
+            "source": "stateFact-transaction",
+            "type": "text"
+          },
+          "unlockCapture": {
+            "from": "clause",
+            "path": "/bindings/requestPaymentCompletionUnlock",
+            "source": "actions",
+            "type": "map"
+          },
+          "unlockDetails": {
+            "from": "clause",
+            "path": "/bindings/requestTransactionDetailsUpdateUnlock",
+            "source": "actions",
+            "type": "map"
+          },
+          "unlockRefund": {
+            "from": "clause",
+            "path": "/bindings/requestPaymentReversalUnlock",
+            "source": "actions",
+            "type": "map"
+          }
+        },
+        "rules": {
+          "authority": {
+            "source": [
+              "actions",
+              "guarantorWorkflow"
+            ],
+            "text": "Describe each actual connection’s trigger, actor, mapped inputs and prerequisites. Only a mounted workflow offers a caller operation. An automatic trigger gives no party a personal duty. Guarantor responses require a workflow on this instruction’s guarantor channel. Apply the following rules only to the named actions mounted here; an available operand is not necessarily caller-supplied."
+          },
+          "capture": {
+            "source": [
+              "ledger",
+              "confirm"
+            ],
+            "text": "Collection needs a selected payee, its approval if required and a true gate when one is installed. The amount must fit both remaining hold less reserved collections and releases, and target less gross collections and reserved collections. Successful confirmation reduces the hold and adds to gross collections.",
+            "whenConfigured": {
+              "not": {
+                "equals": [
+                  "captureRoute",
+                  {}
+                ]
+              }
+            }
+          },
+          "controlRetry": {
+            "source": [
+              "requestControl",
+              "decideControl"
+            ],
+            "text": "On mounted control routes, proposals check method, ID, business operands and absence of instruction rejection before duplicate detection. An identical action and complete mapped input repeat silently. Changed input or a financial ID conflicts. A new proposal emits a request and stays pending until a matching guarantor decision. Decline or failure needs a nonempty text reason and leaves the proposal unapplied. Identical terminal outcome and reason repeat silently; a conflict fails."
+          },
+          "detailsChange": {
+            "source": [
+              "requestControl",
+              "decideControl",
+              "configure"
+            ],
+            "text": "transactionDetails must be an object. Approval requires unlocked details and writes the proposed details. The guarantor can approve, decline or report failure.",
+            "whenConfigured": {
+              "not": {
+                "equals": [
+                  "detailsRoute",
+                  {}
+                ]
+              }
+            }
+          },
+          "finalAmount": {
+            "source": [
+              "requestControl",
+              "decideControl",
+              "configure"
+            ],
+            "text": "finalAmount must be an integer from zero to the instruction limit in currency minor units. Approval sets the target, which must cover gross plus reserved collections and cannot change once resolved. Decline leaves the target unchanged.",
+            "whenConfigured": {
+              "not": {
+                "equals": [
+                  "amountRoute",
+                  {}
+                ]
+              }
+            }
+          },
+          "financialOutcome": {
+            "source": [
+              "recordOutcome",
+              "confirm"
+            ],
+            "text": "For a recorded financial request, the guarantor must match its ID and action. Supplied amount, amountMinor, amountSecured, amountCompleted and amountReversed must each match its recorded amount. Declined, failed and unknown need a nonempty text reason. Unknown retains the reservation; a later definitive outcome can carry a different reason and releases it. Only success moves confirmed balances. Repeating the same outcome and reason changes nothing. A different reason for the same outcome, or a contradictory terminal outcome, conflicts."
+          },
+          "financialRetry": {
+            "source": [
+              "ledger",
+              "key"
+            ],
+            "text": "Connected financial requests check method, ID, amount and control-ID collision first. Repeating the same ID, action, amount and reason then returns a duplicate before current gate, acceptance, closure, lock, payee or capacity checks. Changing any intent field conflicts. The enclosing connection still runs its own checks."
+          },
+          "lockChanges": {
+            "source": [
+              "requestControl",
+              "decideControl",
+              "configure",
+              "guarantor"
+            ],
+            "text": "Describe only the mounted lock or unlock. Its completion, reversal or details selector targets collections, refunds or transaction details, respectively. Success applies that single lock change. Failure leaves it unchanged. Neither settles a money request.",
+            "whenConfigured": {
+              "any": [
+                {
+                  "not": {
+                    "equals": [
+                      "lockCapture",
+                      {}
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "equals": [
+                      "unlockCapture",
+                      {}
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "equals": [
+                      "lockRefund",
+                      {}
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "equals": [
+                      "unlockRefund",
+                      {}
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "equals": [
+                      "lockDetails",
+                      {}
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "equals": [
+                      "unlockDetails",
+                      {}
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "method": {
+            "source": [
+              "methodGuard",
+              "approveRecipient"
+            ],
+            "text": "Mounted financial and control request routes allow reservation (also the default), card and myos-customer methods. Direct recipient approval has its own guard."
+          },
+          "newMoney": {
+            "source": [
+              "ledger"
+            ],
+            "text": "On connected financial routes, new requests require acceptance, an attached transaction and an unlocked action. Closure permits only refunds. Pending cancellation blocks new holds and collections. Admission records a pending request, reserves its amount and emits the request event."
+          },
+          "payeeChange": {
+            "source": [
+              "requestControl",
+              "decideControl",
+              "configure"
+            ],
+            "text": "payeeRef must be an allowed recipient. Guarantor approval requires unlocked details, a declared payee channel and zero gross or reserved collections. A changed payee clears recipient approval. The guarantor can approve or decline.",
+            "whenConfigured": {
+              "not": {
+                "equals": [
+                  "payeeRoute",
+                  {}
+                ]
+              }
+            }
+          },
+          "recipient": {
+            "source": [
+              "approveRecipient"
+            ],
+            "text": "The currently selected nonempty payee channel can approve directly through a workflow. A first approval sets the flag and emits an event; repetition changes nothing. This is distinct from a request to change the payee.",
+            "whenConfigured": {
+              "not": {
+                "equals": [
+                  "approvalRoute",
+                  {}
+                ]
+              }
+            }
+          },
+          "refund": {
+            "source": [
+              "ledger",
+              "confirm"
+            ],
+            "text": "The refund ceiling is gross collections less cumulative confirmed refunds and outstanding refund reservations. This route may operate after payment closure if refunds are unlocked. Success increases cumulative refunds and preserves gross collections.",
+            "whenConfigured": {
+              "not": {
+                "equals": [
+                  "refundRoute",
+                  {}
+                ]
+              }
+            }
+          },
+          "release": {
+            "source": [
+              "ledger",
+              "confirm"
+            ],
+            "text": "A release must equal the entire remaining hold. Any pending cancellation or outstanding hold, collection or release reservation blocks a new release. Admission marks cancellation pending. Success clears the hold and closes further charges. A definitive decline or failure clears cancellation pending. Release leaves previous collections intact.",
+            "whenConfigured": {
+              "not": {
+                "equals": [
+                  "releaseRoute",
+                  {}
+                ]
+              }
+            }
+          },
+          "requestOperands": {
+            "source": [
+              "key",
+              "ledger",
+              "requestControl"
+            ],
+            "text": "For each connected request, distinguish form fields from fixed or mapped values. Financial and control requests share one requestId namespace: nonempty text without / or ~. For money, amount precedes amountMinor; integers 1–1,000,000,000,000 use the instruction currency’s minor units. A full release also permits zero. With both amount fields omitted, a release uses its previously recorded amount on retry, otherwise the remaining hold. Financial reason defaults to empty."
+          },
+          "secure": {
+            "source": [
+              "ledger",
+              "confirm"
+            ],
+            "text": "A new hold cannot exceed the target less gross confirmed collections, the remaining hold and outstanding hold reservations. Successful confirmation increases the remaining hold.",
+            "whenConfigured": {
+              "not": {
+                "equals": [
+                  "holdRoute",
+                  {}
+                ]
+              }
+            }
+          }
+        },
+        "semanticText": {
+          "summary": "A mounted connection may request money movement or a change to the instruction. A guarantor reports each outcome. Direct recipient approval uses a separate workflow.",
+          "topics": {
+            "composing-the-overview": {
+              "sources": [
+                "exact",
+                "publishedCard"
+              ],
+              "text": "Group held, gross collected and cumulatively refunded amounts by instruction. A pending amount belongs to its own action. An executable action needs the viewer’s offered operation and exact arguments."
+            },
+            "connection-configuration": {
+              "sources": [
+                "publishedCard"
+              ],
+              "text": "A workflow uses party before channel. Event, change, channel, embedded, collection, lifecycle and timer connections can be automatic. Merge action defaults, trigger when input is true (default false), then params. inputParams and documentParams project operands. A false when skips execution. Individual conditions default true. A group’s missing condition defaults false. A profile supplies params or when in place of its local counterpart. before can run on a duplicate; after and the once marker require acceptedNew. once defaults false. Exact-version workflows require revision review. Absolute timers use Unix microseconds; relative afterEvent uses positive delayMs, first by default or latest, with optional cancelOn. Scheduling requires the Time runtime and does not prove firing. Changed configuration needs a new clause key."
+            },
+            "requests-and-confirmed-state": {
+              "sources": [
+                "publishedCard"
+              ],
+              "text": "Initialization sets zero balances and reservations, false flags and the agreed amount as target. Missing state proves none of these values. A request or adapter event alone confirms no movement. Read the conditions for each connected action in the rules below."
+            }
+          }
+        },
+        "sources": {
+          "actions": "payment-instruction/dist/package.bluepkg!/package-records.json#/8SyArpLrA57CwG1jdVJWxEMdtKDgnAcrnNM1sMs7LJoS/text",
+          "approveRecipient": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/approveRecipient",
+          "configure": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/configure",
+          "confirm": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/confirm",
+          "decideControl": "payment-instruction/dist/package.bluepkg!/package-records.json#/SmMG3hq46SvpHmCxTD2mj2WoPEu9NRLDaE1EYNYRDde/text/functions/decideControl",
+          "definition": "payment-instruction/dist/package.bluepkg::package-records.json#/DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp",
+          "exact": "payment-instruction/dist/package.bluepkg!/package-records.json#/DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp/text",
+          "guarantor": "payment-instruction/dist/package.bluepkg!/package-records.json#/ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh/text",
+          "guarantorWorkflow": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/guarantor",
+          "input": "payment-instruction/dist/package.bluepkg!/package-records.json#/DnMjbJesrNHxTVuuwzapycnd5cfJ4raYGdAXWG2gYQ8U/text",
+          "key": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/key",
+          "ledger": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/request",
+          "methodGuard": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/requireReservationMethod",
+          "publishedCard": "semantics/cards/DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp.json#/semanticText",
+          "publishedMetadata": "semantics/cards/DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp.json#/metadata",
+          "recordOutcome": "payment-instruction/dist/package.bluepkg!/package-records.json#/SmMG3hq46SvpHmCxTD2mj2WoPEu9NRLDaE1EYNYRDde/text/functions/recordOutcome",
+          "requestControl": "payment-instruction/dist/package.bluepkg!/package-records.json#/SmMG3hq46SvpHmCxTD2mj2WoPEu9NRLDaE1EYNYRDde/text/functions/requestControl",
+          "stateFact-accepted": "publishedMetadata#/stateFacts/0",
+          "stateFact-cancellationPending": "publishedMetadata#/stateFacts/12",
+          "stateFact-captureLocked": "publishedMetadata#/stateFacts/16",
+          "stateFact-closed": "publishedMetadata#/stateFacts/13",
+          "stateFact-completed": "publishedMetadata#/stateFacts/6",
+          "stateFact-currency": "publishedMetadata#/stateFacts/4",
+          "stateFact-detailsLocked": "publishedMetadata#/stateFacts/18",
+          "stateFact-finalResolved": "publishedMetadata#/stateFacts/19",
+          "stateFact-payee": "publishedMetadata#/stateFacts/14",
+          "stateFact-recipientApproved": "publishedMetadata#/stateFacts/15",
+          "stateFact-refundLocked": "publishedMetadata#/stateFacts/17",
+          "stateFact-rejected": "publishedMetadata#/stateFacts/1",
+          "stateFact-reservedCapture": "publishedMetadata#/stateFacts/9",
+          "stateFact-reservedRefund": "publishedMetadata#/stateFacts/10",
+          "stateFact-reservedSecure": "publishedMetadata#/stateFacts/8",
+          "stateFact-reservedVoid": "publishedMetadata#/stateFacts/11",
+          "stateFact-reversed": "publishedMetadata#/stateFacts/7",
+          "stateFact-secured": "publishedMetadata#/stateFacts/5",
+          "stateFact-target": "publishedMetadata#/stateFacts/3",
+          "stateFact-transaction": "publishedMetadata#/stateFacts/2"
+        },
+        "terms": {
+          "sections": [
+            {
+              "rules": [
+                "authority",
+                "method",
+                "requestOperands",
+                "recipient"
+              ],
+              "title": "Who can request payment work"
+            },
+            {
+              "rules": [
+                "newMoney",
+                "secure",
+                "capture",
+                "refund",
+                "release",
+                "financialRetry",
+                "financialOutcome"
+              ],
+              "title": "Financial requests and settlement"
+            },
+            {
+              "rules": [
+                "controlRetry",
+                "payeeChange",
+                "detailsChange",
+                "finalAmount",
+                "lockChanges"
+              ],
+              "title": "Proposed changes to the payment"
+            }
+          ],
+          "unresolvedRequiredRule": "flagForReview"
+        }
+      }
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "authority",
+          "secure",
+          "capture",
+          "refund",
+          "release",
+          "recipient",
+          "retry"
+        ],
+        "title": "Requesting payment changes"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

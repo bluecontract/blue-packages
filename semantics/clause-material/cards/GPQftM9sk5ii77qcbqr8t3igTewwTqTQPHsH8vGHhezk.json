@@ -1,0 +1,237 @@
+{
+  "blueId": "GPQftM9sk5ii77qcbqr8t3igTewwTqTQPHsH8vGHhezk",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "usesFrozenQuotes",
+      "targetFrom": "quotes",
+      "use": [
+        "businessMeaning"
+      ]
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Fulfilment Terms Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Configured confirmation procedure",
+        "value": "confirmationMode",
+        "when": {
+          "present": "confirmationMode"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Service date required",
+        "value": "dateRequired",
+        "when": {
+          "present": "dateRequired"
+        }
+      },
+      {
+        "component": "list",
+        "label": "Availability references",
+        "value": "proofReferences",
+        "when": {
+          "knownNonempty": "proofReferences"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "label": "Declared fulfilment terms",
+        "value": "fulfilmentText",
+        "when": {
+          "present": "fulfilmentText"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "availability",
+      "meaning": "Recorded supplier readiness for specified quotes and groups",
+      "reads": []
+    }
+  ],
+  "reads": {
+    "approvalRoutes": {
+      "from": "clause",
+      "path": "/bindings/approveAvailability",
+      "type": "blueValue"
+    },
+    "authoredPolicy": {
+      "from": "clause",
+      "path": "/parameters/terms",
+      "type": "blueValue"
+    },
+    "availability": {
+      "defaultIfOmitted": "/supplierReadiness",
+      "from": "clause",
+      "path": "/bindings/availability",
+      "type": "documentPointer"
+    },
+    "confirmationMode": {
+      "from": "clause",
+      "path": "/parameters/terms/confirmationMode",
+      "type": "text"
+    },
+    "dateRequired": {
+      "from": "clause",
+      "path": "/parameters/terms/dateRequired",
+      "type": "boolean"
+    },
+    "fulfilmentText": {
+      "from": "clause",
+      "path": "/parameters/terms/fulfilmentText",
+      "type": "text"
+    },
+    "proofReferences": {
+      "atPointer": "availability",
+      "from": "document",
+      "path": "",
+      "pickEach": "/reference",
+      "type": "map<key,text>"
+    },
+    "quotes": {
+      "defaultIfOmitted": "/quotes",
+      "from": "clause",
+      "path": "/bindings/quotes",
+      "type": "documentPointer"
+    },
+    "readinessTimestamps": {
+      "atPointer": "availability",
+      "from": "document",
+      "path": "",
+      "pickEach": "/timestampMicros",
+      "type": "map<key,integer>"
+    },
+    "terms": {
+      "defaultIfOmitted": "/resellerTerms",
+      "from": "clause",
+      "path": "/bindings/terms",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "effect": {
+      "dependsOn": [
+        "availability",
+        "approvalRoutes"
+      ],
+      "source": [
+        "availability"
+      ],
+      "text": "A successful approval stores the exact quote identity, groups, reference, channel and entry time under that quote key. A later valid call can replace its evidence; the action has no repeat-key guard. This may support a matching consumer and by itself creates no confirmed Order, charge or booking.",
+      "whenConfigured": {
+        "present": "approvalRoutes"
+      }
+    },
+    "proof": {
+      "dependsOn": [
+        "approvalRoutes",
+        "quotes"
+      ],
+      "source": [
+        "availability",
+        "groups"
+      ],
+      "text": "The connected approver submits an existing quote key, groups and a reference of 1–256 characters. Every quoted line must appear exactly once, each group may include at most one service date and each exact selected start must be strictly after the entry time, even for proof about an otherwise undated service.",
+      "whenConfigured": {
+        "present": "approvalRoutes"
+      }
+    },
+    "terms": {
+      "dependsOn": [
+        "authoredPolicy",
+        "fulfilmentText",
+        "dateRequired",
+        "confirmationMode"
+      ],
+      "source": [
+        "mount",
+        "preparer",
+        "validateTerms"
+      ],
+      "text": "State the effective fulfilment wording, configured confirmation mode, service-date requirement and any applicable policy at the exact path consumed by the priced Order. A linked Order applies its own confirmation and cancellation checks. A deposit mentioned solely in prose has no automatic collection route here."
+    }
+  },
+  "semanticText": {
+    "summary": "Fulfilment terms describe the proposed service. An installed approval route can record evidence for all groups of one already-priced quote, under the channel that actually approved them.",
+    "topics": {
+      "basis": {
+        "sources": [
+          "mount",
+          "availability",
+          "groups"
+        ],
+        "text": "Separate configured fulfilment terms from later availability proof. For a valid originating quote, the availability action requires quote key, group selections and a reference. It checks selections against that quote and each exact proposed start is in the future. The record identifies the quote content, exact groups, reference and native actor/time."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The declared terms binding defaults to /resellerTerms. approveAvailability does not read it. Customer Orders instead follows its own fulfilment binding and reads its terms child. Match the actual parameter location before connecting the declared policy to an Order. The customer order clause freezes those terms alongside the price it computes from the selected catalog lines.\n\n`approveAvailability` requires `quoteKey`, `groups` and a nonempty `reference` of at most 256 characters. It reads the quote from `quotes`, which defaults to `/quotes`. Each group identifies its selected line indices and a proposed start strictly after the invocation time. The groups must cover every quote line exactly once and each group can include at most one distinct service date.\n\nA successful approval saves the exact quote BlueId, groups, reference, calling channel and Unix-microsecond timestamp under that quote key in `availability`, which defaults to `/supplierReadiness`. The configured connection determines who may invoke this action. The resulting proof records that caller’s approval."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- Connection configuration determines which channel can approve availability.\n- Security deposits remain descriptive supplier terms."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "mount",
+          "validateTerms",
+          "availability"
+        ],
+        "text": "Label the confirmation mode as agreed procedure. Its actual effect needs the authorized exact Order. Group each recorded supplier readiness under its own quote key and verified scope. This origin does not establish a final booking or payment."
+      },
+      "render": {
+        "sources": [
+          "availability",
+          "mount"
+        ],
+        "text": "Display confirmation mode as the configured procedure. Show a proof only for its own quote key, never as the order’s approval. Preserve the distinction between an authorized proof reference and the order’s service status. Leave private or uncorrelatable evidence out."
+      },
+      "scope": {
+        "sources": [
+          "mount",
+          "availability"
+        ],
+        "text": "A supplier availability record is distinct from the customer accepting a date, the Order being activated or the payment being confirmed. It only supports a consumer that checks the same quote and groups. The role of the caller is determined by the configured route. Security deposits mentioned in the supplier's text are descriptive in this clause."
+      }
+    }
+  },
+  "sources": {
+    "availability": "clause-reseller/types/order-functions.blue#/functions/approveAvailability",
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/GPQftM9sk5ii77qcbqr8t3igTewwTqTQPHsH8vGHhezk",
+    "groups": "clause-reseller/types/order-functions.blue#/functions/validateGroupSelections",
+    "mount": "clause-reseller/types/fulfilment-terms-clause.blue",
+    "preparer": "clause-reseller/types/customer-orders-clause.blue",
+    "publishedCard": "semantics/cards/GPQftM9sk5ii77qcbqr8t3igTewwTqTQPHsH8vGHhezk.json#/semanticText",
+    "publishedMetadata": "semantics/cards/GPQftM9sk5ii77qcbqr8t3igTewwTqTQPHsH8vGHhezk.json#/metadata",
+    "stateFact-readinessRecordedAt": "publishedMetadata#/stateFacts/0",
+    "validateTerms": "clause-reseller/types/order-functions.blue#/functions/validateTerms"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "terms",
+          "proof",
+          "effect"
+        ],
+        "title": "Evidence of availability"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

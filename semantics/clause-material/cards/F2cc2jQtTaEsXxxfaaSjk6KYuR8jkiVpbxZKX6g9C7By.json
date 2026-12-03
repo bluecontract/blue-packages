@@ -1,0 +1,454 @@
+{
+  "blueId": "F2cc2jQtTaEsXxxfaaSjk6KYuR8jkiVpbxZKX6g9C7By",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "checksReadinessAt",
+      "targetFrom": "readyPath",
+      "use": [
+        "businessMeaning"
+      ]
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Bank Payment Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Child activation",
+        "onUnknown": "omit",
+        "value": "childActivation",
+        "when": {
+          "knownNonempty": "childActivation"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Confirmed reversals",
+        "onUnknown": "omit",
+        "value": "paymentReversed",
+        "when": {
+          "all": [
+            {
+              "present": "paymentReversed"
+            },
+            {
+              "present": "paymentCurrency"
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Pending capture amount",
+        "onUnknown": "omit",
+        "value": "paymentReservedCapture",
+        "when": {
+          "all": [
+            {
+              "present": "paymentReservedCapture"
+            },
+            {
+              "present": "paymentCurrency"
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Pending refund amount",
+        "onUnknown": "omit",
+        "value": "paymentReservedRefund",
+        "when": {
+          "all": [
+            {
+              "present": "paymentReservedRefund"
+            },
+            {
+              "present": "paymentCurrency"
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Guarantor accepted instruction",
+        "onUnknown": "omit",
+        "value": "paymentAccepted",
+        "when": {
+          "present": "paymentAccepted"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "onUnknown": "omit",
+        "slot": "relationship",
+        "text": "Instruction attached.",
+        "when": {
+          "equals": [
+            "attachmentStatus",
+            "attached"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "onUnknown": "omit",
+        "slot": "relationship",
+        "text": "Requirement prepared. Awaiting attachment.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "attachmentStatus",
+                "waiting"
+              ]
+            },
+            {
+              "knownNonempty": "requirementRef"
+            }
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "onUnknown": "omit",
+        "slot": "relationship",
+        "text": "Awaiting attachment.",
+        "when": {
+          "equals": [
+            "attachmentStatus",
+            "waiting"
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Captured before refunds",
+        "onUnknown": "omit",
+        "value": "paymentCompleted",
+        "when": {
+          "all": [
+            {
+              "present": "paymentCompleted"
+            },
+            {
+              "present": "paymentCurrency"
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "paymentCurrency",
+        "format": "moneyMinor",
+        "label": "Still secured",
+        "onUnknown": "omit",
+        "value": "paymentSecured",
+        "when": {
+          "all": [
+            {
+              "present": "paymentSecured"
+            },
+            {
+              "present": "paymentCurrency"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "instructionBinding",
+      "businessMeaning": "The child selected for this requirement. Its own ledger or work establishes subsequent outcomes."
+    },
+    {
+      "atPointer": "requestBinding",
+      "businessMeaning": "The reviewed source, terms, participants and relationship for this attachment."
+    }
+  ],
+  "reads": {
+    "actor": {
+      "defaultIfOmitted": "customer",
+      "defaultSource": "sharedPlan",
+      "from": "clause",
+      "path": "/parameters/payer",
+      "type": "text"
+    },
+    "attachmentStatus": {
+      "from": "document",
+      "pathByOccurrence": "/attachmentState_{{clauseKey}}/status",
+      "source": "attachAction"
+    },
+    "childActivation": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "path": "/activation/status"
+    },
+    "fieldPaths": {
+      "from": "clause",
+      "path": "/parameters/fieldPaths",
+      "type": "map<key,text>"
+    },
+    "frozenTerms": {
+      "atPointer": "requestBinding",
+      "from": "document",
+      "path": "/requirements/terms",
+      "type": "blueValue"
+    },
+    "instructionBinding": {
+      "defaultIfOmittedPattern": "/instruction_{{clauseKey}}",
+      "defaultSource": "sharedPlan",
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "type": "documentPointer"
+    },
+    "instructionRef": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Published child reference, if the visible representation is a reference.",
+      "path": "/blueId",
+      "type": "blueValue"
+    },
+    "paymentAccepted": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Guarantor acceptance recorded for the instruction, distinct from payment completion.",
+      "path": "/payment/accepted",
+      "source": "stateFact-paymentAccepted",
+      "type": "boolean"
+    },
+    "paymentCompleted": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Cumulative confirmed captures in paymentTerms.currency minor units, before reversals.",
+      "path": "/payment/completed",
+      "source": "stateFact-paymentCompleted",
+      "type": "money-minor"
+    },
+    "paymentCurrency": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Currency of the instruction terms and its monetary ledger.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-paymentCurrency",
+      "type": "currency"
+    },
+    "paymentReservedCapture": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Pending capture reservation in paymentTerms.currency minor units; not confirmed capture.",
+      "path": "/payment/reserved/capture",
+      "source": "stateFact-paymentReservedCapture",
+      "type": "money-minor"
+    },
+    "paymentReservedRefund": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Pending refund reservation in paymentTerms.currency minor units; not confirmed reversal.",
+      "path": "/payment/reserved/refund",
+      "source": "stateFact-paymentReservedRefund",
+      "type": "money-minor"
+    },
+    "paymentReversed": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Confirmed reversals of completed payment in paymentTerms.currency minor units.",
+      "path": "/payment/reversed",
+      "source": "stateFact-paymentReversed",
+      "type": "money-minor"
+    },
+    "paymentSecured": {
+      "atPointer": "instructionBinding",
+      "from": "document",
+      "meaning": "Remaining secured amount in paymentTerms.currency minor units; not historical authorization.",
+      "path": "/payment/secured",
+      "source": "stateFact-paymentSecured",
+      "type": "money-minor"
+    },
+    "readyExpected": {
+      "from": "clause",
+      "path": "/parameters/attachWhen/equals",
+      "type": "blueValue"
+    },
+    "readyPath": {
+      "from": "clause",
+      "path": "/parameters/attachWhen/path",
+      "type": "documentPointer"
+    },
+    "relationship": {
+      "atPointer": "requestBinding",
+      "from": "document",
+      "path": "/policy/relationship",
+      "type": "text"
+    },
+    "requestBinding": {
+      "defaultIfOmittedPattern": "/attachmentRequest_{{clauseKey}}",
+      "defaultSource": "sharedPlan",
+      "from": "clause",
+      "path": "/bindings/request",
+      "type": "documentPointer"
+    },
+    "requirementRef": {
+      "atPointer": "requestBinding",
+      "from": "document",
+      "path": "/documentBlueId",
+      "type": "blueValue"
+    },
+    "templateTerms": {
+      "from": "clause",
+      "path": "/parameters/template/paymentTerms",
+      "type": "blueValue"
+    }
+  },
+  "rules": {
+    "financialOutcome": {
+      "source": "financialFacts",
+      "text": "Attaching an instruction or sending a request does not itself secure, capture or refund funds. The guarantor’s recorded outcomes distinguish the remaining hold, cumulative captures and confirmed reversals in the instruction currency."
+    },
+    "mappedFields": {
+      "dependsOn": [
+        "fieldPaths",
+        "templateTerms"
+      ],
+      "source": "prepare",
+      "text": "The template supplies starting terms. Before freezing a requirement, preparation can replace only mapped fields with supplied values. Only paths beneath paymentTerms, destination or terms are allowed. Unlisted field names or unsupported target paths are rejected.",
+      "whenConfigured": {
+        "present": "fieldPaths"
+      }
+    },
+    "obtain": {
+      "dependsOn": [
+        "actor",
+        "templateTerms"
+      ],
+      "source": "sharedPlan",
+      "text": "{{actor}} can prepare the payment instruction and attach an initialized, active instance whose original source, terms and parties match the reviewed requirement. An existing instruction must be supplied."
+    },
+    "readinessGate": {
+      "dependsOn": [
+        "readyPath",
+        "readyExpected"
+      ],
+      "source": "ready",
+      "text": "Selection by attachment requires the current value at {{readyPath}} to equal {{readyExpected}}. Preparing a requirement alone does not meet this condition.",
+      "whenConfigured": {
+        "present": "readyPath"
+      }
+    },
+    "relationship": {
+      "source": "hooks",
+      "text": "An instruction-side connection is one-way unless a hook observes the parent. A parent-side hook requires a return link to this initialized parent and the guarantor on the parent roster with matching identity and access. A matching existing participant already satisfies the admission requirement."
+    },
+    "retry": {
+      "source": "attachAction",
+      "text": "Repeating the same prepared requirement or the same validated child origin adds no second attachment. Changed preparation and replacement by another origin are refused."
+    }
+  },
+  "semanticText": {
+    "summary": "The payer prepares the reviewed payment instruction and attaches an existing initialized instance. The guarantor has a separate role in the child.",
+    "topics": {
+      "authority-access": {
+        "sources": [
+          "sharedPlan",
+          "access"
+        ],
+        "text": "Authority management is a distinct exact-review workflow for the actor. It requires an unfrozen parent and a current party lead. An existing authority can be managed only through its own channel. Access registration checks transport evidence. Never infer authority admission from instruction selection alone."
+      },
+      "identity": {
+        "sources": [
+          "prepare",
+          "checkCandidate",
+          "roster",
+          "attachAction"
+        ],
+        "text": "The parent records the prepared source, instance key, terms and hooks for this occurrence. Normalize the original source as the native check does, then match current child terms, instance key, attachment policy, hooks, active state and required primary party identities. A cross-embedded child must also link to this initialized parent, with matching parties and authority. A repeat attachment with the same valid origin changes nothing. Another origin cannot replace it."
+      },
+      "money": {
+        "sources": [
+          "financialFacts",
+          "publishedMetadata"
+        ],
+        "text": "Display confirmed captures before reversals and the current secured balance separately. Captures and refunds reserved for pending requests remain outstanding. A void can release a hold without a refund. Guarantor acceptance is not proof that money moved. Currency and minor-unit amounts must come from the same selected instruction."
+      },
+      "read-scope": {
+        "sources": [
+          "sharedPlan",
+          "prepare",
+          "attachAction"
+        ],
+        "text": "Read the relationship on the parent and subsequent outcomes only from the child under this occurrence’s instruction binding. A published reference can prove selection without disclosing the child’s activation or business state. The request binding identifies the prepared terms. A similarly named parent or sibling field cannot establish a child outcome."
+      },
+      "reviewed-values": {
+        "sources": [
+          "prepare",
+          "checkCandidate"
+        ],
+        "text": "For each visible fieldPaths entry, identify the input field and destination. Preparation overlays supplied values onto the template before computing its identity, recording its terms and checking candidates. A template amount or delivery detail can therefore differ from the prepared requirement. Omitted fields retain their template values. Use the frozen terms on this occurrence’s request for what was reviewed."
+      },
+      "routes": {
+        "sources": [
+          "sharedPlan",
+          "prepare",
+          "caller",
+          "attachAction"
+        ],
+        "text": "The selected payer channel owns the occurrence-specific prepare and attach workflows. The actor supplies an authority profile when needed. Identical preparation is a duplicate and changed preparation is refused. Exact review is required on participant calls. Automatic triggers require an active parent. A prepared request leaves the relationship waiting until selection succeeds."
+      }
+    }
+  },
+  "sources": {
+    "access": "clause-attachments/types/access-functions.blue#/functions/addAuthority",
+    "attachAction": "clause-attachments/types/functions.blue#/functions/attach",
+    "caller": "clause-attachments/types/functions.blue#/functions/requireInvocation",
+    "checkCandidate": "clause-attachments/types/functions.blue#/functions/checkPreparedCandidate",
+    "definition": "clause-attachments/dist/package.bluepkg::package-records.json#/F2cc2jQtTaEsXxxfaaSjk6KYuR8jkiVpbxZKX6g9C7By",
+    "financialFacts": "payment-instruction/types/payment-protocol-functions.blue#/functions",
+    "hooks": "clause-attachments/types/rules.blue#/functions/compileHooks",
+    "prepare": "clause-attachments/types/functions.blue#/functions/prepare",
+    "publishedMetadata": "semantics/cards/F2cc2jQtTaEsXxxfaaSjk6KYuR8jkiVpbxZKX6g9C7By.json#/metadata",
+    "ready": "clause-attachments/types/functions.blue#/functions/requireReady",
+    "roster": "clause-attachments/types/functions.blue#/functions/checkCandidate",
+    "sharedPlan": "clause-attachments/types/plan.blue#/functions/attachmentPlan",
+    "stateFact-paymentAccepted": "publishedMetadata#/stateFacts/0",
+    "stateFact-paymentCompleted": "publishedMetadata#/stateFacts/2",
+    "stateFact-paymentCurrency": "publishedMetadata#/stateFacts/6",
+    "stateFact-paymentReservedCapture": "publishedMetadata#/stateFacts/4",
+    "stateFact-paymentReservedRefund": "publishedMetadata#/stateFacts/5",
+    "stateFact-paymentReversed": "publishedMetadata#/stateFacts/3",
+    "stateFact-paymentSecured": "publishedMetadata#/stateFacts/1",
+    "typeSource": "clause-attachments/types/bank.blue"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "mappedFields",
+          "obtain",
+          "relationship",
+          "retry",
+          "readinessGate",
+          "financialOutcome"
+        ],
+        "title": "Bank Payment"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

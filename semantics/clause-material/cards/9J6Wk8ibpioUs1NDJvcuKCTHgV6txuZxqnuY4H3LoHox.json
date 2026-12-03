@@ -1,0 +1,254 @@
+{
+  "blueId": "9J6Wk8ibpioUs1NDJvcuKCTHgV6txuZxqnuY4H3LoHox",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Payments Clause",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": [
+      {
+        "component": "list",
+        "label": "Payment preparation",
+        "showEntryKeys": true,
+        "value": "preparationStages",
+        "when": {
+          "present": "preparationStages"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "binding-parties": {
+      "defaultIfOmitted": {},
+      "defaultSource": "declared-default-parties",
+      "from": "clause",
+      "path": "/bindings/parties",
+      "source": "declared-binding-parties",
+      "type": "blueValue"
+    },
+    "binding-sources": {
+      "defaultIfOmitted": {},
+      "defaultSource": "declared-default-sources",
+      "from": "clause",
+      "path": "/bindings/sources",
+      "source": "declared-binding-sources",
+      "type": "blueValue"
+    },
+    "binding-template": {
+      "from": "clause",
+      "path": "/bindings/template",
+      "source": "declared-binding-template",
+      "type": "documentPointer"
+    },
+    "collectionPointer": {
+      "from": "clause",
+      "path": "/bindings/collection",
+      "type": "documentPointer"
+    },
+    "obtain": {
+      "defaultIfOmitted": "create",
+      "defaultSource": "documentPreparation",
+      "from": "clause",
+      "path": "/parameters/obtain",
+      "source": "documentPreparation",
+      "type": "text"
+    },
+    "preparationOverride": {
+      "from": "clause",
+      "path": "/parameters/preparationDefinition",
+      "source": "documentPlan",
+      "type": "definition"
+    },
+    "preparationStages": {
+      "from": "document",
+      "pathByOccurrence": "/process_{{clauseKey}}/entries",
+      "pickEach": "/status",
+      "source": "stateFact-preparationStatus",
+      "type": "map<key,text>"
+    },
+    "selectionBeforeActivation": {
+      "defaultIfOmitted": false,
+      "defaultSource": "documentPreparation",
+      "from": "clause",
+      "path": "/parameters/selectBeforeActivation",
+      "source": "documentPreparation",
+      "type": "boolean"
+    },
+    "supplier": {
+      "from": "clause",
+      "path": "/parameters/suppliedBy",
+      "source": "documentPreparation",
+      "type": "text"
+    },
+    "template": {
+      "from": "clause",
+      "path": "/parameters/template",
+      "source": "documentPlan",
+      "type": "document-template"
+    }
+  },
+  "rules": {
+    "create": {
+      "dependsOn": [
+        "binding-template",
+        "template",
+        "binding-parties",
+        "binding-sources",
+        "collectionPointer"
+      ],
+      "source": [
+        "exact",
+        "documentPlan",
+        "documentPreparation"
+      ],
+      "text": "Under local creation, the configured preparation builds the instruction at the bound collection under each obligation’s own key. The agreed template, mapped parties, sources and allowed input fields determine its contents. Repeating a matching preparation is idempotent. A conflicting intent or occupied destination is refused.",
+      "whenConfigured": {
+        "equals": [
+          "obtain",
+          "create"
+        ]
+      }
+    },
+    "ledger": {
+      "dependsOn": [
+        "obtain",
+        "collectionPointer"
+      ],
+      "source": [
+        "exact",
+        "preparation"
+      ],
+      "text": "Financial requests, holds, collections and refunds belong to each selected instruction. A usable child can report a typed next payment action with its designated party. Describe it as customer funding only when the action specifies that kind. Permission to act still comes from that exact instruction."
+    },
+    "lifecycle": {
+      "dependsOn": [
+        "selectionBeforeActivation",
+        "collectionPointer"
+      ],
+      "source": [
+        "exact",
+        "documentPreparation"
+      ],
+      "text": "Selection can precede activation only if configured or through the local creation path. Selection and usability remain separate: the selected origin must become active with required sources and access ready for use. Preparation cancellation can be requested before selection. It does not reverse a completed payment."
+    },
+    "provide": {
+      "dependsOn": [
+        "supplier",
+        "collectionPointer"
+      ],
+      "source": [
+        "exact",
+        "documentPreparation",
+        "preparation"
+      ],
+      "text": "Under external provision, the named supplier must respond to the same preparation and reviewed requirement with an initialized candidate. The candidate must meet the frozen terms, allowed specializations, identity, admission and access requirements before use. A different origin cannot replace the selected instruction.",
+      "whenConfigured": {
+        "equals": [
+          "obtain",
+          "provide"
+        ]
+      }
+    },
+    "terms": {
+      "dependsOn": [
+        "template",
+        "binding-template",
+        "preparationOverride"
+      ],
+      "source": [
+        "preparation",
+        "documentPlan"
+      ],
+      "text": "With standard payment preparation the payer, payee and guarantor must all be declared instruction parties. Its positive integer amount cannot exceed the limit of at most 1,000,000,000,000 minor units. Currency is required. The entire effective payment terms including any generated capture or transfer gate are frozen for candidate validation. A declared replacement preparation definition supplies its own checks."
+    }
+  },
+  "semanticText": {
+    "summary": "Prepare and admit separate payment instructions in a keyed collection.",
+    "topics": {
+      "applying-preparation-status": {
+        "sources": [
+          "stateFact-preparationStatus",
+          "exact"
+        ],
+        "text": "Show the status of each recorded preparation at this occurrence. Preserve the entry key, distinguish waiting for supply, admission or activation from selected and usable. A missing entry in a partial read is unknown. Preparation or admission by itself does not change funds."
+      },
+      "configuration": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `bindings.collection` is the required, non-root JSON Pointer to the collection of embedded instruction documents. It has no supplied default. Each obligation occupies its own escaped key beneath that location.\n- `bindings.parties` contains explicit mappings for the instruction's declared parties. Its configuration default is `{}`, but preparation rejects an empty mapping. The template's party declarations and approval requirements still apply.\n- `bindings.sources` maps declared source aliases to document paths or `self`, meaning the executing document. It defaults to `{}`. Mappings must match the declared sources; mapped documents must be initialized, active and satisfy their declarations. `parameters.sourcePaths` provides a legacy alternative and cannot be combined with nonempty `bindings.sources`.\n- `bindings.template` is an optional non-root pointer, captured as a snapshot during planning. `parameters.template`, when present, takes precedence. Construction requires an uninitialized template; an omitted binding does not establish a default template.\n\n`parameters.obtain` defaults to `create`. This constructs the instruction at its collection location and records its selected identity. With `provide`, preparation instead awaits an existing initialized publication from the channel named by the required `parameters.suppliedBy`. `parameters.suppliedParties` defaults to an empty list; unresolved supplied parties are incompatible with `create`.\n\nWithout `parameters.prepareFor`, the shared mode is `inherited`. The only explicit value accepted is `bootstrap`: it requires `obtain: provide` and forbids `inheritChannels`. It permits fresh transports while retaining the mapped party identities and checking access evidence; it does not itself activate the instruction. `parameters.selectBeforeActivation: true` permits selection before candidate activation, but does not waive later usability checks.\n\nPreparation inputs `fields` and `values` default to `{}`. `fields` may change only names allowed by `parameters.allowedFields`, excluding reserved structural fields. `values` fills constrained template slots mapped by `parameters.fieldPaths`. Provider specialization is limited to declared party slots and `parameters.specialization.dataPaths`; those data paths cannot overlap or address reserved structures. `parameters.privateTerms`, when configured, freezes additional declared snapshots with the requirement. A configured `parameters.preparationDefinition` replaces the shared preparation implementation and must be a Compute Definition."
+      },
+      "keyed-scope": {
+        "sources": [
+          "exact",
+          "preparation"
+        ],
+        "text": "Each process entry has its own technical map key and recorded business key. If only the status projection is visible, keep its keyed rows distinct. Resolve a human obligation label only from the matching entry’s key. A hidden entry, missing sibling instruction or unconfirmed request supplies no zero or collection-wide balance."
+      },
+      "preparation-and-provision": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The inherited actions are `prepare`, `provide`, `cancel` and `resume`. Configured connections determine their triggers and workflow channels; their existence alone grants no viewer permission. Connection conditions and action requirements can skip or reject execution. For actions with preflight, only `acceptedNew` continues into the main action and connection hooks; `duplicate`, `rejected` and `skipped` stop that progression.\n\nEach obligation has a nonempty text `key`. Shared helpers default an omitted key to `single`; `requestId` defaults to that key. Preparation records an intent containing the configuration, template, request identifier, `fields` and `values`. Its preflight treats an existing identical intent as a duplicate, rejects reuse with a different intent, and rejects an already occupied destination.\n\nPreparation freezes a `prepared` requirement and its `requirementRef`. In `provide` mode, the emitted provision request is an invitation to supply a candidate, not confirmation that one has been accepted. `provide` requires the configured supplier channel, matching `inResponseTo` and `requirementRef`, and an initialized candidate. Checks compare the candidate's original document and effective clause policy with the prepared requirement, validate permitted specialization, preserve party identities and approval policy, and invoke domain validation. Unreviewed changes, changed provider data, undeclared parties and replacement of a pinned candidate or selected identity are rejected.\n\nA valid candidate may still await activation, source linking or participant admission. Admission can require configured approver grants, prospective-party consent and access evidence. A decline denies admission; a changed Activation revision requires renewed review. The shared rebase operation requires an admission approver and exact-document review, clears the old admission scope and consents, and returns the entry to `awaiting_provider` for reprovision."
+      },
+      "recorded-lifecycle": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The preparation ledger is `/process_{clauseKey}/entries` in the document where this clause executes. Its members are indexed by derived identifiers and retain their business `key`; the selected instructions reside under `bindings.collection`. Planning initializes an empty ledger. Missing state otherwise means unknown.\n\nThe shared lifecycle distinguishes:\n\n- `awaiting_provider`: waiting for the configured supplier's publication.\n- `admission_pending`: participant admission awaits the necessary approvals, consents or access. `installing` marks admission installation in progress; successful installation returns the entry to `linking`.\n- `awaiting_activation`: waiting for candidate activation. `linking`: required sources are not yet sufficiently linked, active or available to the required parties.\n- `selected`: the instruction identity is pinned, but usability has not been established or has been lost. The intermediate provision result `ready` leads to recorded selection; it is not payment completion.\n- `usable`: refresh has verified the initialized instruction's pinned identity, active Activation state, required source readiness and applicable root-source reader access. Readiness can later be lost, returning the entry to `selected`.\n- `reapproval_required` and `admission_denied`: admission respectively needs a fresh review or has been declined.\n- `cancellation_requested`: cancellation has been requested, without a confirmed terminal cancellation.\n\n`resume` refreshes selected entries. Refresh handlers also respond to collection changes, embedded-document events and Activation changes. For usable instructions, the domain hook supplies `nextActions`; these descriptions and their emitted notifications do not establish permission, personal obligation or successful execution. They are cleared when refresh finds the instruction unusable.\n\n`cancel` requires an existing preparation and rejects an entry with a selected `documentOrigin`, which requires domain-specific cancellation instead. Otherwise it records `cancellation_requested` and emits a correlated request; repeating that request is a duplicate. This does not establish a refund, void, reversal or release of funds."
+      }
+    }
+  },
+  "sources": {
+    "declared-binding-parties": "blue-exact:BnXwxoNqzFwzRq44HzuR8aV2jjsHaj89gFQTEmaxSxQ#/bindingTypes/parties",
+    "declared-binding-sources": "blue-exact:BnXwxoNqzFwzRq44HzuR8aV2jjsHaj89gFQTEmaxSxQ#/bindingTypes/sources",
+    "declared-binding-template": "blue-exact:BnXwxoNqzFwzRq44HzuR8aV2jjsHaj89gFQTEmaxSxQ#/bindingTypes/template",
+    "declared-default-parties": "blue-exact:BnXwxoNqzFwzRq44HzuR8aV2jjsHaj89gFQTEmaxSxQ#/defaultBindings/parties",
+    "declared-default-sources": "blue-exact:BnXwxoNqzFwzRq44HzuR8aV2jjsHaj89gFQTEmaxSxQ#/defaultBindings/sources",
+    "definition": "clause-payment/dist/package.bluepkg::package-records.json#/9J6Wk8ibpioUs1NDJvcuKCTHgV6txuZxqnuY4H3LoHox",
+    "documentPlan": "clause-documents/dist/package.bluepkg!/package-records.json#/657QV6bSa9Q3ThP7zukRoQ5XDRxEsquCSH2UmBCTzVBY/text",
+    "documentPreparation": "clause-documents/dist/package.bluepkg!/package-records.json#/Bo61pwFRNkEVJtdVH7fBtRBAgUPHUferKiFqzvngGEg3/text",
+    "exact": "clause-payment/dist/package.bluepkg!/package-records.json#/9J6Wk8ibpioUs1NDJvcuKCTHgV6txuZxqnuY4H3LoHox/text",
+    "instruction": "payment-instruction/dist/package.bluepkg!/package-records.json#/ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh/text",
+    "preparation": "clause-payment/dist/package.bluepkg!/package-records.json#/7V95wagJ9xhyNTrHXzrkhRZ8HqiLqW29Xb3a2oZPVtEF/text",
+    "publishedCard": "semantics/cards/9J6Wk8ibpioUs1NDJvcuKCTHgV6txuZxqnuY4H3LoHox.json#/semanticText",
+    "publishedMetadata": "semantics/cards/9J6Wk8ibpioUs1NDJvcuKCTHgV6txuZxqnuY4H3LoHox.json#/metadata",
+    "stateFact-admissionRef": "publishedMetadata#/stateFacts/10",
+    "stateFact-admissionRevision": "publishedMetadata#/stateFacts/12",
+    "stateFact-candidateOrigin": "publishedMetadata#/stateFacts/8",
+    "stateFact-instructionPath": "publishedMetadata#/stateFacts/7",
+    "stateFact-nextActionCount": "publishedMetadata#/stateFacts/13",
+    "stateFact-obligationCount": "publishedMetadata#/stateFacts/0",
+    "stateFact-obligationKey": "publishedMetadata#/stateFacts/1",
+    "stateFact-obtainMode": "publishedMetadata#/stateFacts/3",
+    "stateFact-partyConsent": "publishedMetadata#/stateFacts/11",
+    "stateFact-preparationStatus": "publishedMetadata#/stateFacts/2",
+    "stateFact-requestId": "publishedMetadata#/stateFacts/5",
+    "stateFact-requirementRef": "publishedMetadata#/stateFacts/6",
+    "stateFact-selectedOrigin": "publishedMetadata#/stateFacts/9",
+    "stateFact-supplier": "publishedMetadata#/stateFacts/4"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "create",
+          "provide",
+          "terms",
+          "lifecycle"
+        ],
+        "title": "Payment preparation and admission"
+      },
+      {
+        "rules": [
+          "ledger"
+        ],
+        "title": "Payment outcomes"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

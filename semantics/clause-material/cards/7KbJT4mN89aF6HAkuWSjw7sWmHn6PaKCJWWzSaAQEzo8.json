@@ -1,0 +1,229 @@
+{
+  "blueId": "7KbJT4mN89aF6HAkuWSjw7sWmHn6PaKCJWWzSaAQEzo8",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Feature Clause",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": [
+      {
+        "component": "status",
+        "onUnknown": "omit",
+        "purpose": "For each materially distinct safe authored write, display its own observed business state. Preserve ordered handoff stages and separate a status value from another clause’s editability gate. Require a readable same-scope live value. An authored replacement is a possible effect, never a current observation.",
+        "selectFrom": "occurrence.provides",
+        "selectWhere": "declarationPath identifies an authored patch",
+        "slot": "businessState",
+        "valueFrom": "occurrence.reads[provider.reads[0]].id"
+      }
+    ]
+  },
+  "overviewExtension": {
+    "overviewPresentation": [
+      {
+        "detail": [],
+        "display": "standard",
+        "id": "commission",
+        "join": "contributor",
+        "label": "Commission",
+        "main": [
+          {
+            "display": "metric",
+            "id": "operative-rate",
+            "label": "Commission rate for new orders",
+            "plane": "current",
+            "read": {
+              "from": "occurrenceFact",
+              "key": "currentRate"
+            }
+          }
+        ]
+      },
+      {
+        "detail": [
+          {
+            "display": "setting",
+            "id": "configured-rate",
+            "label": "Originally configured commission",
+            "plane": "authored",
+            "read": {
+              "from": "occurrenceFact",
+              "key": "authoredInitialRate"
+            },
+            "settingsTopic": {
+              "id": "offer-partnership",
+              "label": "Offer and partnership",
+              "order": 10
+            }
+          },
+          {
+            "display": "setting",
+            "id": "current-initial-rate",
+            "label": "Initial commission recorded in current terms",
+            "plane": "current",
+            "read": {
+              "from": "occurrenceFact",
+              "key": "authoredInitialRate"
+            },
+            "settingsTopic": {
+              "id": "offer-partnership",
+              "label": "Offer and partnership",
+              "order": 10
+            }
+          }
+        ],
+        "display": "settings",
+        "id": "terms-and-settings",
+        "label": "Terms and settings",
+        "main": [],
+        "placement": "document-settings"
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "configuredActions": {
+      "from": "clause",
+      "path": "/parameters/actions",
+      "type": "map<name,actionDeclaration>"
+    },
+    "connections": {
+      "from": "clause",
+      "path": "/bindings"
+    },
+    "groups": {
+      "from": "clause",
+      "path": "/parameters/conditionGroups",
+      "type": "blueValue"
+    },
+    "profiles": {
+      "from": "clause",
+      "path": "/parameters/connectionProfiles",
+      "type": "blueValue"
+    }
+  },
+  "rules": {
+    "effect": {
+      "dependsOn": [
+        "configuredActions",
+        "connections"
+      ],
+      "source": [
+        "featureActions",
+        "planner"
+      ],
+      "text": "Describe the particular effect in ordinary business language. Orders proposed, written, locked and externally completed have separate evidence. With preflight or an outcome contract, only acceptedNew reaches the corresponding subsequent stages. A successful once connection suppresses a repeat of that connection. Distinguish before-hook effects from effects gated by the body result."
+    },
+    "guard": {
+      "dependsOn": [
+        "configuredActions",
+        "groups",
+        "connections"
+      ],
+      "source": [
+        "planner",
+        "actionShape"
+      ],
+      "text": "Apply the route’s guard, typed arguments, action requirement, action condition and every applicable condition group together. A false route guard skips execution; a failed requirement can refuse it. Derive any reviewer, scope, effective limit and equality boundary from the resolved declaration, including referenced definitions."
+    },
+    "route": {
+      "dependsOn": [
+        "configuredActions",
+        "connections",
+        "profiles"
+      ],
+      "source": [
+        "planner"
+      ],
+      "text": "For each action, identify the exact triggered route and its bound role or channel. A workflow can accept request fields when configured. Connection parameters override forwarded inputs, then request projections and finally document projections apply. Exact-review routes require the corresponding call flag."
+    }
+  },
+  "semanticText": {
+    "summary": "Each configured action can change the parties’ business position. Its effects follow its own connected trigger, effective arguments, conditions, preflight outcome and committed steps.",
+    "topics": {
+      "actions": {
+        "sources": [
+          "featureActions",
+          "planner"
+        ],
+        "text": "For an authored workflow with exact resolvable arguments, select its concrete occurrence operation ID directly with componentRef null and require the signed reader, revision and exact arguments. There is no universal open form for dynamically defined business actions. Automatic triggers and unknown inputs have no CTA."
+      },
+      "actions-and-connections": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`configurableActions: true` selects `parameters.actions` instead of type-defined actions. Supply an object of named action declarations; no default action set is established. Each action separates its declarative `args` pattern from its executable `do` steps. Optional action fields include `defaults`, `require`, `preflight`, `resultContract` and `automatic`.\n\n`bindings` maps action names to dictionaries of named connections. An action's `automatic` connection is added under reserved name `_automatic`; a binding cannot replace it. This exact type declares no property data bindings. Clause, action and connection names must be nonempty text without `.`, `/` or `~`. Changing an installed clause under the same key fails transition validation with `CONNECTIONS_REQUIRE_NEW_CLAUSE_KEY`.\n\nEach connection selects an `on` source:\n\n- `workflow`: an operation using `party`, or otherwise `channel`, as its authenticated channel binding; optional `request` and `event` configure its handler.\n- `channel`: an existing named channel, optionally filtered by `event`.\n- `event`: a triggered-event source, optionally filtered by `event`.\n- `change`: updates at a non-root JSON Pointer `path`.\n- `embedded` or `collection`: events from an embedded document or collection descendants at `path`. Both contribute embedding unless `embed: false`; collection handling checks that the source lies below that path.\n- `initialized`: successful initial clause installation, represented by Clauses Initialized.\n- `activated`: Document Activated events.\n- `timer`: processor-admitted timer firings, configured as described below.\n\nConnections support `params`, `when`, `before`, `after` and `once`. Unsupported fields for a source are rejected. A named `profile` resolves through `parameters.connectionProfiles`; profiles may contain only `params` and `when`, and cannot be combined with either field locally. A callable workflow alone establishes neither a personal obligation nor the current reader's authority."
+      },
+      "business-program": {
+        "sources": [
+          "definition",
+          "publishedCard"
+        ],
+        "text": "The instance supplies the actions under parameters.actions. For each installed action, pair its own declared arguments, original guards, before/after behavior and emitted effects with each actual connection. An action name alone cannot determine what it does. Follow a call into an exact supplied function, and distinguish a change from an emitted request. A route that observes an event can have no human initiator."
+      },
+      "business-projection": {
+        "sources": [
+          "definition",
+          "publishedCard"
+        ],
+        "text": "Use the business values that the action actually reads, records and changes. A once-fired flag means the connection completed according to its declared outcome protocol. A timer-armed flag does not by itself prove a timer is currently due, a person must act, or the business operation completed. Relate a declared change to another occurrence only when its target or event correlation actually matches."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- Custom business state and outcomes depend on the supplied action bodies; this exact type establishes only connection flags.\n- The referenced Contracts specification is omitted, so full operation admission and exact-version enforcement semantics are not established here."
+      },
+      "flow": {
+        "sources": [
+          "planner",
+          "featureActions"
+        ],
+        "text": "Follow actual reads and writes through conditional branches; a write to an agreed field may update it immediately, whereas a nested request may only seek agreement. Join another clause’s guard to the exact state pointer and action it restricts. Only claim an ordering that is enforced. Describe timer anchors and cutoffs if this installation uses them."
+      },
+      "invocation-and-outcomes": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Parameters merge action `defaults`, then the workflow request when `input: true`, then connection `params`. Workflow `inputParams` and `documentParams` subsequently project existing values from the request and executing document, respectively; mappings use non-root JSON Pointers, and document projections are applied last. `input` defaults to false. With `requireExactDocumentVersion: true`, the call must also carry that flag as true or fail with `EXACT_REVIEW_REQUIRED`; the option defaults to false.\n\nExecution first skips an already-fired `once` connection and unrelated collection events. After parameter construction, a false connection `when` silently skips execution; its default is true. Supplied `args` are checked against their declared pattern, failing with `ACTION_ARGUMENT_INVALID`. Action `require.when` defaults to true; failure uses `require.message`, defaulting to `ACTION_REQUIREMENT_FAILED`.\n\nThe action must also satisfy its entry in `parameters.conditions` and every applicable `parameters.conditionGroups` condition, or fail with `ACTION_CONDITION_FAILED`. Individual conditions default to true; a group's missing `condition` defaults to false. Groups identify their `actions` and may expose `inputs` as `conditionInputs`. References to unknown actions are rejected.\n\nIf `preflight` exists, it must set `actionResult.outcome` to `acceptedNew`, `duplicate`, `rejected` or `skipped`. Only `acceptedNew` proceeds to connection `before`, action `do`, and subsequent processing. With `resultContract: \"outcome-v1\"`, the action must again provide one of these outcomes after `do`; only `acceptedNew` proceeds to `after` and the one-time marker. Other outcomes return early; missing or invalid outcomes fail. The default `resultContract` is `legacy`, which does not require this explicit result.\n\n`once` defaults to false. When true, `fired` is set only after the guarded action and `after` steps reach their end. This marker records the connection's execution gate, not confirmation of an external business outcome. Any emitted request must be distinguished from its eventual fulfillment."
+      },
+      "render": {
+        "sources": [
+          "featureActions",
+          "planner"
+        ],
+        "text": "Show readable business values at declared literal change targets. Select a separate read per meaningful state, and prefer a terminal or pending decision over a technical marker. A dynamic path or an opaque body cannot support a guessed current field. A connection marker alone is never the business result."
+      },
+      "timers-and-recorded-state": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "A timer requires exactly one of `timestamp` or `afterEvent`. Absolute `timestamp` is a nonnegative integer Unix-microsecond deadline, at most 9007199254740991; it arms on clause initialization and forbids `delayMs` and `policy`. Relative timers use a timestamped `afterEvent` source plus positive integer `delayMs`, at most 9007199254740 milliseconds. Initialization cannot supply that relative base. The resulting deadline must remain within the supported timestamp range.\n\nRelative `policy` defaults to `first`, which ignores further arming while `armed` is true. `latest` permits replacement requests. Optional `cancelOn` emits a keyed cancellation request. Timer arm/cancel selectors support `event`, `channel`, `change`, `embedded`, `collection` and `initialized`, subject to the relative-initialization restriction.\n\nEach connection has an `actionName.connectionName` entry under `/connectionState_{clauseKey}`, initialized with `armed: false` and `fired: false`. Timer arming sets `armed` true and emits a Timer Request using key `connection`. Neither cancellation nor firing clears `armed` in this implementation, so it is not a reliable indication of a currently pending timer. `fired` is updated only for `once` connections; false does not prove an action has never run. Missing flags are unknown, not initialization defaults.\n\nTimer requests become effective only through committed effects and require an explicitly supported Time runtime. Reusing the key replaces a pending registration; cancellation cannot reverse an earlier firing. Firing awaits authoritative time and closed input history and may occur late in wall-clock time while retaining the requested logical deadline. New requests must follow the invocation's logical timestamp; a new standalone initialization without a prior external position may use an elapsed absolute deadline. Emitting a request or setting `armed` does not establish that a firing or its business effects occurred."
+      }
+    }
+  },
+  "sources": {
+    "actionShape": "clause-connections/types/action-declaration.blue",
+    "definition": "clause-features/dist/package.bluepkg::package-records.json#/7KbJT4mN89aF6HAkuWSjw7sWmHn6PaKCJWWzSaAQEzo8",
+    "featureActions": "clause-features/types/feature.blue#/parameters/actions",
+    "planner": "clause-connections/types/planning-functions.blue#/functions",
+    "publishedCard": "semantics/cards/7KbJT4mN89aF6HAkuWSjw7sWmHn6PaKCJWWzSaAQEzo8.json#/semanticText",
+    "publishedMetadata": "semantics/cards/7KbJT4mN89aF6HAkuWSjw7sWmHn6PaKCJWWzSaAQEzo8.json#/metadata",
+    "stateFact-connectionArmed": "publishedMetadata#/stateFacts/0",
+    "stateFact-connectionFired": "publishedMetadata#/stateFacts/1"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "route",
+          "guard",
+          "effect"
+        ],
+        "title": "Applicable rules"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

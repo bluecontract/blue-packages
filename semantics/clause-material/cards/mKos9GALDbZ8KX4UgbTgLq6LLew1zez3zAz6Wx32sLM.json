@@ -1,0 +1,866 @@
+{
+  "blueId": "mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "exactTypeAndFunction",
+      "operationNames": [
+        "acceptPaymentInstruction",
+        "recordTransactionInitiated"
+      ],
+      "relation": "requiresGuardFrom",
+      "target": {
+        "definition": {
+          "type": {
+            "blueId": "5SgC99UJqpLEg3YZwu51UHS7TUZBkffB7LU4ebNftRCa"
+          }
+        },
+        "function": "requireActive"
+      },
+      "use": [
+        "guard"
+      ]
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Payment Instruction with Clauses",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Currency",
+        "value": "currency",
+        "when": {
+          "present": "currency"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Current target",
+        "value": "target",
+        "when": {
+          "present": "target"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Payment limit",
+        "value": "ceiling",
+        "when": {
+          "present": "ceiling"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Currently secured",
+        "value": "secured",
+        "when": {
+          "present": "secured"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Collected",
+        "value": "collected",
+        "when": {
+          "present": "collected"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Refunded",
+        "value": "refunded",
+        "when": {
+          "present": "refunded"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Reserved for collection",
+        "value": "reservedCapture",
+        "when": {
+          "present": "reservedCapture"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Reserved for refund",
+        "value": "reservedRefund",
+        "when": {
+          "present": "reservedRefund"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "text": "Payment instruction rejected.",
+        "when": {
+          "equals": [
+            "rejected",
+            true
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "text": "Cancellation outcome pending.",
+        "when": {
+          "equals": [
+            "cancellationPending",
+            true
+          ]
+        }
+      }
+    ]
+  },
+  "overviewExtension": {
+    "overviewMoney": {
+      "at": "document",
+      "fields": [
+        {
+          "paths": [
+            "/paymentTerms/amountMinor",
+            "/paymentTerms/limitMinor"
+          ],
+          "planes": [
+            "authored",
+            "current"
+          ],
+          "source": {
+            "kind": "immutable-document",
+            "path": "/paymentTerms/currency"
+          }
+        },
+        {
+          "paths": [
+            "/payment/secured",
+            "/payment/completed",
+            "/payment/reversed",
+            "/payment/targetMinor",
+            "/payment/reserved/secure",
+            "/payment/reserved/capture",
+            "/payment/reserved/refund",
+            "/payment/reserved/void"
+          ],
+          "planes": [
+            "current"
+          ],
+          "source": {
+            "kind": "immutable-document",
+            "path": "/paymentTerms/currency"
+          }
+        },
+        {
+          "paths": [
+            "/payment/requests/*/intent/amountMinor"
+          ],
+          "planes": [
+            "current"
+          ],
+          "source": {
+            "kind": "immutable-document",
+            "path": "/paymentTerms/currency",
+            "rowCurrency": {
+              "collection": "/payment/requests",
+              "paths": [
+                "/currency",
+                "/intent/currency"
+              ]
+            }
+          }
+        }
+      ],
+      "state": {
+        "path": ""
+      }
+    },
+    "overviewPresentation": [
+      {
+        "detail": [
+          {
+            "display": "metric",
+            "id": "reversed",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/reversed"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "target",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/targetMinor"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "reserved-void",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/reserved/void"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "cancellation-pending",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/cancellationPending"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "closed",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/closed"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "payment",
+        "label": "Payment",
+        "main": [
+          {
+            "display": "metric",
+            "id": "secured",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/secured"
+            }
+          },
+          {
+            "display": "metric",
+            "id": "completed",
+            "plane": "current",
+            "read": {
+              "from": "document",
+              "path": "/payment/completed"
+            }
+          }
+        ]
+      },
+      {
+        "detail": [
+          {
+            "display": "setting",
+            "id": "requested",
+            "plane": "authored",
+            "read": {
+              "from": "document",
+              "path": "/paymentTerms/amountMinor"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "maximum",
+            "plane": "authored",
+            "read": {
+              "from": "document",
+              "path": "/paymentTerms/limitMinor"
+            }
+          },
+          {
+            "display": "setting",
+            "id": "recipient-approval",
+            "plane": "authored",
+            "read": {
+              "from": "document",
+              "path": "/paymentTerms/recipientApprovalRequired"
+            }
+          }
+        ],
+        "display": "standard",
+        "id": "payment-terms",
+        "label": "Payment terms",
+        "main": []
+      }
+    ]
+  },
+  "provides": [
+    {
+      "meaning": "Guarantor-confirmed payment ledger",
+      "path": "/payment",
+      "reads": [
+        "target",
+        "secured",
+        "collected",
+        "refunded",
+        "closed",
+        "cancellationPending"
+      ]
+    }
+  ],
+  "reads": {
+    "accepted": {
+      "from": "document",
+      "path": "/payment/accepted",
+      "type": "boolean"
+    },
+    "amountAtIssue": {
+      "from": "document",
+      "path": "/paymentTerms/amountMinor",
+      "type": "integer"
+    },
+    "cancellationPending": {
+      "from": "document",
+      "path": "/payment/cancellationPending",
+      "type": "boolean"
+    },
+    "captureLocked": {
+      "from": "document",
+      "path": "/payment/locks/capture",
+      "type": "boolean"
+    },
+    "ceiling": {
+      "from": "document",
+      "path": "/paymentTerms/limitMinor",
+      "type": "integer"
+    },
+    "closed": {
+      "from": "document",
+      "path": "/payment/closed",
+      "type": "boolean"
+    },
+    "collected": {
+      "from": "document",
+      "path": "/payment/completed",
+      "type": "integer"
+    },
+    "currency": {
+      "from": "document",
+      "path": "/paymentTerms/currency",
+      "type": "text"
+    },
+    "refundLocked": {
+      "from": "document",
+      "path": "/payment/locks/refund",
+      "type": "boolean"
+    },
+    "refunded": {
+      "from": "document",
+      "path": "/payment/reversed",
+      "type": "integer"
+    },
+    "rejected": {
+      "from": "document",
+      "path": "/payment/rejected",
+      "type": "boolean"
+    },
+    "reservedCapture": {
+      "from": "document",
+      "path": "/payment/reserved/capture",
+      "type": "integer"
+    },
+    "reservedRefund": {
+      "from": "document",
+      "path": "/payment/reserved/refund",
+      "type": "integer"
+    },
+    "reservedSecure": {
+      "from": "document",
+      "path": "/payment/reserved/secure",
+      "type": "integer"
+    },
+    "reservedVoid": {
+      "from": "document",
+      "path": "/payment/reserved/void",
+      "type": "integer"
+    },
+    "secured": {
+      "from": "document",
+      "path": "/payment/secured",
+      "type": "integer"
+    },
+    "target": {
+      "from": "document",
+      "path": "/payment/targetMinor",
+      "type": "integer"
+    }
+  },
+  "rules": {
+    "activePartyGuard": {
+      "source": [
+        "instruction",
+        "activeStep",
+        "activeGuard",
+        "activeAccess",
+        "activeAuthority"
+      ],
+      "text": "To accept the instruction or record transaction initiation, the guarantor must satisfy an additional check whenever Activation state exists. The document must be active, the required reader groups must still have valid access to the checked timelines, and the authenticated channel must still be a party or representative channel on the current roster. Without Activation state this additional check permits processing to continue. The instruction’s own channel, request and payment conditions still apply."
+    },
+    "controls": {
+      "source": [
+        "controlRequest",
+        "controlDecision"
+      ],
+      "text": "Recipient reassignment, a final amount, transaction details, and collection, refund or details locks use separate requested and decided control records. Applying an approved control requires the matching request and the instruction's guarantor. A final amount changes the target only after that decision and within the limit and current financial constraints. A lock controls new requests and can leave earlier admitted requests awaiting an outcome."
+    },
+    "lifecycle": {
+      "source": [
+        "instruction",
+        "outcome"
+      ],
+      "text": "Instruction acceptance, transaction initiation, securing funds, confirmed collection, refund and pre-completion cancellation are distinct. An accepted instruction or a provider session can still have no secured or collected funds. A held amount can decline when captured or released even while historical collection remains recorded."
+    },
+    "mounting": {
+      "source": [
+        "exact",
+        "initialize"
+      ],
+      "text": "The host initializes the upstream ledger following clause setup. If an activation clause is present the ledger initializes only when activation is active. Additional mechanisms require their own exact configured clauses and bindings."
+    },
+    "requestAndCapacity": {
+      "source": [
+        "request",
+        "outcome"
+      ],
+      "text": "Secure, capture and refund requests use a positive integer in the instruction currency's minor unit. A void can include a supported zero remaining hold. A request reserves eligible capacity until a definitive outcome. Collection must fit both the remaining target and secured funds after outstanding reservations. A refund must fit previously confirmed collection after reversals and pending refunds. Cancellation before completion concerns the remaining hold."
+    },
+    "rolesAndTerms": {
+      "source": [
+        "instruction",
+        "ledger"
+      ],
+      "text": "One instruction fixes its initial amount, limit and currency, payer and guarantor channels, allowed recipients and approval policy. The configured host and the mounted request bindings govern who can initiate each request. The instruction's guarantor is the authority for acceptance, initiation and financial outcomes."
+    },
+    "uncertaintyAndRetry": {
+      "source": [
+        "request",
+        "outcome"
+      ],
+      "text": "A pending or unknown outcome retains the reservation. A confirmed decline or definitive failure releases the relevant reservation. The ledger correlates by request identity and checks the previously recorded intent. Matching repeats have no second financial effect. A changed intent under the same identity is refused. Apply any exact retry rule and retain unknown as unresolved."
+    }
+  },
+  "semanticText": {
+    "summary": "One instruction with the upstream payment ledger and opt-in clauses for local workflow and method integration.",
+    "topics": {
+      "clauses-and-amendments": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Each `clauses` entry needs a nonempty key containing neither `/` nor `~`, a `type`, and object-valued `parameters` and `bindings`. Optional `name` and `description` are retained during normalization; other entry fields are discarded. Parameter and binding meanings depend on the clause type.\n\nA clause type must supply `validateConfiguration`, `validateTransition` and `plan`, through `functions` or `hookDefinition`. Preparation checks existing clauses' transitions and proposed clauses' configurations. `transitionUnconditional`, defaulting to `false`, skips an existing clause's transition hook. For current-style hooks, `configurationUnconditional`, also defaulting to `false`, bypasses configuration validation but still runs planning; legacy hooks still validate configuration. `governsAmendments` defaults to `false` and is reported by transition hooks; the final governance rule is not established here.\n\nHook decisions require boolean `allowed` and text `code`. Configuration plans require object-valued `states` and `contracts`, plus a `reads` list. Validation and planning hooks may not directly produce changes or events; attempts yield `CLAUSE_HOOK_EFFECTS_NOT_ALLOWED`.\n\n`Amendment Requested` and `Clause Change Requested` start amendment preparation. Their `actorChannel` comes from the admitted calling operation, not from user-supplied request content. A batch request must contain exactly `requestId`, `expectedRevision`, `expectedConfigurationId` and `changes`:\n\n- `requestId` must be nonempty text. `expectedRevision` must be an integer matching the current revision, and `expectedConfigurationId` must match the current configuration identity.\n- `changes` is a list with no repeated clause key. Each change contains exactly `action` and `key`, plus `clause` unless the action is `remove`.\n- `add` requires a new key. `update`, `replace` and `remove` require an existing key. Both `update` and `replace` replace the whole clause entry.\n\nA request containing `action` is normalized as a single change. Its omitted `requestId` defaults to `\"clause-change\"`; omitted expected configuration values default to the current runtime values. Non-removal still requires a valid clause.\n\nA nonempty `/clauseRuntime/work` causes `REENTRANT_AMENDMENT`. Invalid request fields, stale configuration, invalid or duplicate keys, unsupported actions and clause existence conflicts produce coded refusals. Clause normalization errors fail initialization; during amendment they emit `Amendment Rejected` and clear preparation state.\n\nPreparation emits `Run Amendment`, which is only a private execution trigger. `Amendment Accepted` denotes a material, fully installed transition and carries `requestId`, `revision`, `configurationId`, `previousConfigurationId` and `changedKeys`. `Amendment Rejected` carries `code`, `requestId` and the preserved configuration identity and revision. Final installation and governance checks are delegated to an implementation not included in the supplied definitions."
+      },
+      "controls": {
+        "sources": [
+          "controlRequest",
+          "controlDecision"
+        ],
+        "text": "Recipient reassignment, a final amount, transaction details, and collection, refund or details locks use separate requested and decided control records. Applying an approved control requires the matching request and the instruction's guarantor. A final amount changes the target only after that decision and within the limit and current financial constraints. A lock controls new requests and can leave earlier admitted requests awaiting an outcome."
+      },
+      "guarantor-responses": {
+        "sources": [
+          "publishedCard",
+          "activeStep",
+          "activeGuard",
+          "activeAuthority",
+          "activeAccess"
+        ],
+        "text": "Inherited payment operations are bound to `guarantor`; their existence does not establish anyone's permission or personal obligation. `acceptPaymentInstruction` accepts an empty request and optional text `reason`; `rejectPaymentInstruction` requires a nonempty `reason`. The inherited acceptance and transaction-initiation workflows call the active-party guard with their authenticated channel before payment processing. Apply the linked rule to these two operations. Rejection, initiation-failure reports, and financial or control outcomes follow their own workflow checks.\n\n`recordTransactionInitiated` requires a nonempty `transactionId` containing neither `/` nor `~`. Optional `initiatedAmount` defaults during execution to `paymentTerms.amountMinor`. Optional text `railType`, `providerReference` and `attachmentPoint` supply transaction details. `recordTransactionInitiationFailed` instead requires `requestId` and a nonempty `reason`.\n\nThe following operations submit distinct outcome reports to payment logic:\n\n| Payment action | `succeeded` | `declined` | `failed` | `unknown` |\n| --- | --- | --- | --- | --- |\n| Secure funds (`secure`) | `secureFunds` | `declineSecureFunds` | `failSecureFunds` | `recordFundsSecuringUnknown` |\n| Complete payment (`capture`) | `completePayment` | `declineCompletePayment` | `failCompletePayment` | `recordPaymentCompletionUnknown` |\n| Cancel before completion (`void`) | `cancelBeforeCompletion` | `declineCancelBeforeCompletion` | `failCancelBeforeCompletion` | `recordPaymentCancellationUnknown` |\n| Reverse after completion (`refund`) | `reverseAfterCompletion` | `declineReverseAfterCompletion` | `failReverseAfterCompletion` | `recordPaymentReversalUnknown` |\n\nEach requires a nonempty `requestId` identifying the corresponding recorded pending request in `payment.requests` or `payment.controlRequests`. Optional `amount`, `amountMinor`, `amountSecured`, `amountCompleted` and `amountReversed` are assertions that must equal the recorded request amount, not replacement amounts. `reason` is optional for success reports and required nonempty text for declined, failed or unknown reports.\n\nControl responses use the same request identification and reason conventions:\n\n- `resolveFinalAmount` and `rejectFinalAmountResolution` report success or decline for `finalAmount`.\n- `confirmPayeeAssignment` and `rejectPayeeAssignment` report success or decline for `payee`.\n- `confirmTransactionDetailsUpdated`, `rejectTransactionDetailsUpdate` and `failTransactionDetailsUpdate` report success, decline or failure for `details`.\n- `lockPaymentCompletion` and `unlockPaymentCompletion` report successful completion lock changes; `failPaymentCompletionLockChange` reports failure.\n- `lockPaymentReversal` and `unlockPaymentReversal` report successful reversal lock changes; `failPaymentReversalLockChange` reports failure.\n- `lockTransactionDetailsUpdate` and `unlockTransactionDetailsUpdate` report successful detail-update lock changes; `failTransactionDetailsUpdateLockChange` reports failure.\n\nThe wrappers label their result `acceptedNew` when payment logic returns `created: true` or `changed: true`, otherwise `duplicate`. This classification also applies to failure reports and does not mean payment success.\n\nAn emitted request or attempted response does not confirm an external financial outcome. Securing, completion, cancellation and reversal remain distinct. Use this instruction’s currency with each readable balance in minor units. A missing balance leaves that balance unknown."
+      },
+      "initialization-and-state": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "On `Document Processing Initiated`, clause initialization creates `/clauseRuntime`; an existing value causes `RESERVED_RUNTIME_ALREADY_PRESENT`. It initially records `revision: 0`, `configurationId: \"\"`, the initiating document in `initialDocument`, and an initialization candidate in `work`. These initial values are not confirmation that clauses have been installed.\n\n`Clauses Initialized` identifies successful initial installation through `configurationId` and `revision`. Both this event and `Document Activated` invoke payment initialization only when `/payment/accepted` is absent and either `/clauses/activation` is absent or `/activation/active` is exactly `true`. A present `/payment/accepted`, including `false`, prevents this initialization call. Missing activation state does not satisfy a configured activation gate.\n\nAll paths refer to the instruction's own document, including when it is nested. `/clauseRuntime/work` holds a proposed transition, distinct from the effective configuration identified by `/clauseRuntime/configurationId` and `/clauseRuntime/revision`."
+      },
+      "lifecycle": {
+        "sources": [
+          "instruction",
+          "outcome"
+        ],
+        "text": "Instruction acceptance, transaction initiation, securing funds, confirmed collection, refund and pre-completion cancellation are distinct. An accepted instruction or a provider session can still have no secured or collected funds. A held amount can decline when captured or released even while historical collection remains recorded."
+      },
+      "mounting": {
+        "sources": [
+          "exact",
+          "initialize"
+        ],
+        "text": "The host initializes the upstream ledger following clause setup. If an activation clause is present the ledger initializes only when activation is active. Additional mechanisms require their own exact configured clauses and bindings."
+      },
+      "requestAndCapacity": {
+        "sources": [
+          "request",
+          "outcome"
+        ],
+        "text": "Secure, capture and refund requests use a positive integer in the instruction currency's minor unit. A void can include a supported zero remaining hold. A request reserves eligible capacity until a definitive outcome. Collection must fit both the remaining target and secured funds after outstanding reservations. A refund must fit previously confirmed collection after reversals and pending refunds. Cancellation before completion concerns the remaining hold."
+      },
+      "rolesAndTerms": {
+        "sources": [
+          "instruction",
+          "ledger"
+        ],
+        "text": "One instruction fixes its initial amount, limit and currency, payer and guarantor channels, allowed recipients and approval policy. The configured host and the mounted request bindings govern who can initiate each request. The instruction's guarantor is the authority for acceptance, initiation and financial outcomes."
+      },
+      "uncertaintyAndRetry": {
+        "sources": [
+          "request",
+          "outcome"
+        ],
+        "text": "A pending or unknown outcome retains the reservation. A confirmed decline or definitive failure releases the relevant reservation. The ledger correlates by request identity and checks the previously recorded intent. Matching repeats have no second financial effect. A changed intent under the same identity is refused. Apply any exact retry rule and retain unknown as unresolved."
+      },
+      "visibleState": {
+        "sources": [
+          "ledger",
+          "request",
+          "outcome"
+        ],
+        "text": "Lead with the readable decision and ledger state. Show a configured amount and limit separately from the live target, hold, collected total and refunds. Show an actual numeric zero when visible. A missing or withheld field leaves that fact unknown. A mounted type or worklist does not by itself authenticate an operation for this viewer, instance and revision."
+      }
+    }
+  },
+  "sources": {
+    "activeAccess": "blue-parties/dist/package.bluepkg!/package-records.json#/5SgC99UJqpLEg3YZwu51UHS7TUZBkffB7LU4ebNftRCa/text/functions/accessValid",
+    "activeAuthority": "blue-parties/dist/package.bluepkg!/package-records.json#/5SgC99UJqpLEg3YZwu51UHS7TUZBkffB7LU4ebNftRCa/text/functions/authority",
+    "activeGuard": "blue-parties/dist/package.bluepkg!/package-records.json#/5SgC99UJqpLEg3YZwu51UHS7TUZBkffB7LU4ebNftRCa/text/functions/requireActive",
+    "activeStep": "payment-instruction/dist/package.bluepkg!/package-records.json#/6YvLLH1QVzJCDrKCfaWJgEGW4YzETgYybz9UPnhnJLEV/text",
+    "controlDecision": "payment-instruction/dist/package.bluepkg!/package-records.json#/SmMG3hq46SvpHmCxTD2mj2WoPEu9NRLDaE1EYNYRDde/text/functions/decideControl",
+    "controlRequest": "payment-instruction/dist/package.bluepkg!/package-records.json#/SmMG3hq46SvpHmCxTD2mj2WoPEu9NRLDaE1EYNYRDde/text/functions/requestControl",
+    "definition": "payment-instruction/dist/package.bluepkg::package-records.json#/mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM",
+    "exact": "payment-instruction/dist/package.bluepkg!/package-records.json#/mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM/text",
+    "initialize": "payment-instruction/dist/package.bluepkg!/package-records.json#/Ds9fKXh94ak2K3FYte9RpsMX95aNfYjvzdT7UeNJae98/text",
+    "instruction": "payment-instruction/dist/package.bluepkg!/package-records.json#/ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh/text",
+    "ledger": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/initialize",
+    "native-acceptPaymentInstruction": "payment-instruction/dist/package.bluepkg!/package-records.json#/ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh/text/contracts/acceptPaymentInstruction",
+    "native-rejectPaymentInstruction": "payment-instruction/dist/package.bluepkg!/package-records.json#/ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh/text/contracts/rejectPaymentInstruction",
+    "outcome": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/confirm",
+    "publishedCard": "semantics/cards/mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM.json#/semanticText",
+    "request": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/request"
+  },
+  "taskMaterial": {
+    "overview": {
+      "reactivePresentation": {
+        "owner": "root",
+        "rules": [
+          {
+            "description": "Show the current payment instruction’s business title from the reader’s own document.",
+            "facts": [
+              {
+                "at": {
+                  "from": "root",
+                  "path": "/name"
+                },
+                "format": "text",
+                "label": "Payment instruction"
+              }
+            ],
+            "id": "instructionTitle",
+            "section": "Payment context",
+            "slots": [
+              "headline",
+              "details"
+            ],
+            "when": []
+          }
+        ]
+      },
+      "replace": {
+        "materialRevision": 4,
+        "overview": {
+          "actions": [],
+          "details": [
+            {
+              "component": "field",
+              "label": "Currency",
+              "value": "currency",
+              "when": {
+                "present": "currency"
+              }
+            },
+            {
+              "component": "field",
+              "currencyFrom": "currency",
+              "format": "moneyMinor",
+              "label": "Current payment target",
+              "retainedContext": {
+                "owner": "root",
+                "sectionTitle": "Payment target"
+              },
+              "value": "target",
+              "when": {
+                "present": "target"
+              }
+            },
+            {
+              "component": "field",
+              "label": "Payment limit",
+              "value": "ceiling",
+              "when": {
+                "present": "ceiling"
+              }
+            },
+            {
+              "component": "field",
+              "label": "Currently secured",
+              "value": "secured",
+              "when": {
+                "present": "secured"
+              }
+            },
+            {
+              "component": "field",
+              "label": "Collected",
+              "value": "collected",
+              "when": {
+                "present": "collected"
+              }
+            },
+            {
+              "component": "field",
+              "label": "Refunded",
+              "value": "refunded",
+              "when": {
+                "present": "refunded"
+              }
+            },
+            {
+              "component": "field",
+              "label": "Reserved for collection",
+              "value": "reservedCapture",
+              "when": {
+                "present": "reservedCapture"
+              }
+            },
+            {
+              "component": "field",
+              "label": "Reserved for refund",
+              "value": "reservedRefund",
+              "when": {
+                "present": "reservedRefund"
+              }
+            }
+          ],
+          "headline": [
+            {
+              "component": "status",
+              "headline": {
+                "dimension": "process",
+                "group": "instructionState",
+                "owner": "root",
+                "priority": 50
+              },
+              "text": "The guarantor accepted the payment instruction.",
+              "when": {
+                "equals": [
+                  "accepted",
+                  true
+                ]
+              }
+            },
+            {
+              "component": "status",
+              "headline": {
+                "dimension": "process",
+                "group": "instructionState",
+                "owner": "root",
+                "priority": 65
+              },
+              "text": "The payment instruction is awaiting the guarantor’s decision.",
+              "when": {
+                "all": [
+                  {
+                    "equals": [
+                      "accepted",
+                      false
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "rejected",
+                      false
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "component": "status",
+              "headline": {
+                "dimension": "process",
+                "group": "instructionState",
+                "owner": "root",
+                "priority": 95
+              },
+              "text": "This payment instruction is closed to further charges.",
+              "when": {
+                "equals": [
+                  "closed",
+                  true
+                ]
+              }
+            }
+          ],
+          "main": [
+            {
+              "component": "status",
+              "headline": {
+                "dimension": "process",
+                "group": "instructionState",
+                "owner": "root",
+                "priority": 90
+              },
+              "text": "Payment instruction rejected.",
+              "when": {
+                "equals": [
+                  "rejected",
+                  true
+                ]
+              }
+            },
+            {
+              "component": "status",
+              "headline": {
+                "dimension": "process",
+                "group": "instructionState",
+                "owner": "root",
+                "priority": 85
+              },
+              "text": "Cancellation outcome pending.",
+              "when": {
+                "equals": [
+                  "cancellationPending",
+                  true
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "roleProjection": {
+        "roles": [
+          {
+            "keyFrom": "/paymentTerms/payerChannel",
+            "label": "Payer"
+          },
+          {
+            "keyFrom": "/paymentTerms/guarantorChannel",
+            "label": "Guarantor"
+          }
+        ],
+        "rosterType": "9QGLBqYRo7jsyf2ke13vgzpss1V8t2QrAumMwX8aUpmj"
+      },
+      "typedFields": {
+        "fields": [
+          {
+            "currency": {
+              "kind": "text",
+              "path": "/paymentTerms/currency"
+            },
+            "key": "issued",
+            "label": "Amount at issue",
+            "read": {
+              "kind": "integer",
+              "path": "/paymentTerms/amountMinor"
+            }
+          },
+          {
+            "currency": {
+              "kind": "text",
+              "path": "/paymentTerms/currency"
+            },
+            "key": "limit",
+            "label": "Maximum authorized amount",
+            "read": {
+              "kind": "integer",
+              "path": "/paymentTerms/limitMinor"
+            }
+          }
+        ],
+        "owner": "root"
+      }
+    },
+    "terms": {
+      "composition": {
+        "format": "blue.terms-composition/1",
+        "locale": "en",
+        "profile": {
+          "atomsReplace": {
+            "rules": {
+              "uncertaintyAndRetry": "financial outcome"
+            },
+            "topics": [
+              "uncertaintyAndRetry"
+            ]
+          },
+          "intrinsic": [
+            {
+              "coverageTags": [
+                "matching request and amount",
+                "written reason for decline, failure or unknown",
+                "reservation, confirmed balances and repeat outcomes"
+              ],
+              "effects": [
+                "An unknown result leaves the money reserved until a definitive result.",
+                "A definitive report releases the reservation. Only success changes the confirmed balance.",
+                "An identical report has no second effect. The same outcome with a different reason conflicts. An unknown result may later be resolved with a different reason."
+              ],
+              "packet": "financial outcome",
+              "qualifications": [
+                "The guarantor can report an outcome only for an existing payment request.",
+                "Any amount supplied in the report must agree with the recorded amount.",
+                "A decline, a failure or an unknown result must be accompanied by a written reason."
+              ]
+            },
+            {
+              "coverageTags": [
+                "repeat or conflict under the same financial request identifier"
+              ],
+              "effects": [
+                "Repeating an unchanged intent under the same identifier makes no second reservation."
+              ],
+              "packet": "request identity",
+              "qualifications": [
+                "The same request identifier cannot be used for a different financial intent."
+              ]
+            }
+          ],
+          "portion": "payment outcomes"
+        }
+      }
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "rolesAndTerms",
+          "lifecycle",
+          "activePartyGuard"
+        ],
+        "title": "Instruction and financial stages"
+      },
+      {
+        "rules": [
+          "requestAndCapacity",
+          "uncertaintyAndRetry",
+          "controls"
+        ],
+        "title": "Requests and decisions"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  },
+  "workflowOperations": [
+    {
+      "channel": "guarantor",
+      "name": "acceptPaymentInstruction"
+    },
+    {
+      "channel": "guarantor",
+      "name": "rejectPaymentInstruction"
+    },
+    {
+      "channel": "guarantor",
+      "name": "recordTransactionInitiated"
+    }
+  ]
+}

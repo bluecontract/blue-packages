@@ -1,0 +1,259 @@
+{
+  "blueId": "28p2i5SgAUDSRYe6oxT7hmnRWDjS47F1sjEBgDwJZ1qp",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Shipment Process Clause",
+  "overview": {
+    "actions": [
+      {
+        "arguments": {
+          "address": {
+            "input": "nonemptyText"
+          },
+          "requestId": {
+            "new": "uniqueText"
+          }
+        },
+        "intent": "requestAddressChange",
+        "kind": "openForm",
+        "label": "Request address change",
+        "onUnknown": "omit",
+        "operation": "requestAddressChange",
+        "purpose": "Match the operation by its exact installed binding under this action, using the actual connection name and request projection. Use this form only when its fields match the exposed request.",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "any": [
+            {
+              "equals": [
+                "shipmentStatus",
+                "requested"
+              ]
+            },
+            {
+              "equals": [
+                "shipmentStatus",
+                "accepted"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Current destination",
+        "value": "destination",
+        "when": {
+          "present": "destination"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Tracking number",
+        "value": "trackingId",
+        "when": {
+          "knownNonempty": "trackingId"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "slot": "shipment",
+        "text": "Shipment requested. Awaiting the carrier’s decision.",
+        "when": {
+          "equals": [
+            "shipmentStatus",
+            "requested"
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Shipment status",
+        "slot": "shipment",
+        "value": "shipmentStatus",
+        "when": {
+          "present": "shipmentStatus"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "destination": {
+      "from": "document",
+      "meaning": "Delivery address; addressChanged copies the carrier-confirmed request's input.address here.",
+      "path": "/destination",
+      "source": "stateFact-destination",
+      "type": "blueValue"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings",
+      "type": "blueValue"
+    },
+    "shipmentId": {
+      "from": "document",
+      "meaning": "Shipment identifier copied into emitted shipping requests and outcome events as shipmentId.",
+      "path": "/instanceKey",
+      "source": "stateFact-shipmentId",
+      "type": "text"
+    },
+    "shipmentStatus": {
+      "from": "document",
+      "meaning": "new permits booking; requested awaits carrier decision; accepted permits dispatch; dispatched permits delivery. delivered/cancelled/rejected/failed are terminal. respond does not enforce a closed vocabulary.",
+      "path": "/shipment/status",
+      "source": "stateFact-shipmentStatus",
+      "type": "text"
+    },
+    "sourceClause": {
+      "from": "document",
+      "path": "/clauses/documentSources",
+      "type": "blueValue"
+    },
+    "sourcesReady": {
+      "from": "document",
+      "meaning": "Must equal true for requestShipment when /clauses/documentSources exists; not shipment acceptance.",
+      "path": "/sourceLinks/ready",
+      "source": "stateFact-sourcesReady",
+      "type": "boolean"
+    },
+    "trackingId": {
+      "from": "document",
+      "meaning": "Carrier tracking identifier; omitted response input preserves the prior value, falling back to an empty string.",
+      "path": "/shipment/trackingId",
+      "source": "stateFact-trackingId",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "book": {
+      "dependsOn": [
+        "routes",
+        "sourcesReady",
+        "shipmentStatus"
+      ],
+      "source": [
+        "mount",
+        "base",
+        "request"
+      ],
+      "text": "A fresh booking request requires a new shipment. If the named documentSources clause exists, sourceLinks.ready must be true. Without that clause the readiness check passes. Booking records requested. The caller comes from the installed booking connection."
+    },
+    "carrier": {
+      "dependsOn": [
+        "shipmentStatus",
+        "trackingId"
+      ],
+      "source": [
+        "respond",
+        "child"
+      ],
+      "text": "Only the carrier channel can respond to a matching existing request. Accept or reject a booking in requested status, dispatch after acceptance, deliver after dispatch. Failure against the booking can be recorded without those intermediate stages. Terminal delivered, cancelled, rejected or failed bars a different later outcome. A missing tracking ID in a response preserves any existing one."
+    },
+    "edit": {
+      "dependsOn": [
+        "shipmentStatus",
+        "destination",
+        "routes"
+      ],
+      "source": [
+        "request",
+        "respond"
+      ],
+      "text": "A cancellation or a nonempty address change can be requested while requested or accepted. Either request leaves the shipment state and current destination unchanged. Only the carrier’s matching response may cancel it or adopt the requested address, while the shipment is still editable. Rejection of that change can arrive after dispatch while the shipment is nonterminal."
+    },
+    "retry": {
+      "dependsOn": [
+        "routes"
+      ],
+      "source": [
+        "mount",
+        "request",
+        "respond"
+      ],
+      "text": "Request IDs must be nonempty. An exact retry returns duplicate before lifecycle-state checks inside the request function. Reusing it for different input or action fails. Carrier repeats are similarly keyed by request and outcome: the identical response is ignored and changed content conflicts. Upstream connection and booking-source guards still apply."
+    }
+  },
+  "semanticText": {
+    "summary": "This clause records shipment requests under the instruction. A booking awaits the carrier’s decision. Address changes and cancellation take effect only on the applicable carrier response.",
+    "topics": {
+      "business-booking": {
+        "sources": [
+          "definition",
+          "publishedCard"
+        ],
+        "text": "For booking, resolve the clause's configured named-source readiness guard before the requested operation. An extra condition attached to one action restricts the connections of that named action. Keep it local when analyzing address changes or cancellations. Read the confirmed destination separately from the address on a pending request. The carrier records actual acceptance, dispatch and delivery."
+      },
+      "carrier-outcomes-and-state": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The shared `Shipping Functions.respond` requires `call/channel` to equal `carrier` and a `requestId` identifying a stored request. The supplied clause exposes only the three request actions; the evidence does not establish the operations that route carrier reports to this function. Response input may include optional text `trackingId` and `reason`.\n\nExplicitly handled lifecycle outcomes are:\n\n- `accepted` and `rejected` answer a `book` request while status is `requested`. Acceptance emits `Shipment Confirmed`; rejection emits `Shipment Rejected`.\n- `dispatched` requires `accepted` and emits `Shipment Dispatched`; `delivered` requires `dispatched` and emits `Shipment Delivered`.\n- `failed` answers a `book` request and emits `Shipment Failed`, without an additional stage prerequisite.\n- `cancelled` answers a `cancel` request, requires current status `requested` or `accepted`, changes status to `cancelled`, and emits `Shipment Cancellation Confirmed`. `cancellationRejected` emits `Shipment Cancellation Rejected` without changing shipment status.\n- `addressChanged` answers an `address` request, requires current status `requested` or `accepted`, copies that request's `input.address` into `/destination`, and emits `Shipping Address Change Confirmed`. `addressRejected` emits `Shipping Address Change Rejected`. Neither address outcome changes shipment status.\n\n`delivered`, `cancelled`, `rejected` and `failed` reject a different subsequent outcome with `SHIPMENT_TERMINAL`; matching repeats still undergo duplicate and outcome-specific checks. Cancellation and address-change rejections can be recorded after dispatch, but not after a terminal shipment outcome. Each cancellation or address request accepts only one decision, apart from an identical replay. The shared response function does not enforce a closed outcome vocabulary, so the explicitly handled values are not a guaranteed exhaustive status enum.\n\nResponses are stored under the originating request's `responses`, keyed by outcome. An identical replay of an already recorded outcome returns without another state change or event; changed input for that outcome fails with `SHIPPING_RESPONSE_CONFLICT`. Unknown requests, mismatched request kinds and invalid lifecycle transitions are rejected.\n\nA newly recorded response uses its supplied `trackingId`; when omitted, `/shipment/trackingId` retains the previous value or becomes an empty string if none existed. Emitted outcome events include `requestId`, `shipmentId`, `trackingId` and `reason`; their optional tracking and reason fields become empty strings when omitted from the response, even if shipment state retains an earlier tracking identifier.\n\nThe evidence does not establish shipment initialization: `new` is a booking precondition, not a supplied initialization default. Missing state is unknown. The connection planner proposes initial `armed: false` and `fired: false`, but absent flags do not prove those values. The readiness check reads `/sourceLinks/ready`; it does not establish how that value is produced."
+      },
+      "connections-and-conditions": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`bindings` maps each action to a dictionary of named connections. This type declares no default connections or data bindings. A connection's `on` selects `workflow`, `channel`, `event`, `embedded`, `collection`, `change`, `initialized`, `activated` or `timer`. These respectively connect authenticated operations, channel inputs, emitted events, embedded-document events, collection-member events, document changes, `Clauses Initialized`, `Document Activated`, or timer firings. Relevant selectors use `channel`, `event` or a non-root JSON-pointer `path`. Embedded and collection sources also arrange embedding unless `embed` is `false`.\n\nFor `workflow`, `party` takes precedence over `channel` as the authenticated channel name. A configured connection does not establish the current viewer's permission. Connection `params` supplies the action input and is merged over action defaults; these shipping actions declare no argument defaults. The triggering request or event is available as `trigger` for parameter expressions.\n\nConnection `when` defaults to `true`; a false result skips execution. The action's built-in requirement runs next, followed by `parameters.conditions.<actionName>`, which also defaults to `true` and fails with `ACTION_CONDITION_FAILED` when false. Condition keys must name declared actions. Thus the shipment-readiness gate supplements configured conditions rather than replacing them.\n\n`before` steps run before the shipping function, including before its duplicate detection. Only `acceptedNew` proceeds to `after` steps and consumes a connection configured with `once: true`; `once` defaults to `false`. An already consumed connection skips execution. The connection's `fired` flag therefore records successful local action handling for `once`, not shipment completion. Clause and connection names must be nonempty and contain no dot, slash or tilde. Changing an installed clause under the same key is rejected with `CONNECTIONS_REQUIRE_NEW_CLAUSE_KEY`.\n\nTimer connections require exactly one of absolute `timestamp` or `afterEvent`. `timestamp` is a nonnegative integer Unix-microsecond deadline, at most `9007199254740991`, armed by `Clauses Initialized`; absolute timers cannot specify `delayMs` or `policy`. Relative timers require a timestamped `afterEvent` source and positive integer `delayMs`, measured in milliseconds and capped at `9007199254740`. Their `policy` defaults to `first`; `latest` replaces the pending keyed timer on later arming inputs. `cancelOn` requests cancellation of that timer, not cancellation of the shipment. Cancellation and firing do not reset `armed`, so `first` does not automatically rearm afterward. Timer requests require the supported Time runtime and committed effects; emitting one is not a firing, and a deadline is not an observed execution time."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- The supplied definitions do not establish shipment initialization or how /sourceLinks/ready is produced.\n- Carrier response processing is supplied, but the operations and authenticated channel configuration that route reports to it are not established."
+      },
+      "render": {
+        "sources": [
+          "request",
+          "respond",
+          "mount"
+        ],
+        "text": "Show the instruction’s current shipment status and its own current tracking/destination. A recording request may be offered via an exact workflow connection. Carrier answer operations are separate instruction operations; no parent CTA follows from a request event. A status read can survive missing tracking or request details."
+      },
+      "request-actions": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `requestShipment` requires `/shipment/status` to be `new`. It records a `book` request, changes status to `requested`, and emits `Shipment Requested`. If `/clauses/documentSources` exists, `/sourceLinks/ready` must equal `true`; otherwise the action fails with `SHIPMENT_SOURCES_NOT_READY`. Without that clause, this readiness requirement passes.\n- `requestCancellation` records a `cancel` request and emits `Shipment Cancellation Requested`. It requires status `requested` or `accepted` and leaves that status unchanged while awaiting the carrier.\n- `requestAddressChange` records an `address` request and emits `Shipping Address Change Requested`. It has the same editable-status requirement and requires a nonempty text `address`. It does not change `/destination` until carrier confirmation.\n\nEvery request requires a nonempty text `requestId`. Records in `/shipment/requests` are keyed by that identifier and contain `action`, the complete `input`, and an initially empty `responses` dictionary. Request events carry that input as `details`, the `requestId`, and `/instanceKey` as `shipmentId`.\n\nReusing an identifier with exactly the same action and input returns `duplicate` without another shipping request event. Different input or action fails with `SHIPPING_REQUEST_ID_CONFLICT`. Duplicate detection precedes shipment-status checks inside the request function, but connection guards still apply. A new request returns `acceptedNew`, which means local request acceptance, not carrier acceptance. Invalid new requests fail with `SHIPPING_REQUEST_ID_REQUIRED`, `SHIPPING_ADDRESS_REQUIRED`, `SHIPMENT_ALREADY_REQUESTED` or `SHIPMENT_NO_LONGER_EDITABLE`, as applicable."
+      }
+    }
+  },
+  "sources": {
+    "base": "shipping-instruction/types/request-actions.blue",
+    "child": "shipping-instruction/types/instruction.blue",
+    "definition": "shipping-instruction/dist/package.bluepkg::package-records.json#/28p2i5SgAUDSRYe6oxT7hmnRWDjS47F1sjEBgDwJZ1qp",
+    "mount": "shipping-instruction/types/process-clause.blue",
+    "publishedCard": "semantics/cards/28p2i5SgAUDSRYe6oxT7hmnRWDjS47F1sjEBgDwJZ1qp.json#/semanticText",
+    "publishedMetadata": "semantics/cards/28p2i5SgAUDSRYe6oxT7hmnRWDjS47F1sjEBgDwJZ1qp.json#/metadata",
+    "request": "shipping-instruction/types/functions.blue#/functions/request",
+    "respond": "shipping-instruction/types/functions.blue#/functions/respond",
+    "stateFact-absoluteTimerDeadline": "publishedMetadata#/stateFacts/8",
+    "stateFact-connectionArmed": "publishedMetadata#/stateFacts/7",
+    "stateFact-connectionFired": "publishedMetadata#/stateFacts/6",
+    "stateFact-destination": "publishedMetadata#/stateFacts/1",
+    "stateFact-recordedRequestCount": "publishedMetadata#/stateFacts/4",
+    "stateFact-relativeTimerDelay": "publishedMetadata#/stateFacts/9",
+    "stateFact-shipmentId": "publishedMetadata#/stateFacts/3",
+    "stateFact-shipmentStatus": "publishedMetadata#/stateFacts/0",
+    "stateFact-sourcesReady": "publishedMetadata#/stateFacts/5",
+    "stateFact-trackingId": "publishedMetadata#/stateFacts/2"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "book",
+          "edit",
+          "carrier",
+          "retry"
+        ],
+        "title": "Shipment processing"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

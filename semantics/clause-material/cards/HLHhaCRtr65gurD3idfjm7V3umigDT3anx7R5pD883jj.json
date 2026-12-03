@@ -1,0 +1,359 @@
+{
+  "blueId": "HLHhaCRtr65gurD3idfjm7V3umigDT3anx7R5pD883jj",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Inspection Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Inspection scope",
+        "value": "scope",
+        "when": {
+          "present": "scope"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Inspection standard",
+        "value": "standard",
+        "when": {
+          "present": "standard"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "childAccess",
+        "text": "Child activation is outstanding.",
+        "when": {
+          "equals": [
+            "childActive",
+            false
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "list",
+        "label": "Document preparation",
+        "value": "itemPhases",
+        "when": {
+          "knownNonempty": "itemPhases"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "inspection",
+        "text": "Inspection result recorded.",
+        "when": {
+          "equals": [
+            "inspectionResult",
+            "recorded"
+          ]
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "binding-document",
+      "meaning": "Bound single inspection document destination. Preparation and domain outcome have distinct evidence.",
+      "reads": [
+        "inspectionResult"
+      ]
+    }
+  ],
+  "reads": {
+    "binding-document": {
+      "from": "clause",
+      "path": "/bindings/document",
+      "source": "declared-binding-document",
+      "type": "documentPointer"
+    },
+    "childActive": {
+      "atPointer": "binding-document",
+      "from": "document",
+      "path": "/activation/active"
+    },
+    "inactiveSelection": {
+      "defaultIfOmitted": false,
+      "from": "clause",
+      "path": "/parameters/selectBeforeActivation",
+      "type": "boolean"
+    },
+    "inputTemplate": {
+      "from": "clause",
+      "path": "/parameters/template",
+      "type": "blueValue"
+    },
+    "inspectionResult": {
+      "atPointer": "binding-document",
+      "from": "document",
+      "path": "/result/status"
+    },
+    "itemPhases": {
+      "from": "document",
+      "pathByOccurrence": "/process_{{clauseKey}}/entries",
+      "pickEach": "/status",
+      "source": "items",
+      "type": "map<key,text>"
+    },
+    "mappedParties": {
+      "defaultIfOmitted": {},
+      "from": "clause",
+      "path": "/bindings/parties",
+      "type": "map<party,channel>"
+    },
+    "mode": {
+      "defaultIfOmitted": "inherited",
+      "from": "clause",
+      "path": "/parameters/prepareFor",
+      "type": "text"
+    },
+    "obtain": {
+      "defaultIfOmitted": "create",
+      "from": "clause",
+      "path": "/parameters/obtain",
+      "type": "text"
+    },
+    "provider": {
+      "from": "clause",
+      "path": "/parameters/suppliedBy",
+      "type": "channel"
+    },
+    "scope": {
+      "atPointer": "binding-document",
+      "from": "document",
+      "path": "/inspectionTerms/scopeId",
+      "type": "text"
+    },
+    "slots": {
+      "from": "clause",
+      "path": "/parameters/specialization/dataPaths",
+      "type": "blueValue"
+    },
+    "sourceMap": {
+      "defaultIfOmitted": {},
+      "from": "clause",
+      "path": "/bindings/sources",
+      "type": "blueValue"
+    },
+    "specialization": {
+      "from": "clause",
+      "path": "/parameters/preparationDefinition",
+      "type": "blueValue"
+    },
+    "standard": {
+      "atPointer": "binding-document",
+      "from": "document",
+      "path": "/inspectionTerms/standard",
+      "type": "text"
+    },
+    "templateBinding": {
+      "from": "clause",
+      "path": "/bindings/template",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "bootstrap": {
+      "dependsOn": [
+        "mode",
+        "inactiveSelection"
+      ],
+      "source": [
+        "baseMode",
+        "admit",
+        "lifecycle"
+      ],
+      "text": "Independent bootstrap permits fresh transports under the agreed participant and reader identities. It requires provision and forbids inherited channels. An explicitly permitted early selection still leaves activation and access outstanding.",
+      "whenConfigured": {
+        "equals": [
+          "mode",
+          "bootstrap"
+        ]
+      }
+    },
+    "cancel": {
+      "dependsOn": [
+        "specialization"
+      ],
+      "source": [
+        "baseCancel",
+        "override",
+        "wireOverride",
+        "denyCancel"
+      ],
+      "text": "Resolve the effective preparation definition and actual cancellation route first. In the base procedure, cancellation before selection records a request for reconciliation. Repeating it creates no second request. Once the child has a selected origin, its own cancellation procedure applies. An override may refuse even before selection. If its meaning is unavailable, leave the cancellation outcome unresolved."
+    },
+    "creation": {
+      "dependsOn": [
+        "obtain",
+        "sourceMap"
+      ],
+      "source": [
+        "lifecycle",
+        "override"
+      ],
+      "text": "Where the effective procedure creates the document, an accepted preparation installs it as selected and cannot leave participant slots for a provider. Activation, named sources and reader access determine usability separately.",
+      "whenConfigured": {
+        "equals": [
+          "obtain",
+          "create"
+        ]
+      }
+    },
+    "progress": {
+      "dependsOn": [
+        "sourceMap",
+        "mappedParties"
+      ],
+      "source": [
+        "admit",
+        "lifecycle"
+      ],
+      "text": "Admission can require a current host grant, each incoming party’s consent and access. Decline or a changed revision can block it or require new approval. A selected child is usable only while its identity, activation, named sources and reader coverage satisfy the checks."
+    },
+    "provision": {
+      "dependsOn": [
+        "obtain",
+        "provider",
+        "mappedParties",
+        "slots"
+      ],
+      "source": [
+        "lifecycle",
+        "admit",
+        "override"
+      ],
+      "text": "Where independent provision applies, the named provider must respond to the exact request and frozen requirement with an initialized matching child. Only declared slots may be filled. Clause policy, mapped parties, approval requirements, sources and initialized identity must match. A different child cannot replace the selected one.",
+      "whenConfigured": {
+        "equals": [
+          "obtain",
+          "provide"
+        ]
+      }
+    },
+    "record": {
+      "dependsOn": [
+        "inspectionResult"
+      ],
+      "source": [
+        "lifecycle",
+        "next"
+      ],
+      "text": "When the selected inspection is usable, the standard specialization describes an inspection request for the inspector until the child result status is recorded. The request leaves the inspection outstanding. A recorded status establishes recording only; the contents determine the finding."
+    },
+    "requirement": {
+      "dependsOn": [
+        "mappedParties",
+        "inputTemplate",
+        "specialization"
+      ],
+      "source": [
+        "baseMode",
+        "lifecycle",
+        "override"
+      ],
+      "text": "One document occupies this destination. The ordinary procedure requires a nonempty party mapping and a free destination. An exact retry retains the first requirement. Different request, fields, values, template or configuration under the same key conflicts. State the child purpose and mapped participants from the effective requirement."
+    },
+    "reviewStandard": {
+      "dependsOn": [
+        "inputTemplate",
+        "templateBinding",
+        "mappedParties",
+        "specialization"
+      ],
+      "source": [
+        "domainTerms",
+        "candidateTerms",
+        "override"
+      ],
+      "text": "Under the installed inspection specialization, the template must include the inspector role, a nonempty scope ID and the approved-scope-review standard. The supplied child must retain the entire frozen inspection terms. Resolve any preparation override before attributing these rules."
+    }
+  },
+  "semanticText": {
+    "summary": "The agreed inspection fixes its scope, standard and inspector role. The selected child records the result, while the parent tracks readiness.",
+    "topics": {
+      "business-result": {
+        "sources": [
+          "definition",
+          "publishedCard"
+        ],
+        "text": "The assigned inspector and the frozen scope identify which inspection can satisfy this requirement. An attached child can still be waiting on consent, access or readiness. The completed inspection is evidenced by the inspection's recorded result. A next action in an embedded preparation record labels possible work; it is not a callable inspector action in the parent unless its own route exists."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "A usable inspection can describe a next action for the inspector until its result status is `recorded`; describing that action does not perform it. Preparation freezes a requirement before creation or provision. Provision requires the expected supplier, request correlation, requirement reference and initialized document origin. Normalized source, effective policy, every party role and identity, allowed value slots and approval requirements must match. An extra undeclared party is rejected even when the child acquired it through its own admission; a stored witness cannot authorize an expanded roster. An unrelated old field alone is not a rejection rule.\n\nSelection is distinct from usability. General admission can seek authorized approval, the incoming participant's consent and access before linking. A selected child becomes usable only when its Activation is active and its source and reader requirements are ready. Identity substitution is rejected; matching retries do not create a second obligation.\n\nConfiguration references: `bindings.document` is configured by the caller/type context; `bindings.parties` is configured by the caller/type context; `bindings.sources` is configured by the caller/type context; `bindings.template` is configured by the caller/type context."
+      },
+      "procedure": {
+        "sources": [
+          "override",
+          "wireOverride",
+          "baseMode"
+        ],
+        "text": "Apply the effective definition independently to each invoked action and hook. A local preparationDefinition takes priority over the type action definition. Inline/ref-only and inherited replacements may specialize or replace base checks. Name only the externally connected actors and routes. Authored inline template takes priority over the bound template snapshot. Only a proven omission permits a default."
+      },
+      "render": {
+        "sources": [
+          "lifecycle",
+          "admit"
+        ],
+        "text": "Use readable preparation phases for this occurrence. awaiting_provider is waiting for the named provider, awaiting_activation for candidate approval/activation, admission_pending for consent, linking for access, selected for attachment and usable for verified use. cancellation_requested means a request was recorded. Preserve each visible entry independently and flag partial coverage. Do not show registry hash keys or infer identities or missing documents. Child operations stay in their own scope."
+      },
+      "stateEvidence": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "A live value under the bound destination describes that locally visible child. A child that is active can still await the host’s source and reader requirements. A missing or hidden child or status gives no evidence that preparation failed."
+      }
+    }
+  },
+  "sources": {
+    "admit": "clause-documents/types/admission-functions.blue",
+    "baseCancel": "clause-documents/types/preparation-functions.blue#/functions/sharedCancel",
+    "baseMode": "clause-documents/types/base.blue",
+    "candidateTerms": "clause-inspection/types/preparation-functions.blue#/functions/domainValidateCandidate",
+    "declared-binding-document": "blue-exact:HLHhaCRtr65gurD3idfjm7V3umigDT3anx7R5pD883jj#/bindingTypes/document",
+    "declared-binding-parties": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/parties",
+    "declared-binding-sources": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/sources",
+    "declared-binding-template": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/template",
+    "declared-default-parties": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/defaultBindings/parties",
+    "declared-default-sources": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/defaultBindings/sources",
+    "definition": "clause-inspection/dist/package.bluepkg::package-records.json#/HLHhaCRtr65gurD3idfjm7V3umigDT3anx7R5pD883jj",
+    "denyCancel": "myos/types/account-transfer-preparation-functions.blue#/functions/sharedCancel",
+    "domainTerms": "clause-inspection/types/preparation-functions.blue#/functions/domainPrepare",
+    "items": "clause-documents/types/preparation-functions.blue#/functions/itemPath",
+    "lifecycle": "clause-documents/types/preparation-functions.blue",
+    "next": "clause-inspection/types/preparation-functions.blue#/functions/domainNextActions",
+    "override": "clause-documents/types/preparation-plan.blue#/functions/prepareDefinitionPath",
+    "publishedCard": "semantics/cards/HLHhaCRtr65gurD3idfjm7V3umigDT3anx7R5pD883jj.json#/semanticText",
+    "publishedMetadata": "semantics/cards/HLHhaCRtr65gurD3idfjm7V3umigDT3anx7R5pD883jj.json#/metadata",
+    "stateFact-preparedItemStatus": "publishedMetadata#/stateFacts/0",
+    "stateFact-selectedOrigin": "publishedMetadata#/stateFacts/1",
+    "wireOverride": "clause-documents/types/preparation-plan.blue#/functions/configurePreparationActions"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "requirement",
+          "creation",
+          "provision",
+          "bootstrap",
+          "progress",
+          "cancel",
+          "reviewStandard",
+          "record"
+        ],
+        "title": "Inspection"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

@@ -1,0 +1,235 @@
+{
+  "blueId": "7pow1ECPJzZL1sukGFyjdHD2pJkKZvuAAMPTJNJvRgqN",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Shipping Request Actions",
+  "overview": {
+    "actions": [
+      {
+        "kind": "execute",
+        "label": "Request shipment",
+        "onUnknown": "omit",
+        "operation": "requestShipment",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "equals": [
+            "shipmentStatus",
+            "new"
+          ]
+        }
+      },
+      {
+        "kind": "execute",
+        "label": "Request address change",
+        "onUnknown": "omit",
+        "operation": "requestAddressChange",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "any": [
+            {
+              "equals": [
+                "shipmentStatus",
+                "requested"
+              ]
+            },
+            {
+              "equals": [
+                "shipmentStatus",
+                "accepted"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "execute",
+        "label": "Request shipment cancellation",
+        "onUnknown": "omit",
+        "operation": "requestCancellation",
+        "requiresOffer": "currentViewerOccurrenceAndRevision",
+        "when": {
+          "any": [
+            {
+              "equals": [
+                "shipmentStatus",
+                "requested"
+              ]
+            },
+            {
+              "equals": [
+                "shipmentStatus",
+                "accepted"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "details": [
+      {
+        "component": "field",
+        "label": "Current delivery destination",
+        "onUnknown": "omit",
+        "value": "destination",
+        "when": {
+          "knownNonempty": "destination"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Tracking identifier",
+        "onUnknown": "omit",
+        "value": "carrierTrackingIdentifier",
+        "when": {
+          "knownNonempty": "carrierTrackingIdentifier"
+        }
+      },
+      {
+        "component": "list",
+        "label": "Recorded request types",
+        "onUnknown": "omit",
+        "value": "requestKinds",
+        "when": {
+          "knownNonempty": "requestKinds"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "onUnknown": "omit",
+        "slot": "shipment",
+        "text": "Booking requested. Awaiting carrier decision.",
+        "when": {
+          "equals": [
+            "shipmentStatus",
+            "requested"
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "label": "Shipment status",
+        "onUnknown": "omit",
+        "slot": "shipment",
+        "value": "shipmentStatus",
+        "when": {
+          "knownNonempty": "shipmentStatus"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "carrierTrackingIdentifier": {
+      "from": "document",
+      "meaning": "Tracking identifier from carrier responses; omission preserves the prior value, or stores empty text if none exists.",
+      "path": "/shipment/trackingId",
+      "source": "stateFact-carrierTrackingIdentifier",
+      "type": "text"
+    },
+    "destination": {
+      "from": "document",
+      "path": "/destination"
+    },
+    "requestKinds": {
+      "from": "document",
+      "path": "/shipment/requests",
+      "pickEach": "/action",
+      "type": "map<key,text>"
+    },
+    "shipmentIdentifier": {
+      "from": "document",
+      "meaning": "Shipment identifier copied into shipmentId on emitted shipping requests and responses.",
+      "path": "/instanceKey",
+      "source": "stateFact-shipmentIdentifier",
+      "type": "text"
+    },
+    "shipmentStatus": {
+      "from": "document",
+      "meaning": "new permits booking; requested awaits carrier decision; accepted awaits dispatch; dispatched awaits delivery. delivered, cancelled, rejected and failed are terminal.",
+      "path": "/shipment/status",
+      "source": "stateFact-shipmentStatus",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "book": {
+      "source": "requests",
+      "text": "A new booking requires a nonempty request identifier and a shipment in the new state. Recording it sets the shipment to requested and notifies the carrier."
+    },
+    "confirm": {
+      "source": "responses",
+      "text": "The carrier confirms or rejects a booking while requested, records dispatch after acceptance and delivery after dispatch. Only confirmation of a matching cancellation or address request can cancel the shipment or apply the proposed address, while still requested or accepted."
+    },
+    "edit": {
+      "source": "requests",
+      "text": "A new cancellation or address-change request requires a shipment that is requested or accepted. An address change requires nonempty address text. Both requests leave the current shipment status and destination in place."
+    },
+    "repeat": {
+      "source": "requests",
+      "text": "Reusing the same request identifier with identical action and input records no second request, including after the shipment advances. Reusing it for different input or another action is refused."
+    }
+  },
+  "semanticText": {
+    "summary": "Configured connections can request booking, cancellation or an address change for one shipment. The carrier responds separately to the identified request.",
+    "topics": {
+      "action-input": {
+        "sources": [
+          "requests",
+          "connections"
+        ],
+        "text": "A send action may use an empty signed request only when its connection supplies the business inputs. On a workflow that forwards inputs, booking and cancellation require a nonempty request ID and an address change also needs a nonempty address. Use the configured input mappings and exact signed request. Omit a button whose full arguments are unavailable. The plain-text list shows only action kinds. Preserve request identity from the keyed entries when the display supports it."
+      },
+      "carrier-responses": {
+        "sources": [
+          "responses"
+        ],
+        "text": "Only carrier responses on the corresponding request affect outcomes. A matching cancellation confirmation sets cancelled. Address confirmation applies the address on the original request. Rejected changes preserve status and destination, including a permitted refusal after dispatch. Cancellation and address requests allow one distinct response. A repeated identical response is inert and conflicting input is refused. Terminal statuses constrain subsequent responses. Tracking updates only from a carrier response carrying the optional tracking ID."
+      },
+      "routes": {
+        "sources": [
+          "typeSource",
+          "connections",
+          "requests"
+        ],
+        "text": "Derive a new request’s actor, timing, inputs and prerequisites from its actual action connection. The action has no unconditional caller. A matched workflow can be a user route. Automatic triggers and carrier response contracts are different routes. A false connection guard skips the request. Named conditions and every applicable condition group must pass. For an identical retry the request function emits nothing new, but preceding before hooks may already have run."
+      },
+      "scope": {
+        "sources": [
+          "host",
+          "requests",
+          "responses"
+        ],
+        "text": "The standard Shipping Instruction initializes status to new and tracking to empty. Another hosting document must supply its own evidence. A partial request map supports visible request entries only. Keep current destination and tracking separate from requested changes."
+      }
+    }
+  },
+  "sources": {
+    "connections": "clause-connections/types/planning-functions.blue#/functions",
+    "definition": "shipping-instruction/dist/package.bluepkg::package-records.json#/7pow1ECPJzZL1sukGFyjdHD2pJkKZvuAAMPTJNJvRgqN",
+    "host": "shipping-instruction/types/instruction.blue#/contracts/__shippingInitialize",
+    "publishedMetadata": "semantics/cards/7pow1ECPJzZL1sukGFyjdHD2pJkKZvuAAMPTJNJvRgqN.json#/metadata",
+    "requests": "shipping-instruction/types/functions.blue#/functions/request",
+    "responses": "shipping-instruction/types/functions.blue#/functions/respond",
+    "stateFact-carrierTrackingIdentifier": "publishedMetadata#/stateFacts/3",
+    "stateFact-shipmentIdentifier": "publishedMetadata#/stateFacts/2",
+    "stateFact-shipmentStatus": "publishedMetadata#/stateFacts/0",
+    "typeSource": "shipping-instruction/types/request-actions.blue"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "book",
+          "edit",
+          "confirm",
+          "repeat"
+        ],
+        "title": "Shipment requests and carrier decisions"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

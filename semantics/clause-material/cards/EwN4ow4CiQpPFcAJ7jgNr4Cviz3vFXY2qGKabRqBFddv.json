@@ -1,0 +1,560 @@
+{
+  "blueId": "EwN4ow4CiQpPFcAJ7jgNr4Cviz3vFXY2qGKabRqBFddv",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 3,
+  "name": "Reservation Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Confirmed service start (Unix microseconds)",
+        "value": "confirmedStart",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "status",
+                "confirmed"
+              ]
+            },
+            {
+              "present": "confirmedStart"
+            }
+          ]
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "quoteCurrency",
+        "format": "moneyMinor",
+        "label": "Original order quote",
+        "value": "quoteTotal",
+        "when": {
+          "present": "quoteTotal"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "slot": "reservationStatus",
+        "text": "The service time is confirmed.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "status",
+                "confirmed"
+              ]
+            },
+            {
+              "present": "confirmedStart"
+            }
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "reservationStatus",
+        "text": "Reservation confirmed.",
+        "when": {
+          "equals": [
+            "status",
+            "confirmed"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "reservationStatus",
+        "text": "Awaiting supplier review.",
+        "when": {
+          "equals": [
+            "status",
+            "pending_supplier"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "reservationStatus",
+        "text": "Awaiting the customer’s decision on the proposal.",
+        "when": {
+          "equals": [
+            "status",
+            "pending_customer"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "reservationStatus",
+        "text": "Service fulfilled.",
+        "when": {
+          "equals": [
+            "status",
+            "fulfilled"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "reservationStatus",
+        "text": "Reservation cancelled.",
+        "when": {
+          "equals": [
+            "status",
+            "cancelled"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "reservationStatus",
+        "text": "The reservation was declined.",
+        "when": {
+          "equals": [
+            "status",
+            "declined"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "reservationStatus",
+        "text": "The reservation expired.",
+        "when": {
+          "equals": [
+            "status",
+            "expired"
+          ]
+        }
+      },
+      {
+        "component": "status",
+        "slot": "reservationStatus",
+        "text": "The group was marked as a no-show.",
+        "when": {
+          "equals": [
+            "status",
+            "no_show"
+          ]
+        }
+      },
+      {
+        "component": "list",
+        "label": "Reservation group decisions",
+        "value": "groupStatuses",
+        "when": {
+          "knownNonempty": "groupStatuses"
+        }
+      }
+    ]
+  },
+  "provides": [
+    {
+      "atPointer": "state",
+      "meaning": "Reservation group and proposal state",
+      "reads": []
+    },
+    {
+      "atPointer": "snapshot",
+      "meaning": "Frozen Order snapshot",
+      "reads": [
+        "quoteCurrency",
+        "quoteTotal",
+        "dateRequired"
+      ]
+    },
+    {
+      "atPointer": "whole",
+      "meaning": "Optional one-group reservation summary",
+      "reads": [
+        "status",
+        "confirmedStart"
+      ]
+    }
+  ],
+  "reads": {
+    "binding-customerAccount": {
+      "from": "clause",
+      "path": "/bindings/customerAccount",
+      "source": "declared-binding-customerAccount",
+      "type": "documentPointer"
+    },
+    "conditions": {
+      "from": "clause",
+      "path": "/parameters/conditionGroups",
+      "type": "blueValue"
+    },
+    "confirmedStart": {
+      "atPointer": "whole",
+      "from": "document",
+      "path": "/confirmedStartMicros",
+      "type": "integer"
+    },
+    "customerIdentity": {
+      "from": "document",
+      "meaning": "Customer account copied and checked during initialization when customerAccount is bound.",
+      "path": "/customerAccountId",
+      "source": "stateFact-customerIdentity",
+      "type": "text"
+    },
+    "dateRequired": {
+      "atPointer": "snapshot",
+      "from": "document",
+      "path": "/terms/dateRequired",
+      "type": "boolean"
+    },
+    "groupAmounts": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/proposal/amountMinor",
+      "type": "map<key,integer>"
+    },
+    "groupCurrencies": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/proposal/quote/currency",
+      "type": "map<key,text>"
+    },
+    "groupDeadlines": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/responseDeadlineMicros",
+      "type": "map<key,integer>"
+    },
+    "groupStatuses": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/status",
+      "type": "map<key,text>"
+    },
+    "offeredStarts": {
+      "atPointer": "state",
+      "from": "document",
+      "path": "",
+      "pickEach": "/proposal/proposedStartMicros",
+      "type": "map<key,integer>"
+    },
+    "quoteCurrency": {
+      "atPointer": "snapshot",
+      "from": "document",
+      "path": "/quote/currency",
+      "type": "text"
+    },
+    "quoteTotal": {
+      "atPointer": "snapshot",
+      "from": "document",
+      "path": "/quote/totalMinor",
+      "type": "integer"
+    },
+    "requests": {
+      "defaultIfOmitted": "/reservationRequests",
+      "from": "clause",
+      "path": "/bindings/requests",
+      "type": "documentPointer"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings",
+      "type": "blueValue"
+    },
+    "snapshot": {
+      "defaultIfOmitted": "/orderSnapshot",
+      "from": "clause",
+      "path": "/bindings/snapshot",
+      "type": "documentPointer"
+    },
+    "state": {
+      "defaultIfOmitted": "/reservations",
+      "from": "clause",
+      "path": "/bindings/state",
+      "type": "documentPointer"
+    },
+    "status": {
+      "atPointer": "whole",
+      "from": "document",
+      "path": "/status",
+      "type": "text"
+    },
+    "whole": {
+      "from": "clause",
+      "path": "/bindings/wholeReservation",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "ends": {
+      "dependsOn": [
+        "state",
+        "routes",
+        "conditions"
+      ],
+      "source": [
+        "end",
+        "deadline",
+        "fulfil",
+        "mount"
+      ],
+      "text": "A pending group may be declined. Its one-time future deadline permits expiry at or after that time; setting a deadline alone does not schedule expiry. Either connected cancellation route can cancel a pending or confirmed group without a built-in start cutoff. A separate configured gate may restrict that route. Fulfilment and no-show require confirmed status and the confirmed start reached. Decline, expiry, cancellation and no-show require a nonempty reason. Separate close handling can cancel a pending or confirmed group without a keyed decision."
+    },
+    "identity": {
+      "dependsOn": [
+        "requests",
+        "state"
+      ],
+      "source": [
+        "retry",
+        "offer"
+      ],
+      "text": "Each new keyed decision binds its actor, group and current proposal identity. At most 500 accepted requests and at most 20 proposals in a group history. An exact retry with the same action, channel and input is a duplicate before the current-state check. Reusing a key for a different intent or using a stale proposal for a new decision fails."
+    },
+    "initial": {
+      "dependsOn": [
+        "snapshot",
+        "dateRequired",
+        "state"
+      ],
+      "source": [
+        "groups",
+        "initialize"
+      ],
+      "text": "The original quote and terms identities must match. Groups cover each original line exactly once. Supplier mode begins pending supplier review. Automatic mode confirms an undated group without a start. For a dated automatic group, the matching quote and group availability approval and a proposed start strictly after the recorded snapshot acceptance are required."
+    },
+    "qualification": {
+      "dependsOn": [
+        "conditions",
+        "routes",
+        "snapshot"
+      ],
+      "source": [
+        "connections",
+        "save",
+        "reviewEvent"
+      ],
+      "text": "Apply all conditions configured for this exact action and group. If a funding check is installed, state its selected instruction, amount and revision basis. Confirmation or acceptance of a service proposal does not itself establish captured funds. Only an exact-version confirm, alternative or accept emits the corresponding reviewed fact with decision approve, offer or accept, actor, group, exact proposal and group amount. A consuming activation must match its own bindings."
+    },
+    "review": {
+      "dependsOn": [
+        "routes",
+        "state",
+        "snapshot"
+      ],
+      "source": [
+        "confirm",
+        "accept",
+        "offer",
+        "deadline"
+      ],
+      "text": "The connected confirmer may confirm while pending supplier. An alternative can replace a proposal in either pending state. It uses the original supplier and currency, reprices its own lines and records supplier approval. Only the current supplier-approved alternative in pending customer can then be accepted. Bind the signers to their actual routes. All three require a future start and a strictly unexpired response deadline, when set."
+    }
+  },
+  "semanticText": {
+    "summary": "Reservations keep one reviewed proposal per group of frozen quote lines. An alternative can change the selection, price and time. Confirmation, customer acceptance, activation and service completion are distinct decisions.",
+    "topics": {
+      "authority-and-recorded-outcomes": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Named action connections determine triggers and actor channels. Workflow connections require an authenticated channel; the action name alone does not grant a supplier, customer or viewer permission. Configured `when` conditions can skip execution, while action conditions can reject it. Exact-document review is required only where the connection configures `requireExactDocumentVersion`.\n\nSuccessful keyed decisions save the resulting group, the request's action, actor and input, its resulting `status`, and `timestampMicros`, then emit a `Reservation Changed` domain event. `close` emits that event without a request record. For `confirm`, `alternative` and `accept`, a call with exact-document review also emits `Reservation Reviewed`, identifying the saved group, exact proposal, request, actor and proposal amount; its decisions are respectively `approve`, `offer` and `accept`.\n\nThe `outcome-v1` contract distinguishes `acceptedNew`, `duplicate`, `rejected` and `skipped`; only `acceptedNew` proceeds to connection after-effects and consumes a `once` connection. These reservation functions return `acceptedNew` or `duplicate` and reject invalid attempts through failed guards. An attempted call or emitted event is not evidence of an external booking or service outcome."
+      },
+      "basis": {
+        "sources": [
+          "mount",
+          "initialize",
+          "snapshot",
+          "groups"
+        ],
+        "text": "The Order's frozen quote and terms establish line coverage and the exact amount basis; each line belongs to exactly one reservation group. A group's amount is the sum of the assigned line indices, and the quote total can cover other groups. The optional whole-reservation summary is valid only for a single-group arrangement. The snapshot, group state and keyed requests have separate bindings."
+      },
+      "bindings-and-initialization": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "All data bindings are non-root JSON pointers. `snapshot` defaults to `/orderSnapshot`, `state` to `/reservations`, and `requests` to `/reservationRequests`; explicit bindings override these locations. `snapshot` supplies the original quote, terms and group selections. `state` stores groups by group ID, while `requests` stores accepted keyed decisions.\n\nOptional `customerAccount` has no default. When supplied, initialization requires its value to be nonempty text of at most 256 characters and saves it as `/customerAccountId`, rejecting a different existing identity. Optional `wholeReservation` also has no default: for an original snapshot containing exactly one group, it receives that group's `id`, `status` and `confirmedStartMicros`. It is not a summary of multiple groups.\n\n`initialize` runs automatically on clause initialization, once after an `acceptedNew` result. If a snapshot exists, existing reservation and request dictionaries must be empty. Initialization verifies `quoteBlueId` and `termsBlueId`, constructs groups and initializes the request dictionary. Without a snapshot it creates neither dictionary, but still returns `acceptedNew`.\n\nSnapshot `terms` require nonempty `fulfilmentText`, text `agreementDescription`, and `confirmationMode` equal to `supplier` or `automatic`. Optional `dateRequired` must be Boolean; omission does not require a start. There must be 1–20 uniquely identified groups, each with nonempty `lineIndices`. Every original quote line must belong to exactly one group. A group's dated lines may contain at most one distinct `serviceDate`; no check links that calendar date to the proposed start instant.\n\nGroups normally begin as `pending_supplier`. With automatic confirmation, an unscheduled group begins as `confirmed` without confirmation timestamps. A scheduled automatic group requires `supplierReadiness` matching the exact original quote identity and group selections, plus an exact start later than snapshot `acceptedAtMicros`; that acceptance time becomes `confirmedAtMicros`."
+      },
+      "conditions": {
+        "sources": [
+          "plan",
+          "selectors",
+          "confirm",
+          "offer",
+          "accept",
+          "connections"
+        ],
+        "text": "When configured, the exact review routes check their scoped condition group for that proposal and the relevant amount. Resolve the bound condition type and its selected fields. A sufficient secured amount can satisfy a review condition without any capture. When a response deadline exists, confirmation, offer and acceptance must occur strictly before it. Confirmation and acceptance recheck that the stored start is still strictly in the future at execution; a replacement must also propose a future start."
+      },
+      "decisions-and-lifecycle": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Except for `initialize` and `close`, actions require `key`, `groupId` and `expectedProposalBlueId`. Unsupported input fields are rejected. A new request must name an existing group and its exact current proposal. Reusing a key with the same action, actor channel and input returns `duplicate`; changing any of those produces `REQUEST_KEY_CONFLICT`. Duplicate detection precedes current proposal and lifecycle checks. At most 500 accepted keyed requests are recorded.\n\n- `confirm` requires `pending_supplier`, an unpassed response deadline if present, and an exact future proposed start. It sets `confirmed`, `supplierApproved: true`, `confirmedStartMicros` and `confirmedAtMicros`.\n- `accept` requires `pending_customer`, supplier approval, an unpassed response deadline if present, and a future proposed start. It records the same confirmation state and timestamps.\n- `deadline` additionally requires a future `deadlineMicros`. It can set `responseDeadlineMicros` only once while pending. At the deadline, confirmation, acceptance and alternatives are blocked; setting it does not itself schedule expiry.\n- `decline` requires a pending group and records `declined`. `expire` additionally requires an existing response deadline that has been reached and records `expired`.\n- `cancel` and `supplierCancel` accept pending or confirmed groups and record `cancelled`; these functions impose no start-time cutoff.\n- `noShow` requires a confirmed group whose confirmed start has been reached and records `no_show`.\n- `fulfil` requires a confirmed group whose confirmed start has been reached, then records `fulfilled` and `fulfilledAtMicros`.\n\n`decline`, `expire`, `cancel`, `supplierCancel` and `noShow` also require nonempty text `reason`. `close` instead takes `groupId` and `reason`, cancels a pending or confirmed group, and returns `duplicate` for other statuses or an unknown group. It bypasses keyed request recording and exact-proposal checks; its body does not enforce the nonempty-reason validation used by the other ending actions.\n\nTime comparisons use the invocation's logical timestamp. Starts, deadlines and recorded decision times are Unix-microsecond instants. A missing timestamp is unknown; notably, automatic unscheduled confirmation supplies no confirmed start for the fulfilment or no-show guards. Later lifecycle changes retain earlier confirmation fields, so those fields alone do not establish current confirmation."
+      },
+      "display": {
+        "sources": [
+          "mount",
+          "snapshot",
+          "retry",
+          "confirm",
+          "accept"
+        ],
+        "text": "Use the reader's visible exact group record to distinguish requested, offered, confirmed, cancelled and fulfilled times. Do not combine the supplier's offer with the customer's acceptance of a different proposal, or copy a role's action onto another reader. Missing group records, clocks, route grants or conditions remain unknown."
+      },
+      "evidence": {
+        "sources": [
+          "retry",
+          "reviewEvent",
+          "confirm",
+          "offer",
+          "accept",
+          "save"
+        ],
+        "text": "A newly saved exact-document confirmation, offer or acceptance emits a typed reviewed fact with occurrence, group, decision, actor, exact proposal and amount basis. A separate activation consumer can use the fact only under its scoped bindings and checks. An identical keyed request is a duplicate with no new reviewed effect. Same-key changed intent is refused. An older proposal cannot provide support for a newer selection."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- Concrete actor assignments, action connections and exact-review requirements depend on instance configuration.\n- The producer of snapshot acceptedAtMicros and supplierReadiness is not supplied; this clause consumes them for scheduled automatic confirmation."
+      },
+      "groupRows": {
+        "sources": [
+          "save",
+          "offer",
+          "retry"
+        ],
+        "text": "When a consumer can retain the native group key on each row, show the current proposal’s start, response deadline and amount for that group alongside its own quote currency. Starts and deadlines are different Unix-microsecond instants. For multiple groups suppress per-group numbers if the renderer strips the keys or cannot apply that group’s currency. A funded review uses the exact configured operand."
+      },
+      "initial": {
+        "sources": [
+          "groups",
+          "selectors",
+          "initialize"
+        ],
+        "text": "Read the group's configured role and decision mode. Supplier review starts pending supplier. A valid unscheduled automatic group can be confirmed without a confirmed timestamp. A scheduled automatic group must satisfy its configured readiness and exact service selection, including the future-start check at acceptance. A listed time or selected time does not establish a confirmed time."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "mount",
+          "reviewEvent",
+          "save",
+          "connections"
+        ],
+        "text": "Render each readable group separately. Its proposal and confirmed start must come from that same group. Use the whole-reservation summary only at its optional exact single-group binding. A confirmed group may have no visible time. On terminal groups, any retained proposed or confirmed instant is historical. The scalar list projects only statuses. Show a review action only with current actor, exact group, proposal, revision and applicable conditions."
+      },
+      "proposals-and-prices": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Each group holds `proposal`, its exact `proposalBlueId`, `history`, and `originalLineIndices`. Proposals contain `number`, `quote`, `quoteBlueId`, `lineIndices`, `amountMinor` and an optional `proposedStartMicros`. Numbering starts at 1. `amountMinor` is the sum of the selected quote lines' `lineTotalMinor`, in that quote's `currency`. An initial proposal retains the entire original quote, so its stored quote lines can include lines belonging to other groups; `lineIndices` determines this group's selection.\n\n`alternative` requires `catalog`, `lines` and a future `proposedStartMicros`, in addition to the common decision fields below. It accepts only pending groups before any response deadline, allows at most 20 proposals in history, and requires the original supplier and currency. It prices the replacement selection, appends a new proposal, records `supplierApproved: true`, and changes the group to `pending_customer`.\n\nReplacement selections require `itemId` and positive integer `quantity`, respecting any `maxQuantity`. `serviceDate` is required only for date-required items and must be a valid YYYY-MM-DD date in 2000–2099. `durationHours` is required only for `per_selected_hour` pricing and must be one of the offered positive integer durations; otherwise it is forbidden. Duplicate item/date/duration selections are rejected.\n\nPriced lines preserve `itemLabel`, optional `itemDescription`, `quantity`, `pricingUnit`, `unitAmountMinor`, `billableUnits`, `subtotalMinor`, `guestDiscountPercent`, `discountMinor` and `lineTotalMinor`, plus applicable date and duration fields. `per_unit` uses quantity as billable units; `per_selected_hour` includes selected hours. Missing catalog `guestDiscountPercent` becomes zero during pricing. Discounts use integer percentages from 0 to 100 and round to the nearest minor unit, with halves rounded up. Validated monetary amounts are nonnegative integers capped at 1,000,000,000,000 minor units. Quote currency is copied from the catalog, whose validation requires three-character text without establishing membership in a currency registry."
+      },
+      "render": {
+        "sources": [
+          "save",
+          "selectors",
+          "reviewEvent"
+        ],
+        "text": "When an optional single-group summary exists, prefer its most specific readable status and suppress the duplicate group list. Otherwise use visible group statuses independently with their true group identity and partial coverage. Keep original order price separate from the replacement proposal. Only offer a signed workflow on this Order with the exact current group, proposal and actor. Omit dynamic per-group money/time or a CTA if the required correlation cannot be preserved."
+      },
+      "review": {
+        "sources": [
+          "confirm",
+          "offer",
+          "accept",
+          "connections"
+        ],
+        "text": "For a group awaiting supplier review, the designated supplier may confirm the stored proposal. A connected supplier alternative can act while the group is pending supplier or pending customer; it can replace a still-pending alternative. The latest offered replacement then awaits customer acceptance. Acceptance refers to the exact latest offer already approved by the supplier, by the designated customer. All routes check their specific actor, group and state. A witnessed offer alone is neither final confirmation nor activation."
+      },
+      "service": {
+        "sources": [
+          "deadline",
+          "fulfil",
+          "end"
+        ],
+        "text": "A confirmed group can reach fulfilment or a no-show only on the corresponding checked route at or after the required start. Declining a pending selection, expiry, customer cancellation and supplier cancellation are separate paths and roles. A stored response deadline is a boundary. A connected trigger or recipient still needs its own evidence. Closing housekeeping cannot prove the current payment consequence."
+      },
+      "values": {
+        "sources": [
+          "offer",
+          "groups",
+          "save"
+        ],
+        "text": "A group’s effective amount is the sum of its selected priced line totals in its frozen quote currency. Alternatives may change this group amount without changing the original whole order quote. An exact date and a proposed Unix-microsecond start are separately checked. A service date alone never proves a confirmed start."
+      }
+    }
+  },
+  "sources": {
+    "accept": "clause-schedule/types/reservation-functions.blue#/functions/acceptProposal",
+    "confirm": "clause-schedule/types/reservation-functions.blue#/functions/confirmProposal",
+    "connections": "clause-connections/types/planning-functions.blue#/functions/planConnections",
+    "deadline": "clause-schedule/types/reservation-functions.blue#/functions/setResponseDeadline",
+    "declared-binding-customerAccount": "blue-exact:EwN4ow4CiQpPFcAJ7jgNr4Cviz3vFXY2qGKabRqBFddv#/bindingTypes/customerAccount",
+    "definition": "clause-schedule/dist/package.bluepkg::package-records.json#/EwN4ow4CiQpPFcAJ7jgNr4Cviz3vFXY2qGKabRqBFddv",
+    "end": "clause-schedule/types/reservation-functions.blue#/functions/endReservation",
+    "fulfil": "clause-schedule/types/reservation-functions.blue#/functions/fulfilGroup",
+    "groups": "clause-schedule/types/reservation-functions.blue#/functions/initialGroups",
+    "initialize": "clause-schedule/types/reservation-functions.blue#/functions/initializeOrder",
+    "mount": "clause-schedule/types/reservation-clause.blue",
+    "offer": "clause-schedule/types/reservation-functions.blue#/functions/proposeAlternative",
+    "plan": "clause-schedule/types/reservation-plan.blue",
+    "publishedCard": "semantics/cards/EwN4ow4CiQpPFcAJ7jgNr4Cviz3vFXY2qGKabRqBFddv.json#/semanticText",
+    "publishedMetadata": "semantics/cards/EwN4ow4CiQpPFcAJ7jgNr4Cviz3vFXY2qGKabRqBFddv.json#/metadata",
+    "retry": "clause-schedule/types/reservation-functions.blue#/functions/reservationRequest",
+    "reviewEvent": "clause-schedule/types/reservation-reviewed.blue",
+    "save": "clause-schedule/types/reservation-functions.blue#/functions/saveReservation",
+    "selectors": "clause-schedule/types/reservation-functions.blue#/functions/validateGroupSelections",
+    "snapshot": "clause-schedule/types/reservation-functions.blue#/functions/freezeReservation",
+    "stateFact-confirmedAt": "publishedMetadata#/stateFacts/4",
+    "stateFact-confirmedStart": "publishedMetadata#/stateFacts/3",
+    "stateFact-customerIdentity": "publishedMetadata#/stateFacts/21",
+    "stateFact-discountPercent": "publishedMetadata#/stateFacts/14",
+    "stateFact-durationHours": "publishedMetadata#/stateFacts/18",
+    "stateFact-fulfilledAt": "publishedMetadata#/stateFacts/5",
+    "stateFact-groupStatus": "publishedMetadata#/stateFacts/0",
+    "stateFact-itemDescription": "publishedMetadata#/stateFacts/10",
+    "stateFact-itemLabel": "publishedMetadata#/stateFacts/9",
+    "stateFact-lineDiscount": "publishedMetadata#/stateFacts/15",
+    "stateFact-lineTotal": "publishedMetadata#/stateFacts/16",
+    "stateFact-pricingUnit": "publishedMetadata#/stateFacts/12",
+    "stateFact-proposalAmount": "publishedMetadata#/stateFacts/7",
+    "stateFact-proposedStart": "publishedMetadata#/stateFacts/2",
+    "stateFact-quantity": "publishedMetadata#/stateFacts/11",
+    "stateFact-quoteCurrency": "publishedMetadata#/stateFacts/8",
+    "stateFact-requestStatus": "publishedMetadata#/stateFacts/19",
+    "stateFact-requestTimestamp": "publishedMetadata#/stateFacts/20",
+    "stateFact-responseDeadline": "publishedMetadata#/stateFacts/6",
+    "stateFact-serviceDate": "publishedMetadata#/stateFacts/17",
+    "stateFact-supplierApproved": "publishedMetadata#/stateFacts/1",
+    "stateFact-unitPrice": "publishedMetadata#/stateFacts/13"
+  },
+  "temporalFields": [
+    {
+      "atPointer": "snapshot",
+      "from": "scope",
+      "path": "/groups/*/proposedStartMicros",
+      "unit": "unix-microseconds"
+    }
+  ],
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "initial",
+          "review",
+          "qualification",
+          "identity",
+          "ends"
+        ],
+        "title": "How a time is agreed"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

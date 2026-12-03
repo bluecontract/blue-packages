@@ -1,0 +1,227 @@
+{
+  "blueId": "42jEci27w5CQGa3fGmFvu5JrBH5UjFbBwZBiojjU2Kmt",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "restrictedBy",
+      "targetFrom": "budget",
+      "use": [
+        "businessMeaning",
+        "unit"
+      ]
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Document Scope Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Uses recorded against the bound budget",
+        "value": "used",
+        "when": {
+          "present": "used"
+        }
+      },
+      {
+        "component": "field",
+        "label": "Shared usage limit",
+        "value": "limit",
+        "when": {
+          "present": "limit"
+        }
+      }
+    ],
+    "main": []
+  },
+  "provides": [
+    {
+      "atPointer": "documents",
+      "businessMeaning": "Registered initialized documents"
+    }
+  ],
+  "reads": {
+    "attribution": {
+      "from": "clause",
+      "path": "/parameters/requireAttributed",
+      "type": "boolean"
+    },
+    "budget": {
+      "from": "clause",
+      "path": "/bindings/budget",
+      "type": "documentPointer"
+    },
+    "connections": {
+      "from": "clause",
+      "path": "/bindings/register",
+      "type": "map<route,connection>"
+    },
+    "documents": {
+      "from": "clause",
+      "path": "/bindings/documents",
+      "type": "documentPointer"
+    },
+    "embedding": {
+      "defaultIfOmitted": true,
+      "from": "clause",
+      "path": "/parameters/embedDocuments",
+      "type": "boolean"
+    },
+    "grants": {
+      "from": "clause",
+      "path": "/parameters/grants",
+      "type": "map<key,grant>"
+    },
+    "limit": {
+      "atPointer": "budget",
+      "from": "document",
+      "path": "/limit",
+      "type": "integer"
+    },
+    "pattern": {
+      "from": "clause",
+      "path": "/parameters/documentPattern",
+      "type": "blueValue"
+    },
+    "patternPath": {
+      "from": "clause",
+      "path": "/bindings/pattern",
+      "type": "documentPointer"
+    },
+    "status": {
+      "from": "document",
+      "path": "/status",
+      "type": "text"
+    },
+    "used": {
+      "atPointer": "budget",
+      "from": "document",
+      "path": "/used",
+      "type": "integer"
+    }
+  },
+  "rules": {
+    "attribution": {
+      "dependsOn": [
+        "attribution"
+      ],
+      "source": [
+        "contract"
+      ],
+      "text": "The source must identify this exact original mandate and the processing actor must be its authorized delegate. Other attributions cause no registration.",
+      "whenConfigured": {
+        "equals": [
+          "attribution",
+          true
+        ]
+      }
+    },
+    "budget": {
+      "dependsOn": [
+        "budget"
+      ],
+      "source": [
+        "contract"
+      ],
+      "text": "Each grant using the linked budget also requires used to be strictly below the limit when invoked.",
+      "whenConfigured": {
+        "present": "budget"
+      }
+    },
+    "grant": {
+      "dependsOn": [
+        "grants"
+      ],
+      "source": [
+        "contract",
+        "protocol"
+      ],
+      "text": "A newly qualified original receives each configured grant on its exact target channel and operation. At use, one grant must meet all target and request constraints, the frozen document pattern, its additional document predicate and the active mandate check. Different grants are alternative routes."
+    },
+    "identity": {
+      "dependsOn": [
+        "embedding"
+      ],
+      "source": [
+        "contract",
+        "plan"
+      ],
+      "text": "Registration consumes no budget use. An existing qualified original adds no grant. With no configured grants a new original can still be registered. Disabling embedding omits this registry’s event observation contribution."
+    },
+    "qualification": {
+      "dependsOn": [
+        "patternPath",
+        "pattern",
+        "connections"
+      ],
+      "source": [
+        "contract",
+        "plan"
+      ],
+      "text": "While the mandate is active, the candidate must be initialized and match the pattern frozen at installation. A supplied bound pattern takes precedence over the inline document pattern. The registered document supplies evidence, never its own qualification rule."
+    }
+  },
+  "semanticText": {
+    "summary": "Qualifies a specific initialized document and adds the configured operation grants for its original identity.",
+    "topics": {
+      "budget": {
+        "sources": [
+          "contract"
+        ],
+        "text": "Only a bound budget adds the strict used-below-limit test to the installed grants. The last available use can occur while used is one below limit. At equality further calls via such a grant cannot pass. The clause checks but never increments that budget. Identify a counting clause only when it writes the same location in this document."
+      },
+      "grant": {
+        "sources": [
+          "contract",
+          "protocol"
+        ],
+        "text": "At use time a grant is eligible only while the mandate is Active, for its original target, named channel and operation, and when the target still matches the frozen pattern. It also preserves any original target predicate and request constraints. Evaluate document and request restrictions on the actual supplied target and request as one complete grant."
+      },
+      "identity": {
+        "sources": [
+          "contract"
+        ],
+        "text": "Registration uses the candidate’s original identity. After qualification and the optional budget validation, an existing entry in the same registry has no new effect, even if the candidate carries later state. A new identity stores the candidate, installs each complete grant with the exact original target, and emits Document Qualified. With no grants it still records qualification. Registration does not spend a use."
+      },
+      "overviewDecision": {
+        "sources": [
+          "contract",
+          "plan"
+        ],
+        "text": "Use the bound budget’s own current usage and limit when visible; if its accounting occurrence is present, show the shared measures once under that owner. With no budget this clause imposes no use cap. Qualification alone is neither a counted use nor a current operation offer."
+      },
+      "qualification": {
+        "sources": [
+          "contract",
+          "plan"
+        ],
+        "text": "Each configured register connection supplies a candidate document. The mandate must be Active; if requireAttributed is true, the source must name this original mandate and come from its actual delegate. The approved native pattern is frozen at installation, using bindings.pattern when supplied and otherwise parameters.documentPattern. The candidate must match it and have an initialized original."
+      }
+    }
+  },
+  "sources": {
+    "contract": "clause-mandates/types/document-scope.blue",
+    "definition": "clause-mandates/dist/package.bluepkg::package-records.json#/42jEci27w5CQGa3fGmFvu5JrBH5UjFbBwZBiojjU2Kmt",
+    "plan": "clause-mandates/types/document-scope-plan.blue",
+    "protocol": "blue-mandates/spec/mandates.md"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "qualification",
+          "attribution",
+          "identity",
+          "grant",
+          "budget"
+        ],
+        "title": "Qualifying documents and granting authority"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

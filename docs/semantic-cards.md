@@ -1,5 +1,9 @@
 # Public semantic cards
 
+This guide covers the active pipeline for the current generator.
+The [Document Generator v2 development snapshot](../semantics/clause-material/README.md)
+has its own local validation and export commands.
+
 `blue-packages` owns public type descriptions. Cards are reviewable JSON files in
 `semantics/cards/<typeBlueId>.json` and are delivered independently through S3.
 Neither Core nor Business is a build dependency or a delivery API. Package

@@ -1,0 +1,113 @@
+{
+  "blueId": "DMaB5SzNk6VZQgqrNFVegKMjVzmC5Q5ptubfiVfeCNSL",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Hello Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Recorded message",
+        "value": "messageText",
+        "when": {
+          "present": "messageText"
+        }
+      }
+    ],
+    "main": []
+  },
+  "provides": [
+    {
+      "atPointer": "textPath",
+      "businessMeaning": "Last readable message at the configured destination. Multiple connections can write the same text.",
+      "reads": [
+        "messageText"
+      ]
+    }
+  ],
+  "reads": {
+    "messageText": {
+      "atPointer": "textPath",
+      "from": "document",
+      "path": "",
+      "type": "text"
+    },
+    "routes": {
+      "from": "clause",
+      "path": "/bindings/say",
+      "type": "map<route,connection>"
+    },
+    "textPath": {
+      "from": "clause",
+      "path": "/bindings/text",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "input": {
+      "dependsOn": [
+        "routes"
+      ],
+      "source": [
+        "contract",
+        "planner"
+      ],
+      "text": "The action defaults its text to “Hello World”. A workflow request contributes arguments only with input forwarding or mappings. Connection parameters and configured projections determine the final text. Non-text input fails. Without a configured route the type supplies no invocation."
+    },
+    "recordedMessage": {
+      "dependsOn": [
+        "routes",
+        "textPath"
+      ],
+      "source": [
+        "contract",
+        "planner"
+      ],
+      "text": "Each configured route writes its resolved text to the bound destination after its guards pass, and emits Hello Said identifying this clause and connection. The recorded message establishes neither delivery to a person nor acknowledgement."
+    }
+  },
+  "semanticText": {
+    "summary": "Hello Clause provides one reusable action, `say`, which writes text to a configured document location and emits a `Hello Said` event. Named connections under `bindings.say` determine how it is invoked; this type declares no automatic connection.",
+    "topics": {
+      "display": {
+        "sources": [
+          "contract",
+          "planner"
+        ],
+        "text": "Show the readable current destination as supporting content. The action default does not supply missing display text. A text match proves neither its author nor the source route. A signed workflow can write fixed or default text with an empty request. Require user-entered text only when that particular route forwards or projects it from the request."
+      },
+      "route": {
+        "sources": [
+          "contract",
+          "planner"
+        ],
+        "text": "For each connection, identify its actual caller or automatic signal and guards. Merge defaults, forwarded input, connection parameters, then projected request and document values. A false when skips; failing action conditions reject. A once route stops after a completed run."
+      },
+      "timer": {
+        "sources": [
+          "planner"
+        ],
+        "text": "Only for a selected timer, an absolute timestamp uses Unix microseconds; a relative delay uses milliseconds from its qualifying event, first by default or latest if configured. Arming, cancellation requests and firing are separate from a committed message."
+      }
+    }
+  },
+  "sources": {
+    "contract": "clause-connections/types/hello-clause.blue",
+    "definition": "clause-connections/dist/package.bluepkg::package-records.json#/DMaB5SzNk6VZQgqrNFVegKMjVzmC5Q5ptubfiVfeCNSL",
+    "planner": "clause-connections/types/planning-functions.blue#/functions/planConnections"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "input",
+          "recordedMessage"
+        ],
+        "title": "Recording a message"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

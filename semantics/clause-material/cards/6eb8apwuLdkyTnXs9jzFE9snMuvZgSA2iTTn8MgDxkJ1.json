@@ -1,0 +1,297 @@
+{
+  "blueId": "6eb8apwuLdkyTnXs9jzFE9snMuvZgSA2iTTn8MgDxkJ1",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onUnresolved": "keepLocalRule",
+      "relation": "usesCatalogue",
+      "targetFrom": "catalog",
+      "use": [
+        "businessMeaning"
+      ]
+    },
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "readsFulfilmentConfiguration",
+      "targetFrom": "fulfilment",
+      "use": [
+        "businessMeaning"
+      ]
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Customer Orders Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Pricing catalogue revision",
+        "value": "catalogRevision",
+        "when": {
+          "present": "catalogRevision"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "list",
+        "label": "Order preparation",
+        "value": "preparationStatuses",
+        "when": {
+          "knownNonempty": "preparationStatuses"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "binding-parties": {
+      "defaultIfOmitted": {
+        "partner": "partner",
+        "seller": "seller"
+      },
+      "defaultSource": "declared-default-parties",
+      "from": "clause",
+      "path": "/bindings/parties",
+      "source": "declared-binding-parties",
+      "type": "blueValue"
+    },
+    "binding-sources": {
+      "defaultIfOmitted": {},
+      "defaultSource": "declared-default-sources",
+      "from": "clause",
+      "path": "/bindings/sources",
+      "source": "declared-binding-sources",
+      "type": "blueValue"
+    },
+    "catalog": {
+      "defaultIfOmitted": "/catalog",
+      "from": "clause",
+      "path": "/bindings/catalog",
+      "type": "documentPointer"
+    },
+    "catalogCurrency": {
+      "atPointer": "catalog",
+      "from": "document",
+      "path": "/currency",
+      "type": "text"
+    },
+    "catalogRevision": {
+      "atPointer": "catalog",
+      "from": "document",
+      "path": "/revision",
+      "type": "integer"
+    },
+    "collection": {
+      "from": "clause",
+      "path": "/bindings/collection",
+      "type": "documentPointer"
+    },
+    "fulfilment": {
+      "defaultIfOmitted": "/clauses/fulfilment/parameters",
+      "from": "clause",
+      "path": "/bindings/fulfilment",
+      "type": "documentPointer"
+    },
+    "preparation": {
+      "defaultIfOmitted": "bootstrap",
+      "from": "clause",
+      "path": "/parameters/prepareFor",
+      "type": "text"
+    },
+    "preparationStatuses": {
+      "from": "document",
+      "pathByOccurrence": "/process_{{clauseKey}}/entries",
+      "pickEach": "/status",
+      "source": "registryPaths",
+      "type": "map<key,text>"
+    },
+    "providerMode": {
+      "defaultIfOmitted": "provide",
+      "from": "clause",
+      "path": "/parameters/obtain",
+      "type": "text"
+    },
+    "specialization": {
+      "from": "clause",
+      "path": "/parameters/preparationDefinition",
+      "type": "blueValue"
+    },
+    "supplier": {
+      "defaultIfOmitted": "partner",
+      "from": "clause",
+      "path": "/parameters/suppliedBy",
+      "type": "channel"
+    }
+  },
+  "rules": {
+    "customer": {
+      "dependsOn": [
+        "binding-parties"
+      ],
+      "source": [
+        "customer",
+        "provide"
+      ],
+      "text": "The reseller-specific start or prepare route requires exactly one customer account or customer email. A named account must differ from the seller and partner. Email provision must resolve to the same customer account in initialized and current child party data and differ from both other parties."
+    },
+    "pricing": {
+      "dependsOn": [
+        "catalog",
+        "fulfilment",
+        "catalogRevision",
+        "catalogCurrency"
+      ],
+      "source": [
+        "price",
+        "prepare",
+        "construct"
+      ],
+      "text": "The current catalogue revision and selected lines determine the price, currency and quote identity. The reseller-specific prepare route refuses direct field replacements. With a fulfilment configuration, freeze its terms and group selections with the priced quote and validate the group starts required by those terms. Without that configuration, supplied groups are refused."
+    },
+    "provide": {
+      "dependsOn": [
+        "supplier",
+        "providerMode",
+        "preparation",
+        "binding-parties",
+        "binding-sources"
+      ],
+      "source": [
+        "mount",
+        "special",
+        "provide",
+        "lifecycle",
+        "admit"
+      ],
+      "text": "The declared procedure defaults to independent bootstrap, provision by the partner and the customer as the supplied party. A provided publication must match the supplier, request and requirement, frozen policy, allowed slots, mapped parties and identities. The specialized selection permits an inactive candidate under the agreed configuration. The selected Order becomes usable only with active approval and the necessary source and reader coverage."
+    },
+    "zero": {
+      "dependsOn": [
+        "catalog",
+        "collection"
+      ],
+      "source": [
+        "construct"
+      ],
+      "text": "A zero-priced Order constructed on this path has its payment clause removed. A positive price preserves the template’s configured payment procedure. Neither case records a payment."
+    }
+  },
+  "semanticText": {
+    "summary": "A customer Order is prepared from current catalogue selections. An independently supplied Order must match the prepared customer, price and frozen requirement. Its later payment and service decisions occur in the Order.",
+    "topics": {
+      "create": {
+        "sources": [
+          "prepare",
+          "price"
+        ],
+        "text": "The prepare route rejects directly supplied order fields and takes the permitted intent through selections, the current catalogue revision and configured fulfilment material. The resulting amount, currency and snapshot come from those checked selections rather than a buyer-supplied total. Refreshing the catalogue after preparation does not reprice an already accepted matching intent."
+      },
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Allowed prepared business data includes description, amount in minor units, customer account or email, quote, quote identity, order snapshot and currency. `provideOrder` performs ordinary native provision first and verifies the candidate customer against the prepared requirement and initialized source; the customer must be distinct from seller and partner where email resolution is used. Optional fulfilment rules remain in the child Order.\n\nPreparation freezes a requirement before creation or provision. Provision requires the expected supplier, request correlation, requirement reference and initialized document origin. Normalized source, effective policy, every party role and identity, allowed value slots and approval requirements must match. An extra undeclared party is rejected even when the child acquired it through its own admission; a stored witness cannot authorize an expanded roster. An unrelated old field alone is not a rejection rule.\n\nA valid initialized bootstrap Order can be selected and linked before commercial approval. The agreement can then receive the Order’s subsequent events. Selection uses the exact clause configuration captured by preparation and preserves the normal source, reader and roster requirements. A selected child becomes usable when its Activation is active and its source and reader requirements are ready. Identity substitution is rejected. Matching retries retain the original obligation.\n\nConfiguration references: `bindings.catalog` defaults to `/catalog`; `bindings.collection` is configured by the caller/type context; `bindings.fulfilment` defaults to `/clauses/fulfilment/parameters`; `bindings.parties` is configured by the caller/type context; `bindings.sources` is configured by the caller/type context; `bindings.template` is configured by the caller/type context; `parameters.allowedFields` declares `[\"orderDescription\",\"amountMinor\",\"customerAccountId\",\"customerEmail\",\"quote\",\"quoteBlueId\",\"orderSnapshot\",\"currency\"]`; `parameters.obtain` declares `\"provide\"`; `parameters.prepareFor` declares `\"bootstrap\"`; `parameters.suppliedBy` declares `\"partner\"`; `parameters.suppliedParties` declares `[\"customer\"]`."
+      },
+      "effective": {
+        "sources": [
+          "mount",
+          "prepare",
+          "provide",
+          "override"
+        ],
+        "text": "Distinguish startOrder, prepareOrder and provideOrder from any inherited generic actions. Bind claims to the actual action and its installed connection, actor and effective preparation definition. Direct account and email are different alternatives, and a generated price applies to the reseller-specific preparation path."
+      },
+      "overviewGrouping": {
+        "sources": [
+          "mount",
+          "provide",
+          "refresh",
+          "registryPaths",
+          "registryKeys"
+        ],
+        "text": "Group entries by authorized registry key and known state. Waiting for a provider is separate from attaching an unapproved Order and from making it usable. This parent registry does not expose child buyer data, child quotes or payment status. Inspect the exact authorized child for those fields."
+      },
+      "parties": {
+        "sources": [
+          "mount",
+          "provide"
+        ],
+        "text": "The provided Order must match the exact prepared bootstrap, required parties and the prepared customer's permitted identity basis. The default provider is the partner and the default supplied role is customer where those parameters are left in effect. Resolve the actual configuration to name actors and prerequisites. A visible request can remain awaiting provider."
+      },
+      "payment": {
+        "sources": [
+          "price",
+          "provide",
+          "refresh"
+        ],
+        "text": "An agreed amount in the Order snapshot supplies the price basis. It is not a read on a Payment Instruction or a receipt. Do not import the provider's or buyer's data from the parent unless the current reader has an authorized own-document binding."
+      },
+      "render": {
+        "sources": [
+          "lifecycle",
+          "admit"
+        ],
+        "text": "Use readable preparation phases for this occurrence. awaiting_provider is waiting for the named provider, awaiting_activation for candidate approval/activation, admission_pending for consent, linking for access, selected for attachment and usable for verified use. cancellation_requested means a request was recorded. Preserve each visible entry independently and flag partial coverage. Do not show registry hash keys or infer identities or missing documents. Child operations stay in their own scope."
+      },
+      "selection": {
+        "sources": [
+          "mount",
+          "provide",
+          "refresh"
+        ],
+        "text": "This exact specialization can select a matching inactive candidate so that Order events become visible. A selected candidate is not proof that supplier approval or activation has happened. Determine usability from the authenticated linked record after the separate active and access checks."
+      }
+    }
+  },
+  "sources": {
+    "admit": "clause-documents/types/admission-functions.blue",
+    "construct": "clause-reseller/types/customer-orders-clause.blue#/actionDefinition/type/functions/constructOrder",
+    "customer": "clause-reseller/types/customer-orders-clause.blue#/actionDefinition/type/functions/orderInput",
+    "declared-binding-parties": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/parties",
+    "declared-binding-sources": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/sources",
+    "declared-binding-template": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/bindingTypes/template",
+    "declared-default-parties": "blue-exact:6eb8apwuLdkyTnXs9jzFE9snMuvZgSA2iTTn8MgDxkJ1#/defaultBindings/parties",
+    "declared-default-sources": "blue-exact:3Ap6UYSnZRcVcWsHKy5eVKSpUPdRmRRTyzENXNFtFa7W#/defaultBindings/sources",
+    "declared-parameter-allowedFields": "blue-exact:6eb8apwuLdkyTnXs9jzFE9snMuvZgSA2iTTn8MgDxkJ1#/parameters/allowedFields",
+    "declared-parameter-obtain": "blue-exact:6eb8apwuLdkyTnXs9jzFE9snMuvZgSA2iTTn8MgDxkJ1#/parameters/obtain",
+    "declared-parameter-prepareFor": "blue-exact:6eb8apwuLdkyTnXs9jzFE9snMuvZgSA2iTTn8MgDxkJ1#/parameters/prepareFor",
+    "declared-parameter-suppliedParties": "blue-exact:6eb8apwuLdkyTnXs9jzFE9snMuvZgSA2iTTn8MgDxkJ1#/parameters/suppliedParties",
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/6eb8apwuLdkyTnXs9jzFE9snMuvZgSA2iTTn8MgDxkJ1",
+    "lifecycle": "clause-documents/types/preparation-functions.blue",
+    "mount": "clause-reseller/types/customer-orders-clause.blue",
+    "override": "clause-documents/types/preparation-plan.blue#/functions/prepareDefinitionPath",
+    "prepare": "clause-reseller/types/customer-orders-clause.blue#/actions/prepareOrder",
+    "price": "clause-reseller/types/customer-orders-clause.blue#/actionDefinition/type/functions/prepareBooking",
+    "provide": "clause-reseller/types/customer-orders-clause.blue#/actions/provideOrder",
+    "publishedCard": "semantics/cards/6eb8apwuLdkyTnXs9jzFE9snMuvZgSA2iTTn8MgDxkJ1.json#/semanticText",
+    "publishedMetadata": "semantics/cards/6eb8apwuLdkyTnXs9jzFE9snMuvZgSA2iTTn8MgDxkJ1.json#/metadata",
+    "refresh": "clause-documents/types/preparation-functions.blue#/functions/sharedRefresh",
+    "registryKeys": "clause-documents/types/preparation-functions.blue#/functions/itemPath",
+    "registryPaths": "clause-documents/types/preparation-functions.blue#/functions/processStatePath",
+    "special": "clause-reseller/types/customer-orders-clause.blue#/actionDefinition/type/functions/sharedPrepareOrder",
+    "stateFact-orderAmountminor": "publishedMetadata#/stateFacts/3",
+    "stateFact-orderCurrency": "publishedMetadata#/stateFacts/4",
+    "stateFact-orderOrderdescription": "publishedMetadata#/stateFacts/2",
+    "stateFact-preparedItemStatus": "publishedMetadata#/stateFacts/0",
+    "stateFact-selectedOrigin": "publishedMetadata#/stateFacts/1"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "customer",
+          "pricing",
+          "zero",
+          "provide"
+        ],
+        "title": "From selections to a customer Order"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

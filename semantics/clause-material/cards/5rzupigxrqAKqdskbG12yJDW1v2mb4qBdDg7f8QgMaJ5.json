@@ -1,0 +1,487 @@
+{
+  "blueId": "5rzupigxrqAKqdskbG12yJDW1v2mb4qBdDg7f8QgMaJ5",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Payment Process Clause",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Payment target",
+        "value": "target",
+        "when": {
+          "present": "target"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending authorization",
+        "value": "reservedSecure",
+        "when": {
+          "present": "reservedSecure"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending collection",
+        "value": "reservedCapture",
+        "when": {
+          "present": "reservedCapture"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending refund",
+        "value": "reservedRefund",
+        "when": {
+          "present": "reservedRefund"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Pending release",
+        "value": "reservedVoid",
+        "when": {
+          "present": "reservedVoid"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "cancellation",
+        "text": "A release request is pending.",
+        "when": {
+          "equals": [
+            "cancellationPending",
+            true
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Funds held",
+        "value": "secured",
+        "when": {
+          "present": "secured"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Collected",
+        "value": "completed",
+        "when": {
+          "present": "completed"
+        }
+      },
+      {
+        "component": "field",
+        "currencyFrom": "currency",
+        "format": "moneyMinor",
+        "label": "Refunded",
+        "value": "reversed",
+        "when": {
+          "present": "reversed"
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "accepted": {
+      "from": "document",
+      "meaning": "Guarantor accepted the instruction; false alone does not establish rejection.",
+      "path": "/payment/accepted",
+      "source": "stateFact-accepted",
+      "type": "boolean"
+    },
+    "adjustmentRules": {
+      "from": "clause",
+      "path": "/parameters/adjustments",
+      "source": "adjustment",
+      "type": "map"
+    },
+    "blockingAdjustment": {
+      "from": "clause",
+      "path": "/parameters/capture/blockedBy",
+      "source": "plan",
+      "type": "text"
+    },
+    "cancellationPending": {
+      "from": "document",
+      "meaning": "Void awaits a definitive guarantor outcome; unknown retains this flag and blocks securing and capture.",
+      "path": "/payment/cancellationPending",
+      "source": "stateFact-cancellationPending",
+      "type": "boolean"
+    },
+    "capturePolicy": {
+      "from": "clause",
+      "path": "/parameters/capture",
+      "source": "plan",
+      "type": "policy"
+    },
+    "captureType": {
+      "from": "clause",
+      "path": "/parameters/capture/type/blueId",
+      "source": "selected",
+      "type": "blueId"
+    },
+    "closed": {
+      "from": "document",
+      "meaning": "Successful void closed further charges; refunds remain possible subject to their guards.",
+      "path": "/payment/closed",
+      "source": "stateFact-closed",
+      "type": "boolean"
+    },
+    "completed": {
+      "from": "document",
+      "path": "/payment/completed",
+      "source": "stateFact-completed",
+      "type": "money-minor"
+    },
+    "currency": {
+      "from": "document",
+      "meaning": "Instruction currency for requested, reserved, secured, completed, reversed and retention amounts.",
+      "path": "/paymentTerms/currency",
+      "source": "stateFact-currency",
+      "type": "currency"
+    },
+    "extraTest": {
+      "from": "clause",
+      "path": "/parameters/capture/whenAlso",
+      "source": "plan",
+      "type": "predicate"
+    },
+    "finalResolved": {
+      "from": "document",
+      "meaning": "Guarantor resolved the final target amount; a later different final amount is rejected.",
+      "path": "/payment/finalResolved",
+      "source": "stateFact-finalResolved",
+      "type": "boolean"
+    },
+    "instructionAmount": {
+      "from": "document",
+      "meaning": "Positive instruction amount in /paymentTerms/currency; default authorize/capture and automatic capture amount.",
+      "path": "/paymentTerms/amountMinor",
+      "source": "stateFact-instructionAmount",
+      "type": "money-minor"
+    },
+    "limit": {
+      "from": "document",
+      "meaning": "Approved ceiling in /paymentTerms/currency; at least the instruction amount and at most 1,000,000,000,000.",
+      "path": "/paymentTerms/limitMinor",
+      "source": "stateFact-limit",
+      "type": "money-minor"
+    },
+    "mode": {
+      "from": "clause",
+      "path": "/parameters/capture/mode",
+      "source": "plan",
+      "type": "text"
+    },
+    "modeForSelectedType": {
+      "defaultIfOmitted": "when",
+      "defaultSource": "selected",
+      "from": "clause",
+      "meaning": "Effective mode only under the exact Selected Order Capture type. Its own declared mode is when.",
+      "path": "/parameters/capture/mode",
+      "source": "selected",
+      "type": "text"
+    },
+    "payee": {
+      "from": "document",
+      "meaning": "Current declared recipient channel; selection must precede completed or pending capture.",
+      "path": "/payment/payeeChannel",
+      "source": "stateFact-payee",
+      "type": "text"
+    },
+    "recipientApproved": {
+      "from": "document",
+      "meaning": "Current recipient approved through its workflow; changing recipient resets approval.",
+      "path": "/payment/recipientApproved",
+      "source": "stateFact-recipientApproved",
+      "type": "boolean"
+    },
+    "rejected": {
+      "from": "document",
+      "meaning": "Guarantor rejected the instruction; acceptance and rejection cannot subsequently be exchanged.",
+      "path": "/payment/rejected",
+      "source": "stateFact-rejected",
+      "type": "boolean"
+    },
+    "requiredMatch": {
+      "from": "clause",
+      "path": "/parameters/capture/requires",
+      "source": "plan",
+      "type": "predicate"
+    },
+    "reservedCapture": {
+      "from": "document",
+      "path": "/payment/reserved/capture",
+      "source": "stateFact-reservedCapture",
+      "type": "money-minor"
+    },
+    "reservedRefund": {
+      "from": "document",
+      "path": "/payment/reserved/refund",
+      "source": "stateFact-reservedRefund",
+      "type": "money-minor"
+    },
+    "reservedSecure": {
+      "from": "document",
+      "path": "/payment/reserved/secure",
+      "source": "stateFact-reservedSecure",
+      "type": "money-minor"
+    },
+    "reservedVoid": {
+      "from": "document",
+      "path": "/payment/reserved/void",
+      "source": "stateFact-reservedVoid",
+      "type": "money-minor"
+    },
+    "reversed": {
+      "from": "document",
+      "path": "/payment/reversed",
+      "source": "stateFact-reversed",
+      "type": "money-minor"
+    },
+    "secured": {
+      "from": "document",
+      "path": "/payment/secured",
+      "source": "stateFact-secured",
+      "type": "money-minor"
+    },
+    "selection": {
+      "from": "clause",
+      "path": "/parameters/selectedPayment",
+      "source": "adjustment",
+      "type": "object"
+    },
+    "target": {
+      "from": "document",
+      "meaning": "Current payment target in /paymentTerms/currency, used to bound securing and capture.",
+      "path": "/payment/targetMinor",
+      "source": "stateFact-target",
+      "type": "money-minor"
+    },
+    "transactionId": {
+      "from": "document",
+      "meaning": "Guarantor-attached transaction identifier; one instruction represents one transaction.",
+      "path": "/payment/transactionId",
+      "source": "stateFact-transactionId",
+      "type": "text"
+    },
+    "triggerPredicate": {
+      "from": "clause",
+      "path": "/parameters/capture/when",
+      "source": "plan",
+      "type": "expression"
+    }
+  },
+  "rules": {
+    "adjust": {
+      "dependsOn": [
+        "adjustmentRules",
+        "selection"
+      ],
+      "source": [
+        "adjustment",
+        "exact"
+      ],
+      "text": "For a configured adjustment, the matching decision and original payment selection must be proven. An eligible zero retained target with all confirmed collections already reversed requests a release of the entire remaining hold. Otherwise it requests only a positive excess of cumulative collections less reversals over the retained amount. The instruction must be accepted and initiated, with no pending cancellation or amount reservations and no relevant lock. Release also requires the payment to be open. Only one new adjustment request is created per invocation, using an unused configured identifier.",
+      "whenConfigured": {
+        "present": "adjustmentRules"
+      }
+    },
+    "auto": {
+      "dependsOn": [
+        "mode",
+        "triggerPredicate",
+        "extraTest",
+        "blockingAdjustment",
+        "requiredMatch"
+      ],
+      "source": [
+        "plan",
+        "selected",
+        "request"
+      ],
+      "text": "In automatic capture mode the applicable policy must be true on the active instruction with required sources ready. Any additional predicate and required value must match and a configured blocking decision must be absent or false for that decision. To request the whole instruction amount, the instruction must be accepted and initiated, open, unlocked, without pending cancellation, with sufficient unreserved secured funds and any required recipient approval. A previously used request ID prevents a new request. Apply this rule only when the effective mode is when; an explicit local mode takes precedence over the inherited mode.",
+      "whenConfigured": {
+        "any": [
+          {
+            "equals": [
+              "mode",
+              "when"
+            ]
+          },
+          {
+            "all": [
+              {
+                "equals": [
+                  "captureType",
+                  "EQcAFTiBMhve8nPSEaJeUHjCaY11oMZw6BSCF1RfiA1R"
+                ]
+              },
+              {
+                "equals": [
+                  "modeForSelectedType",
+                  "when"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "local": {
+      "dependsOn": [
+        "capturePolicy"
+      ],
+      "source": [
+        "exact",
+        "plan",
+        "request"
+      ],
+      "text": "The instruction may receive requests through its configured connections. Authorization and collection default to the instruction amount. With workflow capture there is no automatic condition-driven collection. The guarantor separately establishes the financial result of a request."
+    },
+    "selection": {
+      "dependsOn": [
+        "capturePolicy",
+        "captureType",
+        "mode"
+      ],
+      "source": [
+        "selected"
+      ],
+      "text": "When this exact selected-order predicate governs capture, the active, access-ready order must not be rejected. Its original identity, revision, terms reference, payment selection, prepared requirement, amount and currency must match this instruction’s business context and identity.",
+      "whenConfigured": {
+        "all": [
+          {
+            "equals": [
+              "captureType",
+              "EQcAFTiBMhve8nPSEaJeUHjCaY11oMZw6BSCF1RfiA1R"
+            ]
+          },
+          {
+            "equals": [
+              "modeForSelectedType",
+              "when"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "semanticText": {
+    "summary": "Mount PI-local actions for authorization, conditional collection and optional retained-amount adjustment.",
+    "topics": {
+      "adjustments-to-the-original-payment": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`parameters.adjustments` is a dictionary of named adjustments. Each requires `decision.path`, `decision.when.field` and `decision.when.equals`. Retention is either a nonnegative integer read from `decision.retainMinorFrom`, or literal `decision.retainMinor: 0`; the literal form cannot declare a refund request ID. `requestIds` must contain at least one nonempty `refund` or `void` identifier, unique across adjustments.\n\nEach adjustment requires `selectedPayment.source`, `expectedSourceOrigin`, `entries` and `path` as non-root pointers, plus a nonempty `key`. Shared `parameters.selectedPayment` supplies the whole selector only where an adjustment omits its own. The source, expected origin and entries are read from the executing document; `path` locates the selected instruction inside the source. Selection must match the original instruction's origin and an obligation with status `selected` or `usable`, matching path, key and origin identities, and a `requirementRef` matching `prepared`.\n\n`adjust.adjustment` defaults to an empty string, which considers all adjustments; a name restricts consideration to that entry. A matching decision and verified selection can request a refund of confirmed net retained funds above the retention target. When retention is zero and completed funds are fully reversed, it instead considers voiding remaining secured funds. Adjustments wait for acceptance, an attached transaction, no pending cancellation, zero reservations for all four financial actions and an unlocked relevant action. Voids additionally require the instruction to remain open. Missing or reused request IDs, invalid retained values, unmatched decisions or selection, and nonpositive eligible amounts produce no new request. Each invocation stops after the first new request; otherwise it returns `duplicate`, which does not prove that the adjustment has financially completed."
+      },
+      "capture-policy-identity": {
+        "sources": [
+          "plan",
+          "selected",
+          "adjustment"
+        ],
+        "text": "Use the effective mode (including an inherited capture policy). A missing local mode does not select workflow if the exact policy type supplies when. Disclose the selected-order conditions only for that policy, and qualify named additional predicates or blockers from this occurrence. An automatic capture or adjustment is never a user button."
+      },
+      "composing-the-overview": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "Group the confirmed balances by the identity of this payment instruction. The secured balance is the hold that remains; completed and reversed are separate cumulative confirmations. Pending requests describe amounts reserved for their own operation. Actions need an offered operation for the current viewer and exact arguments. Other clauses using this same payment state contribute qualifications to this one panel."
+      },
+      "configuration-and-capture": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`parameters.method` accepts `reservation`, `card` or `myos-customer`, defaulting to `reservation`. The underlying payment requests independently check `/paymentTerms/method` with the same default and supported values. `paymentPolicyAction` is `capture`.\n\n`parameters.capture.mode` defaults to `workflow`; `when` enables conditional capture and requires `capture.when` and a nonempty `capture.requestId`. Optional `whenAlso` adds another condition. `blockedBy` names an entry in `adjustments` and prevents capture while that adjustment's decision field equals its configured value. `requires` adds equality between a non-root document `path` and `equals`. `blockedBy` and `requires` require conditional mode.\n\nConditional predicates use supported pure comparisons, Boolean operations, existence, membership, size, addition, subtraction, literals and static document reads. Identity comparisons require `$nodeBlueId` over a static `$document` read. Reads under `/sources/` require aliases declared in `parameters.sources`; unsupported operators, dynamic paths and excessive nesting are rejected.\n\nConditional mode maintains `/paymentProcess_{clauseKey}/captureAllowed`, initially false, and installs its path as the instruction's capture gate. A conflicting existing gate is rejected. The gate requires `/activation/active` to be true, `/sourceLinks/ready` to be true when `/clauses/documentSources` exists, and the combined predicate to equal true. Changes to payment, activation, source links and predicate dependencies, plus embedded events when sources are declared, reevaluate it. This gate applies to every new capture request, not just the automatic route. The process policy cannot be changed through a clause transition.\n\nAutomatic capture requests `/paymentTerms/amountMinor` once its configured request ID is unused and the instruction is accepted, has an attached transaction, is open, is unlocked for capture, has no pending cancellation, has sufficient unreserved secured funds and satisfies any required recipient approval. The underlying request also requires a selected recipient and enforces the target amount. A true gate is therefore eligibility evidence, not confirmation of capture."
+      },
+      "connections-and-state": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "Action bindings configure workflow, event, channel, change, embedded, collection, initialized, activated or timer triggers. Workflow calls require an authenticated channel. Connection `when`, action requirements, `conditions` and applicable `conditionGroups` constrain execution. Defaults are combined with configured input and parameter mappings. For these `outcome-v1` actions, only `acceptedNew` runs connection `after` effects and consumes `once`; it means a newly accepted local action, not external payment success. Callable actions establish neither a personal obligation nor a viewer's permission.\n\nPayment initialization establishes false lifecycle flags, zero confirmed amounts and reservations, empty request collections, an empty transaction ID, and `targetMinor` from the instruction amount. Missing state is unknown until initialization or another establishing transition has run."
+      },
+      "requests-and-confirmed-amounts": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`requestAuthorize` requests `secure`; `requestCapture`, `requestRefund` and `requestVoid` request capture, refund and cancellation respectively. Authorize and capture default `amountMinor` to `/paymentTerms/amountMinor`; supplied `amount` takes precedence over `amountMinor`. Amounts use integer minor units of `/paymentTerms/currency`. Requests need a nonempty `requestId` without `/` or `~`; repeated identical requests are duplicates, while conflicting reuse or reuse across financial and control requests is rejected.\n\nNew financial requests require an accepted, initiated instruction and available capacity. Amounts must be positive and at most 1,000,000,000,000, except a void may be zero. Securing is bounded by the target after completed, secured and pending secure amounts. Capture requires unreserved secured funds and cannot exceed the target after completed and pending captures. Refunds cannot exceed completed funds remaining after confirmed refunds and pending refunds. A void requests release of the entire remaining secured amount. A new void attempt with a pending cancellation or outstanding secure, capture or void reservations is rejected before recording the request. An authorized caller or configured later trigger must try again. Pending cancellation blocks new securing and capture. Closure blocks further financial requests except refunds; guarantor capture and refund locks also apply.\n\nFinancial requests start `pending`. Guarantor responses correlate by `requestId` and action; optional amount assertions must equal the recorded request. `succeeded` changes confirmed amounts, `declined` or `failed` releases the reservation without confirming movement, and `unknown` retains the reservation pending reconciliation. Non-success reports require a reason. Identical repeated responses are harmless; conflicting terminal responses are rejected.\n\n`secured` is remaining confirmed authorization, reduced by successful captures and cleared by successful voids. `completed` is cumulative confirmed captures, without subtracting refunds. `reversed` is cumulative confirmed refunds. Successful void closes further charges and releases authorization; it is not a refund. There is no single overall payment status or maintained net-total field.\n\nInherited control actions request payee assignment, final amount resolution, transaction details updates, and completion, reversal or details-update locks/unlocks. They record proposals awaiting the guarantor; requesting a lock does not apply it. Confirmed payees must be declared and selected before completed or pending capture, with approval reset when the payee changes. Final amount resolution must respect `/paymentTerms/limitMinor` and completed plus pending capture; a different amount cannot replace an already resolved final amount. `approveRecipient` requires a workflow call from the currently selected recipient. Guarantor decisions belong to the payment instruction, not this clause's callable action library."
+      }
+    }
+  },
+  "sources": {
+    "adjustment": "clause-payment/dist/package.bluepkg!/package-records.json#/5M4yzZJvCiv8CXw7PgJnZer7HNCym3u4oPP11Y7mFa3H/text",
+    "definition": "clause-payment/dist/package.bluepkg::package-records.json#/5rzupigxrqAKqdskbG12yJDW1v2mb4qBdDg7f8QgMaJ5",
+    "exact": "clause-payment/dist/package.bluepkg!/package-records.json#/5rzupigxrqAKqdskbG12yJDW1v2mb4qBdDg7f8QgMaJ5/text",
+    "plan": "clause-payment/dist/package.bluepkg!/package-records.json#/ENrAb2QgH7LKMvjyezHi5SroN6V7EVhDxYezKmcto1Xz/text",
+    "publishedCard": "semantics/cards/5rzupigxrqAKqdskbG12yJDW1v2mb4qBdDg7f8QgMaJ5.json#/semanticText",
+    "publishedMetadata": "semantics/cards/5rzupigxrqAKqdskbG12yJDW1v2mb4qBdDg7f8QgMaJ5.json#/metadata",
+    "request": "payment-instruction/dist/package.bluepkg!/package-records.json#/47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ/text/functions/request",
+    "selected": "clause-payment/dist/package.bluepkg!/package-records.json#/EQcAFTiBMhve8nPSEaJeUHjCaY11oMZw6BSCF1RfiA1R/text",
+    "stateFact-accepted": "publishedMetadata#/stateFacts/1",
+    "stateFact-cancellationPending": "publishedMetadata#/stateFacts/18",
+    "stateFact-captureAllowed": "publishedMetadata#/stateFacts/0",
+    "stateFact-closed": "publishedMetadata#/stateFacts/19",
+    "stateFact-completed": "publishedMetadata#/stateFacts/12",
+    "stateFact-controlRequestCount": "publishedMetadata#/stateFacts/21",
+    "stateFact-currency": "publishedMetadata#/stateFacts/8",
+    "stateFact-finalResolved": "publishedMetadata#/stateFacts/10",
+    "stateFact-financialRequestCount": "publishedMetadata#/stateFacts/20",
+    "stateFact-instructionAmount": "publishedMetadata#/stateFacts/6",
+    "stateFact-limit": "publishedMetadata#/stateFacts/7",
+    "stateFact-payee": "publishedMetadata#/stateFacts/4",
+    "stateFact-recipientApproved": "publishedMetadata#/stateFacts/5",
+    "stateFact-rejected": "publishedMetadata#/stateFacts/2",
+    "stateFact-reservedCapture": "publishedMetadata#/stateFacts/15",
+    "stateFact-reservedRefund": "publishedMetadata#/stateFacts/16",
+    "stateFact-reservedSecure": "publishedMetadata#/stateFacts/14",
+    "stateFact-reservedVoid": "publishedMetadata#/stateFacts/17",
+    "stateFact-reversed": "publishedMetadata#/stateFacts/13",
+    "stateFact-secured": "publishedMetadata#/stateFacts/11",
+    "stateFact-target": "publishedMetadata#/stateFacts/9",
+    "stateFact-transactionId": "publishedMetadata#/stateFacts/3"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "local",
+          "auto",
+          "selection"
+        ],
+        "title": "Payment collection"
+      },
+      {
+        "rules": [
+          "adjust"
+        ],
+        "title": "Adjustment to the original payment"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

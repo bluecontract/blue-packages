@@ -1,0 +1,151 @@
+{
+  "blueId": "He9HYTeB5WJwvQGQJYDm6qyBz3P3ARU3r8E9N8C81JQn",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Attachment Endpoint",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Linked parent publication",
+        "onUnknown": "omit",
+        "value": "parentPublication",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "relationship",
+                "cross-embedded"
+              ]
+            },
+            {
+              "knownNonempty": "parentPublication"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "status",
+        "onUnknown": "omit",
+        "slot": "relationship",
+        "text": "Return link to the original parent recorded.",
+        "when": {
+          "all": [
+            {
+              "equals": [
+                "relationship",
+                "cross-embedded"
+              ]
+            },
+            {
+              "knownNonempty": "parentOrigin"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "provides": [],
+  "reads": {
+    "authority": {
+      "from": "clause",
+      "path": "/parameters/authority",
+      "type": "text"
+    },
+    "linkBy": {
+      "from": "clause",
+      "path": "/parameters/linkBy",
+      "type": "text"
+    },
+    "parentOrigin": {
+      "from": "document",
+      "path": "/attachmentLink/parentOrigin"
+    },
+    "parentPublication": {
+      "from": "document",
+      "path": "/sources/parent/blueId",
+      "type": "blueValue"
+    },
+    "relationship": {
+      "from": "clause",
+      "path": "/parameters/relationship",
+      "type": "text"
+    },
+    "requiredOrigin": {
+      "from": "clause",
+      "path": "/parameters/parentOrigin",
+      "type": "blueValue"
+    }
+  },
+  "rules": {
+    "link": {
+      "dependsOn": [
+        "linkBy",
+        "requiredOrigin",
+        "authority"
+      ],
+      "source": "endpoint",
+      "text": "Through {{linkBy}}, a participant can link the child to an exact publication of the active parent with original identity {{requiredOrigin}}. Both documents must have matching primary party identities and reader keys, including {{authority}}. The child’s current participation checks apply when it has activation.",
+      "whenConfigured": {
+        "equals": [
+          "relationship",
+          "cross-embedded"
+        ]
+      }
+    },
+    "preserve": {
+      "source": "endpoint",
+      "text": "A valid repeat for the same original parent keeps the first linked publication. Another original parent cannot replace it.",
+      "whenConfigured": {
+        "equals": [
+          "relationship",
+          "cross-embedded"
+        ]
+      }
+    }
+  },
+  "semanticText": {
+    "summary": "The child can link back to the reviewed publication of its original parent when the attachment uses reciprocal embedding.",
+    "topics": {
+      "publication-and-authority": {
+        "sources": [
+          "plan",
+          "endpoint",
+          "rosters"
+        ],
+        "text": "Only cross-embedded installs the linking workflow and embedded parent source. Use linkBy for the caller channel and parentOrigin for the initialized identity. The supplied publication can be newer than the original. The parent must be active and its nonempty party roster must match the child, including the authority, each primary channel and the set of nonempty unique primary reader keys. Representative lists need not be identical."
+      },
+      "review-and-retry": {
+        "sources": [
+          "endpoint",
+          "caller"
+        ],
+        "text": "Every attempt, including a retry, requires exact-version review. When the child has activation, participant access, active status and caller membership or representation must pass. A first accepted link records the reviewed publication and its origin. A later publication of that same origin leaves the stored publication in place. Replacement by a different origin fails. The endpoint supplies no initial receipt."
+      }
+    }
+  },
+  "sources": {
+    "caller": "clause-attachments/types/rules.blue#/functions/requireCaller",
+    "definition": "clause-attachments/dist/package.bluepkg::package-records.json#/He9HYTeB5WJwvQGQJYDm6qyBz3P3ARU3r8E9N8C81JQn",
+    "endpoint": "clause-attachments/types/endpoint-functions.blue#/functions/linkParent",
+    "plan": "clause-attachments/types/endpoint-plan.blue#/functions/plan",
+    "rosters": "clause-attachments/types/rules.blue#/functions/checkRoster",
+    "typeSource": "clause-attachments/types/endpoint.blue"
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "link",
+          "preserve"
+        ],
+        "title": "Link to the original parent"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

@@ -1,0 +1,238 @@
+{
+  "blueId": "E7LRiTh19QD6CpRT1auSpyCoc98xoqU9WLDP7hTHJdn",
+  "format": "blue.clause-material/2",
+  "links": [],
+  "materialRevision": 2,
+  "name": "Payment Method Events",
+  "overview": {
+    "actions": [],
+    "details": [
+      {
+        "component": "field",
+        "label": "Payment method",
+        "value": "paymentMethod",
+        "when": {
+          "present": "paymentMethod"
+        }
+      },
+      {
+        "component": "status",
+        "slot": "attestation",
+        "text": "A settlement breakdown was recorded for this instruction.",
+        "when": {
+          "knownNonempty": "receiptTransaction"
+        }
+      }
+    ],
+    "main": []
+  },
+  "provides": [],
+  "reads": {
+    "fixedNetTransferAmount": {
+      "from": "document",
+      "meaning": "Fixed full transfer amount in minor units of paymentDetails.payoutTerms.currency; not a completed amount.",
+      "path": "/paymentDetails/payoutTerms/netMinor",
+      "source": "stateFact-fixedNetTransferAmount",
+      "type": "money-minor"
+    },
+    "fixedPayeeChannel": {
+      "from": "document",
+      "meaning": "Payee channel that the initialized transfer profile and payee controls must preserve.",
+      "path": "/paymentDetails/payoutTerms/payeeChannel",
+      "source": "stateFact-fixedPayeeChannel",
+      "type": "text"
+    },
+    "paymentAccepted": {
+      "from": "document",
+      "meaning": "Must be exactly true to record settlement; does not itself establish transfer completion.",
+      "path": "/payment/accepted",
+      "source": "stateFact-paymentAccepted",
+      "type": "boolean"
+    },
+    "paymentMethod": {
+      "from": "document",
+      "meaning": "Selects the customer-session announcement for myos-customer; copied into execution requests.",
+      "path": "/paymentDetails/method",
+      "source": "stateFact-paymentMethod",
+      "type": "text"
+    },
+    "paymentTransactionId": {
+      "from": "document",
+      "meaning": "Nonempty transaction identifier required for, and copied into, the settlement receipt.",
+      "path": "/payment/transactionId",
+      "source": "stateFact-paymentTransactionId",
+      "type": "text"
+    },
+    "receiptTransaction": {
+      "from": "document",
+      "path": "/accountSettlement/transactionId",
+      "source": "settlement",
+      "type": "text"
+    }
+  },
+  "rules": {
+    "announcement": {
+      "source": [
+        "exact"
+      ],
+      "text": "On first automatic initialization, the customer method requests a funding session. Other method values emit an account-instruction announcement. Each matching Payment Requested event forwards a request to MyOS for external execution."
+    },
+    "attest": {
+      "source": [
+        "settlement",
+        "exact"
+      ],
+      "text": "A connected settlement action may record the declared payout breakdown after instruction acceptance, with a transaction identifier and nonempty debit and transfer references. It records one attestation: an exact retry is duplicate and a conflicting report is refused. This action does not require confirmed collection and does not change a payment balance. Its caller is established by the connection."
+    },
+    "fixedCheck": {
+      "source": [
+        "settlement",
+        "exact"
+      ],
+      "text": "Where a connection invokes fixed-transfer validation on an initialized target, the recipient and net amount are fixed. Financial requests may only secure, capture or release the whole net amount with the corresponding fixed request identifier. Reversals and changes to the agreed recipient, target or transaction details fail validation."
+    }
+  },
+  "semanticText": {
+    "summary": "This method adapter requests external execution and can record a separate fixed-transfer attestation through configured connections.",
+    "topics": {
+      "announcements-and-execution-requests": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "- `announce` runs automatically on clause initialization, once per automatic connection. It emits a Payment Event carrying `/paymentDetails` as `details`. Its `kind` is `Customer Payment Session Requested` when `paymentDetails.method` equals `myos-customer`; otherwise it is `Account Payment Instruction Created`. This branch does not validate other method values or establish a default method.\n- `request` automatically responds to an Event with `kind: Payment Requested`. It emits a Payment Event with `kind: MyOS Execution Requested`, the current payment `details` and `method`, and the triggering event as `request`. No once-only restriction is declared for this connection.\n\nThese emissions announce intentions; they do not confirm a session was created, funds were secured, or a transfer completed."
+      },
+      "attestation-authority": {
+        "sources": [
+          "exact",
+          "settlement"
+        ],
+        "text": "The settlement function itself does not enforce an operator channel or verify external references. Bind any claim about the attesting party to the actual authenticated connection. Treat a fixed breakdown as agreed terms and the stored report as evidence of attestation; paid amounts require matching ledger evidence."
+      },
+      "composing-the-overview": {
+        "sources": [
+          "exact",
+          "publishedCard"
+        ],
+        "text": "Group the method with the current instruction. Announcing an instruction to the external executor is distinct from reported settlement. Show only the linked method, and use the confirmed ledger for money."
+      },
+      "connections-and-access": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "The two account actions have no automatic trigger declared here; configured action connections determine when they run. Inherited connection `when` conditions can skip execution, while clause `conditions` and applicable `conditionGroups` can reject it. Workflow connections require an authenticated channel, but this type fixes no confirming actor or channel and grants no viewer permission.\n\n`confirmAccountSettlement` uses `outcome-v1`: only `acceptedNew` proceeds to connection `after` steps and any once-only completion marker. `duplicate`, `rejected`, and `skipped` stop there; its supplied settlement function returns only `acceptedNew` or `duplicate`, or fails. Changing an installed clause configuration requires a new clause key."
+      },
+      "fixed-account-transfer-validation": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`validateAccountTransfer` calls `validateFixedTransfer`, using `paymentDetails.payoutTerms.netMinor` as the fixed transfer amount and `paymentDetails.payoutTerms.payeeChannel` as the fixed payee channel. The amount is in minor units of `payoutTerms.currency`.\n\nIf `/payment/targetMinor` is absent, validation returns without checking the transfer profile. Otherwise, `targetMinor` must equal the fixed amount, `payeeChannel` must match, `details` must be an empty object, and `reversed` must be zero; violations fail with `PAYOUT_PROFILE_IMMUTABLE`.\n\nEvery entry in `payment.requests` must have an `intent.action` of `secure`, `capture`, or `void`, an `intent.amountMinor` equal to the full fixed amount, and a request key equal to `payout-` followed by that action. Violations fail with `PAYOUT_FULL_AMOUNT_REQUIRED`. This constrains requests, not confirmed financial outcomes; a void is not a refund.\n\nFor `payment.controlRequests`, `payee` controls must preserve `intent.input.payeeRef`, `finalAmount` controls must preserve `intent.input.finalAmount`, and `details` controls must keep `intent.input.transactionDetails` empty. Other control actions are not constrained by this function. Validation itself neither executes a transfer nor records settlement."
+      },
+      "settlement-attestation": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`confirmAccountSettlement` takes `debitReference` and `transferReference` through its action parameters. Both must be nonempty text. It also requires `/payment/accepted` to be exactly `true` and `/payment/transactionId` to be nonempty text; otherwise it fails with `ACCOUNT_SETTLEMENT_INVALID`.\n\nThe function builds `/accountSettlement` from the transaction ID, supplied references, the initialized document's identity as `instructionOrigin`, and the current `paymentDetails.payoutTerms`. It copies the entire breakdown as `payoutTerms` and separately copies `payoutKey`, `currency`, `grossMinor`, `feeMinor`, and `netMinor`. These are distinct gross, fee, and net amounts in minor currency units; this function does not check their arithmetic or completeness.\n\nA new receipt returns `acceptedNew` and emits an Event with `kind: Account Settlement Confirmed` and the receipt as `settlement`. An identical existing receipt returns `duplicate` without another confirmation event. A different existing receipt fails with `ACCOUNT_SETTLEMENT_CONFLICT`. This records an operator's attestation; the function performs no external transfer verification and does not call `validateAccountTransfer` itself."
+      }
+    }
+  },
+  "sources": {
+    "definition": "myos/dist/package.bluepkg::package-records.json#/E7LRiTh19QD6CpRT1auSpyCoc98xoqU9WLDP7hTHJdn",
+    "exact": "myos/dist/package.bluepkg!/package-records.json#/E7LRiTh19QD6CpRT1auSpyCoc98xoqU9WLDP7hTHJdn/text",
+    "publishedCard": "semantics/cards/E7LRiTh19QD6CpRT1auSpyCoc98xoqU9WLDP7hTHJdn.json#/semanticText",
+    "publishedMetadata": "semantics/cards/E7LRiTh19QD6CpRT1auSpyCoc98xoqU9WLDP7hTHJdn.json#/metadata",
+    "settlement": "myos/dist/package.bluepkg!/package-records.json#/6JxhnzsB1jAFtuth47x3pz5ctnjicWmYsBtHHGwTCwxB/text",
+    "stateFact-fixedNetTransferAmount": "publishedMetadata#/stateFacts/3",
+    "stateFact-fixedPayeeChannel": "publishedMetadata#/stateFacts/4",
+    "stateFact-initialAnnouncementCompleted": "publishedMetadata#/stateFacts/5",
+    "stateFact-paymentAccepted": "publishedMetadata#/stateFacts/1",
+    "stateFact-paymentMethod": "publishedMetadata#/stateFacts/0",
+    "stateFact-paymentTransactionId": "publishedMetadata#/stateFacts/2"
+  },
+  "taskMaterial": {
+    "terms": {
+      "operationDomains": [
+        {
+          "coverage": "fixed net amount and assigned request reference",
+          "key": "fixed-request-amount-and-reference",
+          "mount": {
+            "action": "validateAccountTransfer",
+            "connection": {
+              "event": {
+                "type": {
+                  "blueId": "HTAdHVkjPAbr15Mx8L6zcndb7hknyHrdtZoUVnpmAWbq"
+                }
+              },
+              "on": "event"
+            },
+            "read": "fixedTransferValidationRoute"
+          },
+          "requirement": "This request must also use its assigned reference and equal the full fixed net transfer amount."
+        }
+      ],
+      "replace": {
+        "reads": {
+          "fixedNetTransferAmount": {
+            "from": "document",
+            "meaning": "Fixed full transfer amount in minor units of paymentDetails.payoutTerms.currency; not a completed amount.",
+            "path": "/paymentDetails/payoutTerms/netMinor",
+            "source": "stateFact-fixedNetTransferAmount",
+            "type": "money-minor"
+          },
+          "fixedPayeeChannel": {
+            "from": "document",
+            "meaning": "Payee channel that the initialized transfer profile and payee controls must preserve.",
+            "path": "/paymentDetails/payoutTerms/payeeChannel",
+            "source": "stateFact-fixedPayeeChannel",
+            "type": "text"
+          },
+          "fixedTransferValidationRoute": {
+            "from": "clause",
+            "path": "/bindings/validateAccountTransfer",
+            "source": "exact",
+            "type": "map"
+          },
+          "paymentAccepted": {
+            "from": "document",
+            "meaning": "Must be exactly true to record settlement; does not itself establish transfer completion.",
+            "path": "/payment/accepted",
+            "source": "stateFact-paymentAccepted",
+            "type": "boolean"
+          },
+          "paymentMethod": {
+            "from": "document",
+            "meaning": "Selects the customer-session announcement for myos-customer; copied into execution requests.",
+            "path": "/paymentDetails/method",
+            "source": "stateFact-paymentMethod",
+            "type": "text"
+          },
+          "paymentTransactionId": {
+            "from": "document",
+            "meaning": "Nonempty transaction identifier required for, and copied into, the settlement receipt.",
+            "path": "/payment/transactionId",
+            "source": "stateFact-paymentTransactionId",
+            "type": "text"
+          },
+          "receiptTransaction": {
+            "from": "document",
+            "path": "/accountSettlement/transactionId",
+            "source": "settlement",
+            "type": "text"
+          }
+        }
+      }
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "announcement",
+          "fixedCheck",
+          "attest"
+        ],
+        "title": "External payment processing"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}

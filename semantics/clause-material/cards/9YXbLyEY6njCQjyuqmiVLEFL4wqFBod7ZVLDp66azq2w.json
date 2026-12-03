@@ -1,0 +1,130 @@
+{
+  "blueId": "9YXbLyEY6njCQjyuqmiVLEFL4wqFBod7ZVLDp66azq2w",
+  "format": "blue.clause-material/2",
+  "links": [
+    {
+      "match": "sameDocumentPointer",
+      "onAmbiguous": "keepLocalRule",
+      "onUnresolved": "keepLocalRule",
+      "relation": "observesPayment",
+      "targetFrom": "instructionPointer",
+      "use": [
+        "businessMeaning"
+      ]
+    }
+  ],
+  "materialRevision": 2,
+  "name": "Payment Observation Clause",
+  "overview": {
+    "actions": [],
+    "details": [],
+    "main": []
+  },
+  "provides": [],
+  "reads": {
+    "instructionPointer": {
+      "from": "clause",
+      "path": "/bindings/instruction",
+      "type": "documentPointer"
+    }
+  },
+  "rules": {
+    "recognition": {
+      "dependsOn": [
+        "instructionPointer"
+      ],
+      "source": [
+        "observe",
+        "envelope"
+      ],
+      "text": "The selected consumer must check the referenced event subtype and the attributed instruction and order before counting money. A matching request event can also be forwarded; only the matching capture or reversal and resulting measured state justify financial recognition. The relay itself grants no payment operation."
+    },
+    "relay": {
+      "dependsOn": [
+        "instructionPointer"
+      ],
+      "source": [
+        "observe",
+        "envelope"
+      ],
+      "text": "A required non-root instruction pointer selects the embedded event source within this order. The relay accepts an Events/Event, copies its kind, and forwards its exact inner event identity, observing clause key and instruction path. A non-Event emits nothing. The pointer alone does not require a particular instruction type."
+    }
+  },
+  "semanticText": {
+    "summary": "An embedded Event from the bound instruction becomes an order-level receipt envelope carrying its exact identity. Payment success depends on the referenced event.",
+    "topics": {
+      "documented-behavior": {
+        "sources": [
+          "publishedCard"
+        ],
+        "text": "`bindings.instruction` is required and has no default. It selects the instruction through a non-root document pointer: text beginning with `/`, excluding `/` itself. Planning includes that path for embedded processing. The binding check does not establish a particular payment-instruction type.\n\nThe automatic `observe` action listens to embedded events at that path. It checks the inner event against `Event`; a nonmatching event returns without emitting a receipt wrapper. A matching event produces `Payment Event Received` with:\n\n- `clause`: the observing clause's key.\n- `event`: an exact BlueId reference to the original inner event.\n- `instructionPath`: the configured `instruction` pointer.\n- `kind`: copied from the original event's `kind`, with no declared value set or fallback.\n\nAn `Event` may express a fact or an intention. This clause neither prepares payments nor confirms money, and the wrapper does not turn a request into a successful payment. Payment meaning depends on the referenced event and its authenticated origin.\n\nInherited connection rules allow additional named connections under `bindings.observe`; `_automatic` is reserved and cannot be supplied there. A connection's false `when` skips execution, while a false `parameters.conditions.observe` rejects execution with `ACTION_CONDITION_FAILED`. Connections default to `once=false`; a connection configured with `once=true` suppresses later runs after its action and `after` hooks complete. Changing an installed clause's configuration requires a new clause key.\n\nThe clause maintains no payment amount or payment lifecycle status. Inherited bookkeeping declares `armed` and `fired` initially false for `observe._automatic`. This embedded, repeatable connection does not advance those flags when relaying events, so they do not indicate whether an observation or payment occurred."
+      },
+      "effect": {
+        "sources": [
+          "observe"
+        ],
+        "text": "In a partial read, preserve a known receipt from the joined accounting state. Missing observation flags or an unreadable inner reference cannot establish an absent payment. Suppress a separate relay status and CTA."
+      },
+      "evidence-limits": {
+        "sources": [
+          "publishedMetadata"
+        ],
+        "text": "- The supplied definitions do not establish payment-specific kind values or the payment outcome represented by an arbitrary referenced Event."
+      },
+      "observable": {
+        "sources": [
+          "exact",
+          "envelope"
+        ],
+        "text": "The clause listens at the mounted instruction pointer and forwards the event kind, occurrence and exact inner event reference. Require the correct instruction and actual corresponding outcome before using the event in a receipt record. This observation path neither starts a payment nor confirms money on its own."
+      },
+      "proof": {
+        "sources": [
+          "observe"
+        ],
+        "text": "This relay creates no Payment Instruction, grants no payment operation and does not itself establish a capture or refund. Check the relayed event's actual subtype, the intended instruction on the exact Order and the separate receipt rule before explaining money."
+      },
+      "source": {
+        "sources": [
+          "mount",
+          "observe"
+        ],
+        "text": "The embedded event watcher observes the exact configured instruction path, checks that the input is an Event and relays an event reference, occurrence and instruction path. The path is relative to this Order. A payment event from another instruction or another Order cannot be attributed to this binding."
+      }
+    }
+  },
+  "sources": {
+    "definition": "clause-reseller/dist/package.bluepkg::package-records.json#/9YXbLyEY6njCQjyuqmiVLEFL4wqFBod7ZVLDp66azq2w",
+    "envelope": "clause-payment/dist/package.bluepkg!/package-records.json#/9ZswyMYzP7ASbrvpeb6dbbdtvVWq9nkf1bQeY46jnfPW/text",
+    "exact": "clause-reseller/dist/package.bluepkg!/package-records.json#/9YXbLyEY6njCQjyuqmiVLEFL4wqFBod7ZVLDp66azq2w/text",
+    "mount": "clause-reseller/dist/package.bluepkg!/package-records.json#/9YXbLyEY6njCQjyuqmiVLEFL4wqFBod7ZVLDp66azq2w/text",
+    "nativeParent": "clause-reseller/dist/package.bluepkg!/package-records.json#/HpkinYzoCDoLo8FppfNSPzqPzGXtkY7XKnowvVeio2ia/text",
+    "nativeType": "clause-reseller/dist/package.bluepkg!/package-records.json#/9YXbLyEY6njCQjyuqmiVLEFL4wqFBod7ZVLDp66azq2w/text",
+    "observe": "clause-reseller/dist/package.bluepkg!/package-records.json#/9YXbLyEY6njCQjyuqmiVLEFL4wqFBod7ZVLDp66azq2w/text/actions/observe",
+    "publishedCard": "semantics/cards/9YXbLyEY6njCQjyuqmiVLEFL4wqFBod7ZVLDp66azq2w.json#/semanticText",
+    "publishedMetadata": "semantics/cards/9YXbLyEY6njCQjyuqmiVLEFL4wqFBod7ZVLDp66azq2w.json#/metadata",
+    "stateFact-automaticObserverArmed": "publishedMetadata#/stateFacts/0",
+    "stateFact-automaticObserverFired": "publishedMetadata#/stateFacts/1"
+  },
+  "surfacePolicy": {
+    "overview": {
+      "mode": "no-surface",
+      "reason": "Relays the selected payment event into the order. An armed or fired connection records a signal, not a receipt. Present the resulting customer receipt only through the consuming accounting state when the configured relationship and observation are available.",
+      "sources": [
+        "exact"
+      ]
+    }
+  },
+  "terms": {
+    "sections": [
+      {
+        "rules": [
+          "relay",
+          "recognition"
+        ],
+        "title": "Attributing payment events"
+      }
+    ],
+    "unresolvedRequiredRule": "flagForReview"
+  }
+}
