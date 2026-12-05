@@ -77,21 +77,21 @@ held in D.
 - The *represented party* is the holder the claim names and owns the target
   channel.
 - The *signer* is the document processor of the represented party that holds the
-  mandate and signs statements (§9).
-- The *mandate processor* processes the mandate and signs attestations of its
-  states (§6). It knows nothing of the target document.
+  mandate, establishes the mandate's state, and signs statements (§9). Whether it
+  processes the mandate itself or reads its state from another processor is its
+  own decision; either way it answers for the state it took into account (§6).
 - A *processor* is any processor of the target document. It decides E by §7.
 
 ## 2. Exported types
 
 | Type | Kind | Content |
 |---|---|---|
-| Timeline Channel with Evidence | `Coordination/Timeline Channel` | Participant channel that also names T and the two keys (§3) |
+| Timeline Channel with Evidence | `Coordination/Timeline Channel` | Participant channel that also names T and the statement signer's key (§3) |
 | Statement Entry | message of a Timeline Entry on T | One statement and its signature (§5, §8) |
 | Mandate Statement | the `statement` of a Statement Entry | What the signer states about one operation (§8) |
 | Rejection Entry | message of a Timeline Entry on T | "E is not to be processed in this document" (§5) |
 | Mandate Commitment Authority | `Mandates/Authority` | Authority claim that carries M and names no mandate (§4) |
-| Mandate State Attestation | document signed by the mandate processor | What the mandate processor states about one mandate state (§6) |
+| Mandate State Attestation | the signer's record, committed to by a statement | The mandate state the signer evaluated (§6) |
 
 The Language schema of these types enforces part of the rules below: required
 fields, lengths and value types. Content it refuses is not Blue content, and a
@@ -113,13 +113,12 @@ as Coordination states.
 ## 3. The channel
 
 `Timeline Channel with Evidence` inherits `timeline` and `actor` from
-`Coordination/Timeline Channel` and adds three required fields:
+`Coordination/Timeline Channel` and adds two required fields:
 
 | Field | Content |
 |---|---|
 | `evidenceTimeline` | T, a `Coordination/Signed Timeline` |
 | `statementSignerKey` | The Ed25519 public key under which statements for this channel are verified, a `Coordination/Ed25519 Public Key` |
-| `mandateProcessorKey` | The Ed25519 public key whose attestation signatures the participant accepts, a `Coordination/Ed25519 Public Key` |
 
 1. A contract is an *evidence channel* exactly when its type is, by ancestry,
    `Timeline Channel with Evidence` of this package. A contract of any other type
@@ -130,14 +129,14 @@ as Coordination states.
    document; nothing is required of T before the document starts. T is read only
    in step 4 of §7. When T is also the `timeline` of a channel, its entries are
    inputs through that channel as for any channel's timeline.
-3. The three fields are read from D. A field changes only through the document's
+3. The two fields are read from D. A field changes only through the document's
    own program; Contracts and the Language decide whether such a change is valid.
    A changed field applies to operations evaluated on a state that holds it.
 4. The fields are *well formed* only if all hold:
    - `evidenceTimeline` is, by ancestry, `Signed Timeline` of the required
      Coordination publication, and the BlueId of its `provider` equals the BlueId
      of the `provider` of the channel's `timeline`, compared as texts;
-   - `statementSignerKey` and `mandateProcessorKey` are well-formed keys (§10.1).
+   - `statementSignerKey` is a well-formed key (§10.1).
 
    A document may hold an evidence channel whose fields are not well formed. No
    input is rejected for producing one; an operation decided on it is rejected by
@@ -183,7 +182,7 @@ The claim is *well formed* only if its fields, beside its type, are exactly
 
 `salt` is 32 bytes. `id` is the final id of the mandate before initialization,
 written as its ASCII text. Nothing separates, prefixes or ends the two. A
-statement carries M as this same text.
+statement does not carry M: it names E, whose claim carries M (§8.1).
 
 **The salt.** The salt is 32 bytes, chosen and held by the signer. The signer
 SHOULD use one salt per mandate. No processor other than the signer sees a salt,
@@ -233,7 +232,7 @@ An admitted Statement Entry is well formed only if all hold:
   `Statement Entry`: a node without `type` is not well formed, although the field
   is typed `Mandate Statement`. Ancestry does not count, so a node of a type that
   extends it is not well formed;
-- the node has no part beside its type and exactly the seven fields of §8.1: no
+- the node has no part beside its type and exactly the five fields of §8.1: no
   `name`, `description`, `contracts`, `schema` or other part;
 - each value of §8.1 has the form §8.1 gives;
 - `signature` is 128 hex characters.
@@ -268,22 +267,26 @@ any other type is admissible or not by its own type.
 
 ## 6. The attestation
 
-The mandate processor states one thing per mandate state: a document of the exact
-type `Mandate State Attestation` of this package. No processor reads an
-attestation. The signer reads it, and so does a later review of the mandate when
-the mandate is disclosed (§9, What the signer keeps).
+The signer records the mandate state it evaluated for a statement as a document of
+the exact type `Mandate State Attestation` of this package, its *attestation*. The
+attestation is the signer's own record: no other party signs it, and the signer
+answers for its truth (§9 condition 1), whether it processed the mandate itself or
+read the state from another processor. No processor reads an attestation. A
+statement commits to it through `statementCommitment` (§9, The statement
+commitment), and a later review of the mandate reads it when the mandate is
+disclosed (§9, What the signer keeps).
 
 | Field | Content | Form |
 |---|---|---|
 | `mandate` | Reference to the mandate before initialization | Final id |
-| `state` | Reference to S, the root document of the mandate processor's snapshot | Final id |
+| `state` | Reference to S, the root document of the snapshot the signer evaluated | Final id |
 | `documents` | References to the further documents of the snapshot (embedded documents), strictly ascending by id text; absent when there is none | Final ids |
 | `authorityPackage` | Text: the BlueId of the Mandates package the mandate is established under | Plain id |
 | `position` | List of rows, at least one, strictly ascending by the id text of `timeline`. A row has `timeline` (reference to a Signed Timeline) and, unless no entry of it is included, `lastEntry` (reference to the last included Timeline Entry); no other field and no type | `timeline` plain id, `lastEntry` final id |
 | `lastTimerFiring` | The order key of the latest timer firing applied in S; absent when none was applied | Timer bound (below) |
 | `nextTimerFiring` | The order key of the earliest pending timer firing of S; absent when none is pending | Timer bound (below) |
-| `sequence` | Integer: 0 for the mandate processor's first attestation of this mandate, then the previous one's plus one | |
-| `previous` | Reference to the mandate processor's preceding attestation of this mandate; absent exactly when `sequence` is 0 | Plain id |
+| `sequence` | Integer: 0 for the signer's first attestation of this mandate, then the previous one's plus one | |
+| `previous` | Reference to the signer's preceding attestation of this mandate; absent exactly when `sequence` is 0 | Plain id |
 
 A *timer bound* has exactly the fields `timestamp` (an Integer, at least 0),
 `source` (Text: the plain id of the Timer Source) and `entry` (Text: the plain id
@@ -300,13 +303,13 @@ An attestation is *well formed* only if all hold: its exact type is
 `position` and every timer bound has exactly the fields stated; every id has the
 form the table gives; and `documents` and `position` are in the stated order.
 
-**Signature.** The mandate processor signs
+**Attestation input.** A statement commits to an attestation through these bytes:
 
-    attestation signing input = UTF8( "blue.private-mandates.mandate-state-attestation" ) || LF || UTF8( attestation id )
+    attestation input = UTF8( "blue.private-mandates.mandate-state-attestation" ) || LF || UTF8( attestation id )
 
 where the attestation id is the plain id of the attestation as its ASCII text and
-no byte follows it. The signature is pure Ed25519 (RFC 8032), 64 bytes, accepted by the rule of
-§10.2. It is held outside the attestation, which has no signature field.
+no byte follows it. The attestation is not signed and has no signature field; the
+statement that commits to it is signed (§8.3).
 
 **Position completeness.** `position` has a row for every timeline that S depends
 on through a channel: for S and for every document of `documents`, every contract
@@ -316,8 +319,8 @@ timeline its `provider` and `url` denote), and that timeline is a row. These are
 the timelines of the required source set of Coordination §12 step 1. An
 `evidenceTimeline` is not required as a row, since it is not an input source (§3).
 
-**The chain.** `sequence` and `previous` link one mandate processor's
-attestations of one mandate into a hash chain.
+**The chain.** `sequence` and `previous` link the signer's attestations of one
+mandate into a hash chain.
 
 ## 7. How a processor decides a commitment-decided operation
 
@@ -420,8 +423,8 @@ them changes the BlueId of any state.
 ### 8.1 Values
 
 A *statement* is a node of the exact type `Mandate Statement` of this package with
-exactly these seven fields and no other part (§5). The schema of `Mandate
-Statement` types the first six as Text and `verdict` as Boolean; the Form column
+exactly these five fields and no other part (§5). The schema of `Mandate
+Statement` types the first four as Text and `verdict` as Boolean; the Form column
 adds what the processor checks. An id is written as its text: a reference
 `{blueId: …}` names the content it refers to, not the text of its id (§5).
 
@@ -430,17 +433,20 @@ adds what the processor checks. An id is written as its text: a reference
 | `channelType` | The BlueId of `Timeline Channel with Evidence` of this package | Text: plain id |
 | `targetState` | The final id of D | Text: final id |
 | `entry` | The final id of E | Text: final id |
-| `mandateCommitment` | M, the text of `mandateCommitment` in E's claim | Text: 64 hex characters |
-| `mandateProcessorKey` | The `mandateProcessorKey` of the target channel in force before K, under which the signer verified the attestation | Text: 64 hex characters |
-| `statementCommitment` | `hex( SHA-256( salt || attestation signing input ) )` (§9) | Text: 64 hex characters |
+| `statementCommitment` | `hex( SHA-256( salt || attestation input ) )`: the signer's commitment to the attestation of the mandate state it evaluated (§6, §9) | Text: 64 hex characters |
 | `verdict` | Whether the mandate authorizes E (§9) | Boolean |
+
+M is not a value of the statement: it is bound through `entry`. E carries exactly
+one authority claim, and M is its `mandateCommitment`; the final id of E covers
+that claim, so a statement whose `entry` is the final id of E is about M and about
+no other commitment.
 
 ### 8.2 The statement id
 
 The *statement id* is the final id (§1) of the node in `statement`, as text. It
 is the same for the node written in full and for a reference to it (§5), and any
 change of the node's content gives another one. The node has no part beside its
-type and its seven values, Texts and a Boolean (§5), so it is never a member of a
+type and its five values, Texts and a Boolean (§5), so it is never a member of a
 cyclic set and its statement id is a plain id. The statement id is written
 nowhere in the entry; whoever needs it computes it from the node.
 
@@ -459,7 +465,7 @@ The processor classifies a well-formed Statement Entry (§5) with the key
 `statementSignerKey` of the target channel in force before K, which is a
 well-formed key (§7 step 2). The entry is *matching* only if both hold:
 
-1. the five comparisons below hold, each as a text, byte for byte;
+1. the three comparisons below hold, each as a text, byte for byte;
 2. the 64 bytes of `signature` are a signature over the statement signing input
    of §8.3 that the rule of §10.2 accepts under `statementSignerKey`, where the
    statement id is the one the processor computes itself for the node of
@@ -469,9 +475,7 @@ well-formed key (§7 step 2). The entry is *matching* only if both hold:
 |---|---|---|
 | 1 | `channelType` | The BlueId of `Timeline Channel with Evidence` of this package |
 | 2 | `entry` | The final id of E |
-| 3 | `mandateCommitment` | The text of `mandateCommitment` in E's claim |
-| 4 | `targetState` | The final id of D, the processor's own state |
-| 5 | `mandateProcessorKey` | The `mandateProcessorKey` of the target channel in force before K |
+| 3 | `targetState` | The final id of D, the processor's own state |
 
 The values that the statement's values are compared with MUST come from the
 processor's own D and from E as authenticated, never from the entry.
@@ -507,26 +511,23 @@ of a valid key or a valid signature in place of §10 where the two differ.
 
 The ids are made up; `channelType` is not the BlueId of the channel type of this
 package. The signer's key is the public key of test 1 of RFC 8032 §7.1 (secret key
-`9d61b19d…7f60`) and the mandate processor's key that of test 2 (secret key
-`4ccd089b…a6fb`).
+`9d61b19d…7f60`).
 
     statementSignerKey   = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
-    mandateProcessorKey  = 3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c
     channelType          = HhcFVPYPc2TvhvwwVmNAF6qUVBsU7Eex2APjDBUbNHHn
     targetState          = HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso
     entry                = HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur
     salt                 = 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
     mandate (initial)    = rab1F73xd7pR5QjhCv1TFAtHpnq3hZPupgT6BTBZ54s
+    M                    = 7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d
     attestation          = Fo3G5ADUwEeC5UgbC3UTH6WtxxrBQPknAaFQf6HuFUg7
-    mandateCommitment    = 7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d
     statementCommitment  = c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c
     verdict              = true
 
-`mandateCommitment` is `hex( SHA-256( salt || mandate ) )` and
-`statementCommitment` is `hex( SHA-256( salt || attestation signing input ) )`.
-The mandate processor's signature over the attestation signing input is
-
-    72de8f9158ecb778c717b9a44b904a5241af13b88000f23dcf998f647b4af4deafe6e572c6eeb885dca38b95860ff36ca177e4dc55b36f7f5cb1d45204481503
+M is `hex( SHA-256( salt || mandate ) )`; the statement does not carry it, since
+`entry` names E and E's claim carries it. `statementCommitment` is
+`hex( SHA-256( salt || attestation input ) )`, with the salt of M and the
+attestation input of §6 for the signer's attestation.
 
 The message of the Statement Entry:
 
@@ -537,40 +538,45 @@ statement:
   channelType: HhcFVPYPc2TvhvwwVmNAF6qUVBsU7Eex2APjDBUbNHHn
   targetState: HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso
   entry: HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur
-  mandateCommitment: 7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d
-  mandateProcessorKey: 3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c
   statementCommitment: c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c
   verdict: true
-signature: 5e55ff7f88d2e01fedf6dd7551bafd35d2dd76e48005d23deb83c776f95652923eaa6622ceded14cf4d07d4dee3b058804ab28a50151ddbf272353f86168c301
+signature: bcfb97572672d5fccb7ec5212c87a04b4664fa42cb97035f1fabf33683f21fa08f1efbb4ca97277181baee58850d32b890cc97406bb63d3e8639c71f1db3430a
 ```
 
 The statement id is the BlueId of the node in `statement`. It depends on the
 BlueId of `Mandate Statement`, which names this text, so the statement id below
 is made up as well; the signature is the one for it.
 
-    statement id                       = 6vawVJ7rAmkn1Adfee8uiYPQadJisasyBWwpYCr8gBdR
+    statement id                       = DhsShx788TqVzH4mshyyo2YUEWzkxLySe4A1Uh4VfwNS
     statement signing input            = 76 bytes
-    SHA-256( statement signing input ) = 0f1dcd7c66e15ebd4f8196a971516fd565afeb9eccf52de0af36695c93d81669
-    signature                          = 5e55ff7f88d2e01fedf6dd7551bafd35d2dd76e48005d23deb83c776f95652923eaa6622ceded14cf4d07d4dee3b058804ab28a50151ddbf272353f86168c301
+    SHA-256( statement signing input ) = ff9e6756fd643195590a6031ee45103a9494f27ee9a602752cc07685560beec8
+    signature                          = bcfb97572672d5fccb7ec5212c87a04b4664fa42cb97035f1fabf33683f21fa08f1efbb4ca97277181baee58850d32b890cc97406bb63d3e8639c71f1db3430a
 
 A second example, with a target state that is a member of a cyclic set. All
 values are as above except:
 
     targetState          = HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso#3
     verdict              = false
-    statement id         = 2XgqxZ8vbeANHGoYa9mNP7nVzFFPjUnxRUR7mUKkYBUN   (made up)
+    statement id         = 22Y78MfthkTgNrSrFnJTrjtn5jBWskkP2EqwZNHtBKaR   (made up)
 
-    SHA-256( statement signing input ) = 71544c02e59d98f5293c23d7a043c62972016b2e7fca831262c0e6516a92279e
-    signature                          = b9af30455ad22193743e182657047dd5cc439eed14f440851c5dcc1fa1d3865d70da6d5d7e8a463bbb9f14ced762e30f8c36248655c7c24451c60eead6f64e04
+    SHA-256( statement signing input ) = 9fc435a4dbb09095a8a96ee61b1dcbe1fbc782ec5e8a3d9f5c5587e913b258f3
+    signature                          = 8e7fe0ec81d79f4794b5cd82ede013a2167061a6a99e95194d108a2cb631023ee7cedc7e483f8d2ea32d220a0000e63b5ca5346195ec312e5039dacc348e1204
 
 ## 9. The signer
 
 The signer signs a statement for E only when all five conditions hold, in this
 order. No processor repeats them; a statement asserts them.
 
-1. *The attestation.* The signer holds a well-formed attestation (§6) and a
-   signature over its attestation signing input that §10.2 accepts under the
-   `mandateProcessorKey` of the target channel in force before K.
+1. *The attestation.* The signer holds a well-formed attestation (§6) of S, its
+   own record of the mandate state it evaluates. The signer answers for its
+   truth: that S is a state of the mandate processed under Mandates from exactly
+   the entries of `position` and the timer firings up to `lastTimerFiring`, with
+   owner approval and unchanged program and participant bindings (Mandates §6
+   step 5); that `documents` is complete; that the two timer bounds are those of
+   S; and that `authorityPackage` is the Mandates publication the mandate is
+   established under. Whether it processes the mandate itself or relies on
+   another processor for these facts is its own decision; no signature of another
+   party is required.
 2. *The commitment.* The signer holds the salt, it is 32 bytes, and M equals
    `hex( SHA-256( salt || id ) )` for the final id of the attestation's
    `mandate` (§4).
@@ -598,8 +604,8 @@ Mandates §6 gives for S, D and E with the mandate named in clear: `true` where 
 processor of the mandate named in clear authorizes E, `false` where it denies E,
 and no verdict where it stops with an error or waits for content. Owner approval
 and unchanged program and participant bindings (Mandates §6 step 5) are
-properties of S that the mandate processor attests by attesting S as a state it
-processed under Mandates (§6); the signer does not check them again.
+properties of S that the signer established for condition 1; the verdict does not
+check them again.
 
 *Note.* This note and its two lists restate that result for one S, D and E and
 are informative. The *grants* are the entries of the scope of S. A grant
@@ -657,13 +663,16 @@ statement with `verdict` `false` both reject E and differ in the recorded reason
 
 **The statement commitment.**
 
-    statementCommitment = hex( SHA-256( salt || attestation signing input ) )
+    statementCommitment = hex( SHA-256( salt || attestation input ) )
 
-with the salt of M and exactly the bytes the mandate processor signed (§6).
+with the salt of M and the attestation input (§6) of the attestation of condition
+1. The statement says in this way which mandate state the signer took into
+account, and since the statement is signed, it is the signer's evidence of that
+state: when the salt and the attestation are disclosed, a reviewer recomputes
+`statementCommitment` and compares it with the signed statement.
 
 **What the signer keeps.** For every statement it signs, the signer keeps the
-salt, or the means to derive it again, the attestation and the mandate
-processor's signature over it.
+salt, or the means to derive it again, and the attestation.
 
 **Attesting an earlier state.** S is the mandate's state strictly before K, and
 the signer attests S whenever it signs, which may be after the mandate has taken
@@ -715,8 +724,7 @@ stated because common libraries decode leniently.
 
 ### 10.2 Accepted signature
 
-This rule holds for the signature of an attestation and of a statement. A
-signature is 64 bytes, R followed by s, over a message under a well-formed key P.
+This rule holds for the signature of a statement. A signature is 64 bytes, R followed by s, over a message under a well-formed key P.
 It is accepted only if all hold:
 
 1. s, read as a little-endian integer, is below the group order L;
@@ -726,9 +734,7 @@ It is accepted only if all hold:
    modulo L.
 
 This is the equation without the cofactor, compared on encodings. A signature made
-by a signer that follows RFC 8032 is accepted. The two signing inputs begin with
-different domain texts, so neither signature can be taken for the other, also
-when the two keys are equal.
+by a signer that follows RFC 8032 is accepted.
 
 ## 11. Not decided in this preview
 

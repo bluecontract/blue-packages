@@ -7,33 +7,42 @@ processor writes a signed statement on the party's evidence timeline. The rules 
 
 ## The package
 
-`blue-private-mandates` `0.1.0-preview.11` (namespace `PrivateMandates`) requires the
+`blue-private-mandates` `0.1.0-preview.12` (namespace `PrivateMandates`) requires the
 unchanged `blue-coordination` `0.2.0-access-events.1` and `blue-mandates`
 `0.3.0-preview.1`. No other source, archive, identity, lock or catalogue row
 changes. It exports six types:
 
 - `Timeline Channel with Evidence`: a `Coordination/Timeline Channel` with
-  `evidenceTimeline`, `statementSignerKey` and `mandateProcessorKey`;
+  `evidenceTimeline` and `statementSignerKey`;
 - `Statement Entry` (`statement`, `signature`) and `Rejection Entry` (`document`,
   `operationEntry`): the two messages on an evidence timeline;
-- `Mandate Statement`: the statement a Statement Entry carries, a Blue node whose
-  BlueId the signer signs;
+- `Mandate Statement`: the statement a Statement Entry carries, a Blue node with
+  five values whose BlueId the signer signs;
 - `Mandate Commitment Authority`: a `Mandates/Authority` with the salted mandate
   commitment and no `mandate` reference;
-- `Mandate State Attestation`: the document a mandate processor signs about one
-  state of a mandate.
+- `Mandate State Attestation`: the signer's own record of the mandate state it
+  evaluated, which a statement commits to.
+
+Preview.12 removes the mandate processor and its key from the protocol, and
+`mandateCommitment` from the statement. How the signer establishes the mandate's
+state is its own responsibility: it processes the mandate itself or reads the
+state from another processor, and either way it answers for the result. The
+statement still says which state the signer took into account: `statementCommitment`
+is the salted commitment to the signer's attestation of that state, and the
+statement is signed. M is bound through `entry`, the final id of the operation
+entry, whose claim carries M.
 
 | Item | Version | BlueId |
 | --- | --- | --- |
-| Private Mandates package | 0.1.0-preview.11 | `ByhP8kEDrVoVvZm1NQ82wmReVgAA9qK11yjzV5n8bht5` |
-| Private Mandates protocol | | `GXA6e5rf1wcEhiv4qt4UeL1ocotBxmWS2FSdE9jg52qY` |
-| Private Mandates rules | | `8Y5sd68NuPzw6Pb2tLtjiV7MEqeD4mqKS9z4j3gXFcjr` |
-| `Timeline Channel with Evidence` | | `AfNQsGn7ZooWogGZq7G2LoA4Cu3ouHDoB5Nt5b2ncFhC` |
-| `Statement Entry` | | `HYfVry3isYjmJ4feNrzZgf78GvvwuF91voSr63KKQ5jU` |
-| `Mandate Statement` | | `7GHmmVyJhkD7P2jtE2Hw2J4iQRxAYokhM9uMVsLrBbEh` |
-| `Rejection Entry` | | `3pgAcAxYN2h5xFBcyNqUEDSmzPohjQF8pRU23jJsweLb` |
-| `Mandate Commitment Authority` | | `Hntx91CycTSA1dPQFBRpA3ypvRA1nUcdC6kJLVWaS82Z` |
-| `Mandate State Attestation` | | `7T4ahJreVdYAaFJzbM3BGigDx6vJMBMtmmxkawvsCHTu` |
+| Private Mandates package | 0.1.0-preview.12 | `8jY83mF3kPbyhVTMPNA35L9K6M3Q1xvEmcPu52ikLRTY` |
+| Private Mandates protocol | | `AQJmPuy6om2w57BMnBj1GK6DE3F1WRpjdkFgF15WQZsV` |
+| Private Mandates rules | | `H8AvYtAxdYyKJPiHFbeUz2fJWMRUY7hCvjsJoioovnbo` |
+| `Timeline Channel with Evidence` | | `BcJQdMfmoVTW6yjvi93BQbF96huo2uq6ydkGEx1PRvxi` |
+| `Statement Entry` | | `VKxKvdZCUtB4kvoka6AXgGCKB3D3BQs5q6aaDqbk14C` |
+| `Mandate Statement` | | `E5n83uXoGPcoqxTEg8iU2cUiPuFoHCva4EVzEPjmxzn9` |
+| `Rejection Entry` | | `Dz1PPbAub35f1vJTiL2mAHmVVzW5gsh358Uy3fhXWvNa` |
+| `Mandate Commitment Authority` | | `EpEnGSNuvAdTTc5mgixLVfSDgwm2YtBXAhkz75W5XWSc` |
+| `Mandate State Attestation` | | `8y51Mue4sD2MJzhZS9dPQLpNyVVSwRHHFufTao1K4FJH` |
 | Coordination package (required, unchanged) | 0.2.0-access-events.1 | `4gmSjwn3DCYBVeDieXxuXgsPvvz2dU6ovFXnnuyv2RjA` |
 | Coordination protocol (unchanged) | | `4YRV74QByZidyvspvbhZvx9Mfod16dHNCqCVbkKditGc` |
 | Coordination rules (unchanged) | | `26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG` |
@@ -65,26 +74,29 @@ capability declaration.
 ## What is trusted
 
 A statement is a signed assertion and nothing more. No processor other than the
-signer checks the evaluation. The mandate processor answers for the attested state,
-the signer for the evaluation; the signatures let each be held to what it stated
-when the mandate is later disclosed for review, and `statementCommitment` ties a
-statement to the exact bytes the mandate processor signed, so that a wrong state can
-be told apart from a wrong evaluation of a rightly attested state. The other
-participants accept the two keys by accepting the document: the represented party's
-channel names them, and it changes only through the document's own program.
+signer checks the evaluation. The signer answers both for the mandate state it took
+into account and for the evaluation of that state, whether it processed the mandate
+itself or read the state from another processor. `statementCommitment` ties the
+signed statement to the signer's attestation of that state (its exact attestation
+input, §6 of the rules), so when the mandate is later disclosed for review, with the
+salt and the attestation, a reviewer recomputes the commitment and can tell a wrong
+state from a wrong evaluation of the stated state; both are the signer's. The other
+participants accept the signer's key by accepting the document: the represented
+party's channel names it, and it changes only through the document's own program.
 For every operation the evidence timeline decides, each processor records the
 deciding entry of T and, for a statement, its `statementCommitment`, outside the
 document state (§7 of the rules), so a review of the processing history can tell
 it from an operation decided under a mandate named in clear.
 
-What stays trusted to the mandate processor: that S results from exactly the
-entries of `position`, owner approval and unchanged program and participant
-bindings of S, the completeness of `documents`, dependencies that are not a
-channel contract (documents referred to without embedding, evidence timelines,
-anything a contract reads when it runs), the two timer bounds and
-`authorityPackage`. The attestation chain shows equivocation (two attestations with
-one `previous` or one `sequence`) without the mandate's content, but not that every
-attestation was handed over.
+What stays trusted to the signer: that S results from exactly the entries of
+`position`, owner approval and unchanged program and participant bindings of S, the
+completeness of `documents`, dependencies that are not a channel contract (documents
+referred to without embedding, evidence timelines, anything a contract reads when it
+runs), the two timer bounds and `authorityPackage`, and the evaluation of S. A signer
+that relies on another processor for the state relies on it under its own
+responsibility; the protocol names no such processor. The signer's attestation chain
+shows equivocation (two attestations with one `previous` or one `sequence`) without
+the mandate's content, but not that every attestation was handed over.
 
 The signer may sign after the mandate has moved on: a timer fired, a timer was
 cancelled or replaced, or the owner wrote to the mandate after K. The attestation
@@ -145,12 +157,12 @@ gives no verdict and the operation waits.
 The Language schemas enforce the required fields, the key and commitment lengths,
 at most two valued fields of the claim, and the attestation's required fields, id
 lengths, at least one position row and the three parts of a timer bound. The
-schemas of `Statement Entry` and `Mandate Statement` type their fields (six Text
+schemas of `Statement Entry` and `Mandate Statement` type their fields (four Text
 values and a Boolean verdict, `statement` a `Mandate Statement`, `signature` a
 Text); the Language decides conformance, also for subtypes of Text and Boolean.
 Everything else is a native rule: the exact type of the statement node, its exact
 field set with no other part, the forms of ids, hex values and the signature, and
-the five comparisons. The conformance tool below records the exact Language outcome
+the three comparisons. The conformance tool below records the exact Language outcome
 of each boundary case: schema rejections, values the schema admits and the processor
 rejects or skips, references that leave admission incomplete, and member-id forms.
 
@@ -163,20 +175,18 @@ statement id and the signature with the secret key of RFC 8032 §7.1 test 1. The
 conformance tool below computes it (`statementTestVector` in its output).
 
 ```yaml
-type: {blueId: 7GHmmVyJhkD7P2jtE2Hw2J4iQRxAYokhM9uMVsLrBbEh}   # PrivateMandates/Mandate Statement
-channelType: AfNQsGn7ZooWogGZq7G2LoA4Cu3ouHDoB5Nt5b2ncFhC
+type: {blueId: E5n83uXoGPcoqxTEg8iU2cUiPuFoHCva4EVzEPjmxzn9}   # PrivateMandates/Mandate Statement
+channelType: BcJQdMfmoVTW6yjvi93BQbF96huo2uq6ydkGEx1PRvxi
 targetState: HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso
 entry: HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur
-mandateCommitment: 7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d
-mandateProcessorKey: 3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c
 statementCommitment: c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c
 verdict: true
 ```
 
-    statement id                       = Hq4ouz5TYKew95LkAvMkv3VXriJRWiUVzA7BdWEah8SW
-    SHA-256( statement signing input ) = f3ceef294efdb213e29bfdba2befda212993d8a5db0bfce3d98fc578a8977e65
+    statement id                       = DUYzmpS17R8B8xR6orDAkjbXwMDLhhfzmHB4TfbE8svw
+    SHA-256( statement signing input ) = c5e7f724e50cef8db59931369e32650bb6e99f762534afabc6d0cbf1ee96afd7
     statementSignerKey                 = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
-    signature                          = 5da9767416719859aa86bb67d0040e2071cac922edfcf3dea9c5b187fde2a784a3bb48991d7044b9b19ebb5ebd0d7a93f0796c7f043ed0b2da500a32a1404b0d
+    signature                          = 95d5c72e4392fc513734cfada4fe8ce79d3287ac5a82eb42c3019cb817a2bf85ae07b8ca782541805ee81a031d0072f2501a73b799106deb52537ea410615e0d
 
 ## Build and verify
 

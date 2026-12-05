@@ -79,8 +79,6 @@ public final class PrivateMandatesTypesConformance {
         "channelType", privateMandates.exportId("Timeline Channel with Evidence"),
         "targetState", "HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso",
         "entry", "HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur",
-        "mandateCommitment", "7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d",
-        "mandateProcessorKey", "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
         "statementCommitment", "c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c",
         "verdict", true));
     String id = blue.createJson(WireData.write(node)).blueId();
@@ -147,18 +145,17 @@ public final class PrivateMandatesTypesConformance {
       Map<String, Object> evidenceTimeline = with(timeline, "url", "https://provider.example/timelines/evidence");
       Map<String, Object> channel = Map.of("type", "PrivateMandates/Timeline Channel with Evidence",
           "actor", actor, "timeline", timeline, "evidenceTimeline", evidenceTimeline,
-          "statementSignerKey", "cd".repeat(32), "mandateProcessorKey", "ef".repeat(32));
+          "statementSignerKey", "cd".repeat(32));
       Map<String, Object> authority = Map.of("type", "PrivateMandates/Mandate Commitment Authority",
           "actor", actor, "mandateCommitment", HEX);
       // References by content BlueId. These two targets are content the mounted packages provide.
       Map<String, Object> document = Map.of("blueId", coordination.exportId("Timeline Channel"));
       Map<String, Object> operationEntry = Map.of("blueId", coordination.exportId("Timeline Entry"));
-      // A statement: a Mandate Statement node with its seven values, and the 128 hex characters of a signature.
+      // A statement: a Mandate Statement node with its five values, and the 128 hex characters of a signature.
       Map<String, Object> said = new TreeMap<>(Map.of("type", "PrivateMandates/Mandate Statement",
           "channelType", privateMandates.exportId("Timeline Channel with Evidence"),
           "targetState", coordination.exportId("Timeline Channel"), "entry", coordination.exportId("Timeline Entry") + "#3",
-          "mandateCommitment", HEX, "mandateProcessorKey", "ef".repeat(32), "statementCommitment", "12".repeat(32),
-          "verdict", true));
+          "statementCommitment", "12".repeat(32), "verdict", true));
       Map<String, Object> statement = Map.of("type", "PrivateMandates/Statement Entry", "statement", said,
           "signature", "5e".repeat(64));
       Map<String, Object> rejection = Map.of("type", "PrivateMandates/Rejection Entry",
@@ -180,11 +177,10 @@ public final class PrivateMandatesTypesConformance {
 
       // 1. What the schemas reject, with the exact failure kind.
       var schema = new TreeMap<String, Object>();
-      // The channel: three required fields beside the inherited ones, two keys of fixed length.
-      for (String field : List.of("evidenceTimeline", "statementSignerKey", "mandateProcessorKey", "timeline", "actor"))
+      // The channel: two required fields beside the inherited ones, a key of fixed length.
+      for (String field : List.of("evidenceTimeline", "statementSignerKey", "timeline", "actor"))
         expect(blue, schema, "channel without " + field, with(channel, field, null), SCHEMA);
       expect(blue, schema, "channel with a short signer key", with(channel, "statementSignerKey", "ef"), SCHEMA);
-      expect(blue, schema, "channel with a short mandate processor key", with(channel, "mandateProcessorKey", "ef"), SCHEMA);
       expect(blue, schema, "channel with an integer signer key", with(channel, "statementSignerKey", 7), TYPE);
       expect(blue, schema, "authority without commitment", with(authority, "mandateCommitment", null), SCHEMA);
       expect(blue, schema, "authority without holder", with(authority, "actor", null), SCHEMA);
@@ -224,11 +220,15 @@ public final class PrivateMandatesTypesConformance {
       expect(blue, skipped, "statement entry without signature", with(statement, "signature", null), ADMITTED);
       expect(blue, skipped, "statement entry whose statement has no type", with(statement, "statement", with(said, "type", null)), ADMITTED);
       expect(blue, skipped, "statement with an extra field", with(statement, "statement", with(said, "note", "x")), ADMITTED);
-      for (String field : List.of("channelType", "targetState", "entry", "mandateCommitment", "mandateProcessorKey",
-          "statementCommitment", "verdict"))
+      for (String field : List.of("channelType", "targetState", "entry", "statementCommitment", "verdict"))
         expect(blue, skipped, "statement without " + field, with(statement, "statement", with(said, field, null)), ADMITTED);
-      expect(blue, skipped, "statement whose commitment is upper-case hex",
-          with(statement, "statement", with(said, "mandateCommitment", "AB".repeat(32))), ADMITTED);
+      // The values preview.11 had and preview.12 removed are fields beside the five: the entry is skipped.
+      expect(blue, skipped, "statement with a mandateCommitment (a value of preview.11)",
+          with(statement, "statement", with(said, "mandateCommitment", HEX)), ADMITTED);
+      expect(blue, skipped, "statement with a mandateProcessorKey (a value of preview.11)",
+          with(statement, "statement", with(said, "mandateProcessorKey", "ef".repeat(32))), ADMITTED);
+      expect(blue, skipped, "statement whose statement commitment is upper-case hex",
+          with(statement, "statement", with(said, "statementCommitment", "AB".repeat(32))), ADMITTED);
       expect(blue, skipped, "statement entry with a short signature", with(statement, "signature", "5e"), ADMITTED);
       expect(blue, skipped, "statement entry with an upper-case signature", with(statement, "signature", "5E".repeat(64)), ADMITTED);
       expect(blue, skipped, "statement entry with only its type", Map.of("type", "PrivateMandates/Statement Entry"), ADMITTED);
@@ -250,18 +250,18 @@ public final class PrivateMandatesTypesConformance {
       expect(blue, typeConflicts, "statement entry whose statement is another type",
           with(statement, "statement", with(said, "type", "PrivateMandates/Rejection Entry")), TYPE);
       expect(blue, typeConflicts, "statement whose verdict is a text", with(statement, "statement", with(said, "verdict", "true")), TYPE);
-      expect(blue, typeConflicts, "statement whose commitment is an integer",
-          with(statement, "statement", with(said, "mandateCommitment", 7)), TYPE);
+      expect(blue, typeConflicts, "statement whose statement commitment is an integer",
+          with(statement, "statement", with(said, "statementCommitment", 7)), TYPE);
       expect(blue, typeConflicts, "statement whose entry is a reference to a document",
           with(statement, "statement", with(said, "entry", operationEntry)), TYPE);
       expect(blue, typeConflicts, "statement entry with an integer signature", with(statement, "signature", 7), TYPE);
       expect(blue, typeConflicts, "statement entry whose statement is a reference to content that is not a statement",
           with(statement, "statement", document), TYPE);
       // Conformance follows the Language's type rules: a value of a type that extends Text conforms.
-      expect(blue, skipped, "statement whose processor key is an Ed25519 Public Key (a Text subtype)",
-          with(statement, "statement", with(said, "mandateProcessorKey", Map.of("type", "Coordination/Ed25519 Public Key",
+      expect(blue, skipped, "statement whose statement commitment is an Ed25519 Public Key (a Text subtype)",
+          with(statement, "statement", with(said, "statementCommitment", Map.of("type", "Coordination/Ed25519 Public Key",
               "value", "ef".repeat(32)))), ADMITTED);
-      // Parts beside the type and the seven fields conform to the schema; the processor skips the entry.
+      // Parts beside the type and the five fields conform to the schema; the processor skips the entry.
       expect(blue, skipped, "statement with a name", with(statement, "statement", with(said, "name", "A statement")), ADMITTED);
 
       // 4. Naming is by BlueId, never by wire form: a reference and the same content written in full
@@ -306,17 +306,17 @@ public final class PrivateMandatesTypesConformance {
 
       // 6. Admitted as data; decided by the native rules of the specification.
       var nativeRules = new TreeMap<String, Object>();
-      expect(blue, nativeRules, "mandate processor key not lower-case hex", with(channel, "mandateProcessorKey", "EF".repeat(32)), ADMITTED);
       expect(blue, nativeRules, "commitment not lower-case hex", with(authority, "mandateCommitment", "zz".repeat(32)), ADMITTED);
+      // The field preview.11 had and preview.12 removed is a field like any other; it plays no part in the rules.
+      expect(blue, nativeRules, "channel with a mandateProcessorKey (a field of preview.11)",
+          with(channel, "mandateProcessorKey", "ef".repeat(32)), ADMITTED);
       expect(blue, nativeRules, "signer key not lower-case hex", with(channel, "statementSignerKey", "CD".repeat(32)), ADMITTED);
       // Key well-formedness beyond the length is a native rule: a small-order key, a non-canonical encoding
       // and bytes that are no curve point are all admitted by the schema.
       final String IDENTITY = "01" + "00".repeat(31), ORDER8 = "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
           Y_IS_P = "ed" + "ff".repeat(30) + "7f", NO_POINT = "02" + "00".repeat(31);
-      expect(blue, nativeRules, "mandate processor key of small order (identity)", with(channel, "mandateProcessorKey", IDENTITY), ADMITTED);
-      expect(blue, nativeRules, "mandate processor key of small order (order 8)", with(channel, "mandateProcessorKey", ORDER8), ADMITTED);
-      expect(blue, nativeRules, "mandate processor key not canonically encoded (y = p)", with(channel, "mandateProcessorKey", Y_IS_P), ADMITTED);
-      expect(blue, nativeRules, "mandate processor key that is no curve point (y = 2)", with(channel, "mandateProcessorKey", NO_POINT), ADMITTED);
+      expect(blue, nativeRules, "signer key of small order (order 8)", with(channel, "statementSignerKey", ORDER8), ADMITTED);
+      expect(blue, nativeRules, "signer key not canonically encoded (y = p)", with(channel, "statementSignerKey", Y_IS_P), ADMITTED);
       // Typing of evidenceTimeline is structural; "by ancestry a Signed Timeline" is a native rule.
       expect(blue, nativeRules, "channel whose evidence timeline is typed as a plain Timeline",
           with(channel, "evidenceTimeline", with(evidenceTimeline, "type", "Coordination/Timeline")), ADMITTED);
@@ -326,7 +326,7 @@ public final class PrivateMandatesTypesConformance {
       expect(blue, nativeRules, "signer key of small order", with(channel, "statementSignerKey", IDENTITY), ADMITTED);
       expect(blue, nativeRules, "signer key that is no curve point (y = 2)", with(channel, "statementSignerKey", NO_POINT), ADMITTED);
 
-      // 7. Mandate State Attestation: the document the mandate processor signs (its BlueId is signed).
+      // 7. Mandate State Attestation: the signer's record of the mandate state it evaluated (a statement commits to its BlueId).
       var attestationCases = new TreeMap<String, Object>();
       // The referenced documents are written in full here: this tool holds no mandate, and a reference and
       // its content written in full are the same Blue content (case 5). ref1 and ref2 stand for a timeline
