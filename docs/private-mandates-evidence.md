@@ -94,9 +94,14 @@ completeness of `documents`, dependencies that are not a channel contract (docum
 referred to without embedding, evidence timelines, anything a contract reads when it
 runs), the two timer bounds and `authorityPackage`, and the evaluation of S. A signer
 that relies on another processor for the state relies on it under its own
-responsibility; the protocol names no such processor. The signer's attestation chain
-shows equivocation (two attestations with one `previous` or one `sequence`) without
-the mandate's content, but not that every attestation was handed over.
+responsibility; the protocol names no such processor. Attestations are not signed,
+so an attestation by itself proves nothing about who made it: it is the signer's
+only through a signed statement whose `statementCommitment` opens to it, which a
+reviewer checks with the salt. Two signed statements whose commitments open to two
+attestations with one `previous` or one `sequence` are evidence of equivocation by
+the signer of that key; checking it discloses the salt, and with it the link from M
+to the mandate for every operation under that salt. Nothing shows that every
+attestation was handed over.
 
 The signer may sign after the mandate has moved on: a timer fired, a timer was
 cancelled or replaced, or the owner wrote to the mandate after K. The attestation
