@@ -1,0 +1,86 @@
+{
+  "blueId": "CcgPX2HD3JfnMXv4k79G7ho69LxZjL6T2UAifWjbPg1S",
+  "metadata": {
+    "covers": [],
+    "dependencies": [
+      "GUdWMJT6ooL9MZqNu9jj1TEYR6zxrvTyq4oMf3N749Qs",
+      "BPMByZokSM9z9aVJWWzmEdPwa45uRvvAWjMWuRnkWWnV",
+      "3AK1a8v6w2mJUKVEHFQRMW63iUcMchbuqeqkmtpniotg",
+      "5F8CAS5wXyETFCFowUdyfQachUiVSvzbPZcUSWBjCNk8",
+      "2YkEGWyCQ2Q44SDYgXY5PMJdw6Wh9VETkkK52gJU7Q49",
+      "3C4sYTigN2y3iykXFzdQPzVQCgyzACpU9vtzBN1GtDVX",
+      "7AeMHi9XT5TdEzQWhDGp6Tp5aqYP4sxumfYoPk1B6fVi"
+    ],
+    "displayLabel": "Source Binding Clause",
+    "limitations": [
+      "The supplied type does not identify a bind operation, authenticated channel or permitted participant; these depend on installed connections and document policy."
+    ],
+    "parameterRefs": [
+      "bindings.refresh",
+      "bindings.sources"
+    ],
+    "stateFacts": [
+      {
+        "absent": "Unknown; no readiness result is recorded.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Source Functions.refreshSourceReadiness and namedSourcesReady",
+        "id": "sourceReadiness",
+        "meaning": "Latest refresh result: all required sources meet origin, active, roster and applicable selection checks.",
+        "path": "/sourceLinks/ready",
+        "scope": "document",
+        "suffix": "",
+        "type": "boolean"
+      },
+      {
+        "absent": "Readiness treats an absent map as empty.",
+        "aggregate": {
+          "operation": "count",
+          "over": "Entries in /clauses/documentSources/parameters/requirements",
+          "unit": "declared source requirements"
+        },
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Source Functions.namedSourcesReady: requirements default and iteration",
+        "id": "requiredSourceCount",
+        "meaning": "Number of declared source aliases checked for readiness; an empty requirement population passes.",
+        "path": "/clauses/documentSources/parameters/requirements",
+        "scope": "document",
+        "suffix": "",
+        "type": "count"
+      },
+      {
+        "absent": "Unknown; no collection initialization is declared.",
+        "aggregate": {
+          "operation": "count",
+          "over": "All members of the collection selected by bindings.sources",
+          "unit": "embedded source entries"
+        },
+        "binding": "sources",
+        "defaultPath": "/sources",
+        "evidence": "Source Binding Clause.embedsCollections; Source Functions.bindSource",
+        "id": "embeddedSourceCount",
+        "meaning": "Number of entries in the embedded collection, regardless of readiness; bindSource writes only to fixed /sources.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "",
+        "type": "count"
+      },
+      {
+        "absent": "Unknown; a required source without true is not ready.",
+        "aggregate": null,
+        "binding": "sources",
+        "defaultPath": "/sources",
+        "evidence": "Source Functions.namedSourcesReady and validateSource",
+        "id": "embeddedSourceActive",
+        "meaning": "Each embedded source's active flag; readiness requires true for declared sources at the fixed /sources location.",
+        "path": null,
+        "scope": "binding",
+        "suffix": "/*/activation/active",
+        "type": "boolean"
+      }
+    ]
+  },
+  "semanticText": "# Source Binding Clause\n\nBinds declared independent documents by their stable process identity and records whether all required sources are ready. Binding a source does not approve commercial terms or change acceptance requirements.\n\n## Binding a source\n\nRequirements are read from `/clauses/documentSources/parameters/requirements`, keyed by source alias. Each requirement's `origin` identifies the source's initial document at `/contracts/initialized/document`, rather than its latest publication.\n\nThe `bind` action accepts:\n\n- `alias`: the configured requirement key; defaults to `\"\"`. An undeclared alias fails with `SOURCE_UNDECLARED_NAME`.\n- `document`: an exact publication of an existing initialized source document, supplied as a Blue ID reference; defaults to `{}`.\n- `sourcePath`: a path in the executing document, defaulting to `\"\"`. A nonempty value selects the source from that path instead of `document`.\n\nThe selected source must have an initialized process origin matching `origin`, and its `/activation/active` flag must be true. Its party roster must cover every party in the receiving document's `/activation/parties`. Coverage uses identical lead channels and matching nonempty, duplicate-free primary `readerKeys` sets. Role names may differ, and the source may contain additional parties. Missing initialization, a different origin, inactivity or inadequate party coverage rejects the attempt.\n\nFor a new alias, `bind` records the exact source publication reference at `/sources/<alias>` and returns `acceptedNew`. If that location already contains the required process origin, it returns `duplicate` without replacing the stored publication. An existing different origin fails with `SOURCE_REBINDING_FORBIDDEN`. The submitted source is validated before the duplicate check, so a repeated attempt can still fail validation.\n\nThe exact clause supplies no default `bind` connection or specific permitted participant. Invocation authority depends on the installed operation and document policy; `bindSource` itself adds no caller-role check. A callable action alone establishes neither permission nor a completed binding.\n\n## Readiness and observation\n\n`refresh` evaluates all declared requirements and maintains `/sourceLinks/ready`. Readiness requires each corresponding source under `/sources` to be initialized, have the expected process origin, have `/activation/active` equal to true, and cover the receiving document's current party roster.\n\nA requirement's nonempty `selectionPath` adds a further readiness check: that location inside the source must contain an initialized document whose process origin matches the receiving document's origin. An empty `selectionPath` disables this check; no default for this field is declared. Binding does not perform this selection check, so an accepted binding can leave readiness false. With no requirements, including an absent requirements map, the readiness function returns true.\n\nWhen the computed Boolean differs from the recorded value, `refresh` replaces `/sourceLinks` with `{ready: ...}` and emits `Source Readiness Changed` carrying `ready`. It returns `acceptedNew` even when no value changes. Missing `/sourceLinks/ready` means readiness has not been recorded, not false. The recorded value reflects the latest completed refresh and does not establish the receiving document's commercial acceptance.\n\n`refresh` runs automatically once on `Clauses Initialized`. Its default `bindings.refresh` connections also observe changes at `/activation`, changes at `/sources`, and embedded-source events beneath `/sources`. Changing this connection dictionary changes those observation routes; the automatic initialization connection remains part of the action.\n\n`bindings.sources` is a non-root JSON Pointer, defaulting to `/sources`, that declares the collection to embed. Changing it changes the embedding location only: the business functions still read and write literal `/sources`, and the default refresh routes retain their literal paths. A successful `bind` does not call `refresh` directly.\n\nBoth actions use `outcome-v1`: only `acceptedNew` continues through a connection's `after` steps and consumes its `once` setting. A `duplicate` result does neither."
+}

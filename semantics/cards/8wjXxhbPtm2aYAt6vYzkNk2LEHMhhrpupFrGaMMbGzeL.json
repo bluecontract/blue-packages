@@ -1,0 +1,130 @@
+{
+  "blueId": "8wjXxhbPtm2aYAt6vYzkNk2LEHMhhrpupFrGaMMbGzeL",
+  "metadata": {
+    "covers": [],
+    "dependencies": [
+      "G3zGXvJ3Drp7tcixvs4UUtAE3rENiVcaS9pAt1jnYm17",
+      "5SgC99UJqpLEg3YZwu51UHS7TUZBkffB7LU4ebNftRCa",
+      "mKos9GALDbZ8KX4UgbTgLq6LLew1zez3zAz6Wx32sLM",
+      "DGGUGxRXhq2GoaMFPnu2p4iac7JaavxNJjyLqzabFzZp",
+      "8SyArpLrA57CwG1jdVJWxEMdtKDgnAcrnNM1sMs7LJoS",
+      "ExAJeNHS8p9eGqcPZyaCC7z3bFN8AHwgnrJaV49j26kh",
+      "47RWeZpAFbZSkn53GFGxW57hiwZ9erFaZeKLLozDygJZ",
+      "SmMG3hq46SvpHmCxTD2mj2WoPEu9NRLDaE1EYNYRDde",
+      "Ds9fKXh94ak2K3FYte9RpsMX95aNfYjvzdT7UeNJae98"
+    ],
+    "displayLabel": "Payment Setup",
+    "limitations": [
+      "The supplied bindings establish no concrete instruction destination or amount-source path. Child ledger facts belong to the destination instruction, not fixed host /payment paths; receipt totals also use caller-supplied statePath, so their locations cannot be represented here.",
+      "The supplied definitions establish request-source relocation, but the underlying connection planner is omitted. Exact dispatch, timer timing and connection-level duplicate handling are not established."
+    ],
+    "parameterRefs": [],
+    "stateFacts": [
+      {
+        "absent": "Not recorded; the builder derives a candidate identity.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Payment Setup.buildInstruction: identityPath, identity and destination checks.",
+        "id": "instructionIdentity",
+        "meaning": "Recorded child instance identity used to recognize duplicates and reject a conflicting destination.",
+        "path": "/connectionState_{clauseKey}/instructionIdentity",
+        "scope": "clause",
+        "suffix": "",
+        "type": "string"
+      },
+      {
+        "absent": "Not stored; construction starts with fallback selector 0.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Payment Setup.buildInstruction: config merge and amount selection.",
+        "id": "configuredAmount",
+        "meaning": "Configured amount in currency minor units; overrides and fallback can change the amount used for construction.",
+        "path": "/clauses/{clauseKey}/parameters/amountMinor",
+        "scope": "clause",
+        "suffix": "",
+        "type": "money-minor"
+      },
+      {
+        "absent": "Not stored; EUR is a construction default only.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Payment Setup.buildInstruction: config.currency and paymentTerms merge.",
+        "id": "configuredCurrency",
+        "meaning": "Currency for configured amountMinor; configOverride and termsOverride can replace it.",
+        "path": "/clauses/{clauseKey}/parameters/currency",
+        "scope": "clause",
+        "suffix": "",
+        "type": "currency"
+      },
+      {
+        "absent": "Not stored; customer is a construction default only.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Payment Setup.buildInstruction: roles checks and terms.payerChannel.",
+        "id": "configuredPayer",
+        "meaning": "Parent payer role selected for the child; supplies payerChannel before overrides.",
+        "path": "/clauses/{clauseKey}/parameters/payer",
+        "scope": "clause",
+        "suffix": "",
+        "type": "string"
+      },
+      {
+        "absent": "Not stored; seller is a construction default only.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Payment Setup.buildInstruction: roles, payeeChannel and allowedPayees.",
+        "id": "configuredPayee",
+        "meaning": "Parent recipient role; supplies initial payeeChannel and allowedPayees before overrides.",
+        "path": "/clauses/{clauseKey}/parameters/payee",
+        "scope": "clause",
+        "suffix": "",
+        "type": "string"
+      },
+      {
+        "absent": "Not stored; guarantor is a construction default only.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Payment Setup.buildInstruction: roles checks and guarantor alias copies.",
+        "id": "configuredGuarantor",
+        "meaning": "Parent guarantor role; a different role name is also installed as the child's canonical guarantor.",
+        "path": "/clauses/{clauseKey}/parameters/guarantor",
+        "scope": "clause",
+        "suffix": "",
+        "type": "string"
+      },
+      {
+        "absent": "Not stored; false is a construction default only.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Payment Setup.buildInstruction; Payment Functions.request capture guard.",
+        "id": "recipientApprovalRequired",
+        "meaning": "Before overrides, requires current recipient approval for capture in the standard child.",
+        "path": "/clauses/{clauseKey}/parameters/recipientApprovalRequired",
+        "scope": "clause",
+        "suffix": "",
+        "type": "boolean"
+      },
+      {
+        "absent": "Unknown; fails the guard when /activation exists.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Payment Setup.buildInstruction; Party Access Functions.requireActive.",
+        "id": "hostActive",
+        "meaning": "Host activation flag required for construction when activation exists; access is checked separately.",
+        "path": "/activation/active",
+        "scope": "document",
+        "suffix": "",
+        "type": "boolean"
+      }
+    ]
+  },
+  "semanticText": "# Payment Setup\n\nPayment Setup provides reusable functions for constructing a nested Payment Instruction, connecting payment requests to their sources, and interpreting confirmed payment amounts. Its caller supplies the trigger and runtime bindings; the functions do not themselves declare a public setup workflow.\n\n## Configuration and construction\n\n`buildInstruction` merges construction defaults, `/clauses/{clauseKey}/parameters`, then `configOverride`. Its accepted configuration keys are:\n\n- `payer`, `payee`, and `guarantor`: parent participant roles, defaulting to `customer`, `seller`, and `guarantor`. Names must be nonempty and contain no `/`, `~`, or `.`. All three roles must exist in the parent activation roster and remain included in the child.\n- `amountMinor`: defaults to `0`. A positive configured value supplies the amount; otherwise the builder reads the document path supplied by runtime `bindings.amount`. The selected amount must be an integer from 1 through 1,000,000,000,000 minor currency units.\n- `currency`: defaults to `EUR` and must be nonempty text. The builder does not establish a currency-code whitelist.\n- `recipientApprovalRequired`: defaults to `false`; in the standard instruction, enabling it requires the selected recipient's approval before capture.\n- `parties`: defaults to `[]`, which selects all parent parties. A nonempty list selects parent roles explicitly. `readers`, also defaulting to `[]`, selects additional named reader groups from the parent. Selected parties retain their party and representative data.\n- `instructionClauses`: defaults to `{}` and is merged over `methodClauses`. Additional clause keys must satisfy the role-name restrictions and cannot be `activation` or `payment`.\n- `recipient`: accepted as a configuration key but not read by this builder.\n\nUnknown configuration keys are rejected. These defaults apply during construction; absent stored fields do not establish effective configuration or payment state.\n\nBefore construction, `requireActive` checks any existing parent activation for active status and valid participant access. For a workflow source, the invoking channel must still identify a parent party or declared representative. Construction also requires the configured payment roles in the parent roster.\n\nThe default child is a Payment Instruction with Clauses containing Payment Request Actions. Its initial `paymentTerms` use the selected amount for both `amountMinor` and `limitMinor`, the selected `currency`, the configured payer and payee channels, `allowedPayees` containing that payee, canonical `guarantorChannel: guarantor`, and an empty `captureGate`. `termsOverride` is merged last. The standard child validates its resulting immutable terms when its ledger initializes.\n\n`details` is stored as `paymentDetails`; it does not itself confirm an update to the ledger's `payment.details`. `instructionPatch.rootType` can replace the default child type, and `instructionPatch.contracts` can supply its initial contracts. Child activation preparation copies selected parties, readers and parent access references, installs participant channels, and freezes the child roster. A differently named configured guarantor is additionally exposed under the child's canonical `guarantor` role and channel.\n\nThe destination comes from runtime `bindings.instruction`; no default destination is established here. The child `instanceKey` uses the recorded `/connectionState_{clauseKey}/instructionIdentity`, or an identity derived from the executing document and `clauseKey`. An occupied destination with the same identity returns `created: false`, `outcome: duplicate`, without rebuilding or updating it. A different identity is rejected as `PAYMENT_DESTINATION_CONFLICT`. New construction records the identity and child and returns `created: true`, `outcome: acceptedNew`, and the destination `path`. This confirms construction only.\n\n## Request sources and payment outcomes\n\nThe builder copies bindings for `approveRecipient`, `requestAuthorize`, `requestCapture`, `requestRefund`, `requestVoid`, `requestPayeeAssignment`, `requestTransactionDetailsUpdate`, `requestFinalAmountResolution`, and the completion, reversal and transaction-details lock/unlock request actions.\n\nSources default to `in: instruction`, so they execute in the child's document context. Explicit `in: agreement` supports `event`, `change`, `embedded`, and `collection` sources; agreement-scoped workflows are rejected. Agreement events become embedded sources at the child's `/sources/order`; other supported agreement sources have their paths prefixed with `/sources/order`. For timer connections, this transformation applies separately to `afterEvent` and `cancelOn`, with nested `in` overriding the outer scope. Any agreement source requires an initialized host and adds a reference to that host at the child's `/sources/order`. The source-selection `in` field is removed from the resulting bindings.\n\nFor the standard child, ledger initialization follows clause installation or activation readiness and requests guarantor acceptance. Creating the child does not establish acceptance, transaction initiation or payment. Financial requests reserve capacity; guarantor responses establish outcomes. `pending` and `unknown` requests remain unresolved, and `unknown` retains its reservation. Successful securing increases remaining `secured` funds; successful captures increase cumulative `completed` and consume secured funds; successful refunds increase `reversed`. A successful void releases the remaining authorization and closes further charges; it is not a refund. Recipient approval requires a workflow invocation by the current payee. Configured actions do not establish a viewer's authority or obligation.\n\n## Confirmed receipts\n\n`planConfirmedReceipt` and `projectConfirmedAmounts` read a supplied Payment Instruction's own `payment.completed`, `payment.reversed`, and `paymentTerms.currency`. They return `duplicate` for a value that does not match Payment Instruction. They require integral amounts with nonnegative reversals no greater than completed amounts, and a nonempty currency matching any expected or already established receipt currency.\n\nEach caller-supplied `key` identifies a recorded contribution under the caller-supplied `statePath`. `grossConfirmedMinor` records cumulative confirmed captures before refunds; `refundsMinor` records confirmed reversals; `netReceivedMinor` records confirmed receipts after those reversals. All use the instruction's currency. Repeated unchanged contributions return `duplicate`. Changed observations replace the contribution for that key, allowing maintained totals across those keyed observations to reflect revisions without counting the previous contribution again.\n\n`planConfirmedReceipt` returns proposed `changes`, `delta`, and `currency` without applying them; its prior receipt currency comes from `currencyExpectation.projected`. `projectConfirmedAmounts` reads the existing receipt currency from `statePath`, writes the contribution, and adjusts existing totals. Neither function initializes the aggregate amount fields. These projections describe confirmed amounts observed so far and do not require all financial requests to be resolved.\n\n`recipientPaymentResult` returns `paidMinor`, net of reversals, only when `completed` exists, no financial request remains unresolved, and at least one condition holds: caller-supplied `retired` is true, the instruction is rejected or closed, or completed captures equal caller-supplied `reservedMinor`. Otherwise it returns `{}`. Here `reservedMinor` is a caller argument, distinct from the ledger's pending reservations.\n\n`unresolvedFinancialRequests` checks financial requests with status `pending` or `unknown` and the combined `secure`, `capture`, `void`, and `refund` reservations. It does not inspect control requests. Missing request maps and reservation fields are treated as empty or zero only within this check, not as general evidence of payment completion."
+}
