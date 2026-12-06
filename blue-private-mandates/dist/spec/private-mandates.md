@@ -267,8 +267,8 @@ any other type is admissible or not by its own type.
 ## 6. The evaluated mandate state
 
 S is the state of the mandate that the signer evaluates for E: the mandate's state
-strictly before K (§9). It is a document state, named by the final id of its root
-document, the *state id* (§1). A document that S embeds is part of that root's
+strictly before K (§9). It is a document state, named by the final id (§1) of its
+root document, the *state id*. A document that S embeds is part of that root's
 content: the root holds it at its embedding path, as a reference to the embedded
 document's final id or, in a cyclic set, as a member of the same finalized set, so
 the state id covers every embedded document of the snapshot. Nothing about S is
@@ -590,8 +590,8 @@ request payload of E as `request`, and with its own fresh gas ledger of
 The verdict is given by the first of these steps that applies, in this order:
 
 1. S is not, by ancestry, `Operation Mandate` of the required Mandates
-   publication, or the mandate is not established under that publication: no
-   verdict.
+   publication, or S is not a state that publication gives the mandate
+   (condition 2): no verdict.
 2. The status of S is not `Active`: `false`.
 3. S lacks `authorityHolderChannel` or `authorizedActorChannel`: no verdict.
 4. The actor of E is not the actor of the `authorizedActorChannel` of S, or the

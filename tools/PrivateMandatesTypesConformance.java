@@ -347,7 +347,7 @@ public final class PrivateMandatesTypesConformance {
             with(rejection, "operationEntry", Map.of("blueId", UNHELD + bad)), "Invalid/InvalidBlueId");
       expect(blue, memberIds, "operation entry named by a member id whose master is not a plain id",
           with(rejection, "operationEntry", Map.of("blueId", "not-a-blue-id#0")), "Invalid/InvalidBlueId");
-      expect(blue, memberIds, "operation entry named by a member id with an index of 10 digits",
+      expect(blue, memberIds, "operation entry named by a member id with an index of 10 digits (not well formed by section 1; left to the processor)",
           with(rejection, "operationEntry", Map.of("blueId", UNHELD + "#1234567890")), INCOMPLETE);
 
       require(MISMATCHES.isEmpty(), "Language behaviour differs from the recorded expectation:\n" + String.join("\n", MISMATCHES));

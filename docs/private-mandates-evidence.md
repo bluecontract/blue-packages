@@ -31,20 +31,21 @@ Preview.13 removes the `Mandate State Attestation` type. The statement still say
 which state the signer took into account: `statementCommitment` is
 `hex(SHA-256(salt || UTF8("blue.private-mandates.mandate-state") || LF || UTF8(state id)))`,
 with the salt of M and the final id of S, the mandate state the signer evaluated
-strictly before the operation. S's final id covers every document S embeds, so the
-commitment covers the whole snapshot. The statement is signed, so it is the
+strictly before the operation. S's final id covers S's content, every document S
+embeds included; what lies outside the document content, such as the mandate's
+timer registrations, is checked by replay. The statement is signed, so it is the
 signer's evidence of S.
 
 | Item | Version | BlueId |
 | --- | --- | --- |
-| Private Mandates package | 0.1.0-preview.13 | `CdZ727Ao8V7ZbRnNS75me4Xi6oBDhkZNfehMWUjufpdx` |
-| Private Mandates protocol | | `Cv7yALSLvZHJMbAbqekVbY6VXCpAuWVXmdn7JCTaQ1M9` |
-| Private Mandates rules | | `BaZ2rMdZrmEBsau4YZSDj2eQniyxbhS8zEYvNRsyBiTi` |
-| `Timeline Channel with Evidence` | | `39eohgHMJFRuAQxqbidfsEqbE8iX7WFq3sKh6dHEyNwA` |
-| `Statement Entry` | | `8vhU45cRNoASeiCFrckQKrTaPUsLvKpfFzarN35kkxVA` |
-| `Mandate Statement` | | `8zGJnYidaZQSryqEaaQwJvDZfx5UaMJt2xJtHXoahxFJ` |
-| `Rejection Entry` | | `HtYbpTTnDknjy21KE493EBxAMejVXpDegyWtoknmbc2B` |
-| `Mandate Commitment Authority` | | `CbGpsYeJpai4iXSZka18EjEZrSVwBGcx2fQydag9UvJg` |
+| Private Mandates package | 0.1.0-preview.13 | `Epag2QCH9KrUUDJ5EFv13HH5pAVbKoN6JntprhCMXPFv` |
+| Private Mandates protocol | | `AA3kF6ZyzBWW8n79NZz9JW4x8m2ugEeFChNSrRoVNVn3` |
+| Private Mandates rules | | `5WcwrXG18BxQoNRSo5ySXJ9H3j5bEzBgJkSHAdwVEDKF` |
+| `Timeline Channel with Evidence` | | `3fi5PK4xCigbVneDwyHDkV9Y3VXeREhkS6ZM1NxY25N9` |
+| `Statement Entry` | | `7kDDQcktz6jYiBRqZFdBeEu9EhvscSLbTtBkT484h8jq` |
+| `Mandate Statement` | | `kbhFJK1RanzLsojEcobTTQDiYWdJacTMq1SZYpWydAA` |
+| `Rejection Entry` | | `2dbeE3uLpeyWaL5YPLG1PApJqkz1WzHKvqNQFpFqHCfz` |
+| `Mandate Commitment Authority` | | `8abwxgQWFEYbKH5pSaUguh1Ad5PBg31wnVm1PSRkBdb6` |
 | Coordination package (required, unchanged) | 0.2.0-access-events.1 | `4gmSjwn3DCYBVeDieXxuXgsPvvz2dU6ovFXnnuyv2RjA` |
 | Coordination protocol (unchanged) | | `4YRV74QByZidyvspvbhZvx9Mfod16dHNCqCVbkKditGc` |
 | Coordination rules (unchanged) | | `26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG` |
@@ -182,18 +183,18 @@ statement id and the signature with the secret key of RFC 8032 §7.1 test 1. The
 conformance tool below computes it (`statementTestVector` in its output).
 
 ```yaml
-type: {blueId: 8zGJnYidaZQSryqEaaQwJvDZfx5UaMJt2xJtHXoahxFJ}   # PrivateMandates/Mandate Statement
-channelType: 39eohgHMJFRuAQxqbidfsEqbE8iX7WFq3sKh6dHEyNwA
+type: {blueId: kbhFJK1RanzLsojEcobTTQDiYWdJacTMq1SZYpWydAA}   # PrivateMandates/Mandate Statement
+channelType: 3fi5PK4xCigbVneDwyHDkV9Y3VXeREhkS6ZM1NxY25N9
 targetState: HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso
 entry: HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur
 statementCommitment: 603dea406f5ec13ed97e7461a53f102c323a08983757aa6be1910a3382a02f73
 verdict: true
 ```
 
-    statement id                       = DRrudUnsDsWy6v1AUUKj3KXwq5ZeLiWsAajmD3uy5Yz4
-    SHA-256( statement signing input ) = d8f1491e1096063960e956fd96a512508a9d950e863ce5afb6ba806823c313bb
+    statement id                       = Abeu1bfWQmwQi7nFpW8Uxs2dz1UykfJ8B5MYo5Toaf3g
+    SHA-256( statement signing input ) = b703114fd4334c21aafce21e7d67fcbe90d1f72a08012d312bf216ea3d63ae25
     statementSignerKey                 = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
-    signature                          = 59c047b8113dd446ed0a40f364c9161191496357cbdd130975275ce24733c87bfaef5a7cf4adedfa8b8932f4fd64ae0e82b48d6ed767cefee7bf2d9bb97b330a
+    signature                          = ddd1a4e04897022be2e0058975739d91ca79d4a484f2744b5c9c5f6bbd21d1ff1734d55d2740ac32d98bab0dc1ee0ae49077e74dfe9402dd596e66759f968609
 
 ## Build and verify
 
