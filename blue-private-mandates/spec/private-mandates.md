@@ -2,7 +2,7 @@
 
 Protocol name: `Private Mandates / statement-decided operation authority/1`
 Package namespace: `PrivateMandates`
-Release status: Core Java integration preview, 27 November 2026
+Release status: Core Java integration preview (0.1.0-preview.13), 6 December 2026
 
 This package lets the participants of a document decide an agent's operation
 without reading the mandate. The agent's operation carries a salted commitment to
@@ -65,7 +65,7 @@ Source and the entry id that of its Timer Entry.
 | D | The state of the target document strictly before K |
 | M | The mandate commitment E carries (§4) |
 | T | The evidence timeline of the target channel (§3) |
-| S | A mandate state named by an attestation (§6) |
+| S | The mandate state the signer evaluated, strictly before K (§6) |
 
 The *target channel* of E is the channel that the Operation Request of E names, as
 in Mandates §6; it belongs to the represented party. "In force before K" means as
@@ -91,7 +91,6 @@ held in D.
 | Mandate Statement | the `statement` of a Statement Entry | What the signer states about one operation (§8) |
 | Rejection Entry | message of a Timeline Entry on T | "E is not to be processed in this document" (§5) |
 | Mandate Commitment Authority | `Mandates/Authority` | Authority claim that carries M and names no mandate (§4) |
-| Mandate State Attestation | the signer's record, committed to by a statement | The mandate state the signer evaluated (§6) |
 
 The Language schema of these types enforces part of the rules below: required
 fields, lengths and value types. Content it refuses is not Blue content, and a
@@ -265,62 +264,29 @@ beside `blueId`, or whose `blueId` is not a final id, makes the entry not Blue
 content. Either blocks the reading of T at that entry (§7 step 4). A message of
 any other type is admissible or not by its own type.
 
-## 6. The attestation
+## 6. The evaluated mandate state
 
-The signer records the mandate state it evaluated for a statement as a document of
-the exact type `Mandate State Attestation` of this package, its *attestation*. The
-attestation is the signer's own record: no other party signs it, and the signer
-answers for its truth (§9 condition 1), whether it processed the mandate itself or
-read the state from another processor. No processor reads an attestation. A
-statement commits to it through `statementCommitment` (§9, The statement
-commitment), and a later review of the mandate reads it when the mandate is
-disclosed (§9, What the signer keeps).
+S is the state of the mandate that the signer evaluates for E: the mandate's state
+strictly before K (§9). It is a document state, named by the final id of its root
+document, the *state id* (§1). A document that S embeds is part of that root's
+content: the root holds it at its embedding path, as a reference to the embedded
+document's final id or, in a cyclic set, as a member of the same finalized set, so
+the state id covers every embedded document of the snapshot. Nothing about S is
+written on the evidence timeline or anywhere else in the protocol, and no processor
+reads S. A statement commits to S through these bytes:
 
-| Field | Content | Form |
-|---|---|---|
-| `mandate` | Reference to the mandate before initialization | Final id |
-| `state` | Reference to S, the root document of the snapshot the signer evaluated | Final id |
-| `documents` | References to the further documents of the snapshot (embedded documents), strictly ascending by id text; absent when there is none | Final ids |
-| `authorityPackage` | Text: the BlueId of the Mandates package the mandate is established under | Plain id |
-| `position` | List of rows, at least one, strictly ascending by the id text of `timeline`. A row has `timeline` (reference to a Signed Timeline) and, unless no entry of it is included, `lastEntry` (reference to the last included Timeline Entry); no other field and no type | `timeline` plain id, `lastEntry` final id |
-| `lastTimerFiring` | The order key of the latest timer firing applied in S; absent when none was applied | Timer bound (below) |
-| `nextTimerFiring` | The order key of the earliest pending timer firing of S; absent when none is pending | Timer bound (below) |
-| `sequence` | Integer: 0 for the signer's first attestation of this mandate, then the previous one's plus one | |
-| `previous` | Reference to the signer's preceding attestation of this mandate; absent exactly when `sequence` is 0 | Plain id |
+    mandate state input = UTF8( "blue.private-mandates.mandate-state" ) || LF || UTF8( state id )
 
-A *timer bound* has exactly the fields `timestamp` (an Integer, at least 0),
-`source` (Text: the plain id of the Timer Source) and `entry` (Text: the plain id
-of the Timer Entry). It is the order key of the firing (§1).
+where the state id is the final id of S, a plain id or a member id, as its ASCII
+text, and no byte follows it. The statement that commits to S is signed (§8.3); S
+itself is not.
 
-Lists are ordered by comparing id texts as ASCII byte strings, whatever their
-form: `X#10` comes before `X#9`. A value that does not exist is an absent field,
-never an empty list.
-
-An attestation is *well formed* only if all hold: its exact type is
-`Mandate State Attestation` of this package; it has `mandate`, `state`,
-`authorityPackage`, `position` and `sequence`, has `previous` exactly when
-`sequence` is above 0, and has no field beside those of the table; every row of
-`position` and every timer bound has exactly the fields stated; every id has the
-form the table gives; and `documents` and `position` are in the stated order.
-
-**Attestation input.** A statement commits to an attestation through these bytes:
-
-    attestation input = UTF8( "blue.private-mandates.mandate-state-attestation" ) || LF || UTF8( attestation id )
-
-where the attestation id is the plain id of the attestation as its ASCII text and
-no byte follows it. The attestation is not signed and has no signature field; the
-statement that commits to it is signed (§8.3).
-
-**Position completeness.** `position` has a row for every timeline that S depends
-on through a channel: for S and for every document of `documents`, every contract
-whose type is, by ancestry, a Coordination `Timeline Channel` or
-`Public Timeline Channel` names a timeline (for a `Public Timeline Channel`, the
-timeline its `provider` and `url` denote), and that timeline is a row. These are
-the timelines of the required source set of Coordination §12 step 1. An
-`evidenceTimeline` is not required as a row, since it is not an input source (§3).
-
-**The chain.** `sequence` and `previous` link the signer's attestations of one
-mandate into a hash chain.
+**Timelines of S.** S *depends on* a timeline through a channel when, for S's root
+or a document it embeds, a contract whose type is, by ancestry, a Coordination
+`Timeline Channel` or `Public Timeline Channel` names it (for a `Public Timeline
+Channel`, the timeline its `provider` and `url` denote). These are the timelines
+of the required source set of Coordination §12 step 1. An `evidenceTimeline` is
+not one, since it is not an input source (§3).
 
 ## 7. How a processor decides a commitment-decided operation
 
@@ -433,7 +399,7 @@ adds what the processor checks. An id is written as its text: a reference
 | `channelType` | The BlueId of `Timeline Channel with Evidence` of this package | Text: plain id |
 | `targetState` | The final id of D | Text: final id |
 | `entry` | The final id of E | Text: final id |
-| `statementCommitment` | `hex( SHA-256( salt || attestation input ) )`: the signer's commitment to the attestation of the mandate state it evaluated (§6, §9) | Text: 64 hex characters |
+| `statementCommitment` | `hex( SHA-256( salt || mandate state input ) )`: the signer's salted commitment to the id of S, the mandate state it evaluated (§6, §9) | Text: 64 hex characters |
 | `verdict` | Whether the mandate authorizes E (§9) | Boolean |
 
 M is not a value of the statement: it is bound through `entry`. E carries exactly
@@ -520,14 +486,14 @@ package. The signer's key is the public key of test 1 of RFC 8032 §7.1 (secret 
     salt                 = 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
     mandate (initial)    = rab1F73xd7pR5QjhCv1TFAtHpnq3hZPupgT6BTBZ54s
     M                    = 7dbabc5e4f68a135a0d7044a4bf56f4c6203a9636ac67fb9b5727240fc29279d
-    attestation          = Fo3G5ADUwEeC5UgbC3UTH6WtxxrBQPknAaFQf6HuFUg7
-    statementCommitment  = c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c
+    mandate state (S)    = Fo3G5ADUwEeC5UgbC3UTH6WtxxrBQPknAaFQf6HuFUg7
+    statementCommitment  = 603dea406f5ec13ed97e7461a53f102c323a08983757aa6be1910a3382a02f73
     verdict              = true
 
 M is `hex( SHA-256( salt || mandate ) )`; the statement does not carry it, since
 `entry` names E and E's claim carries it. `statementCommitment` is
-`hex( SHA-256( salt || attestation input ) )`, with the salt of M and the
-attestation input of §6 for the signer's attestation.
+`hex( SHA-256( salt || mandate state input ) )`, with the salt of M and the
+mandate state input of §6 for the state id of S.
 
 The message of the Statement Entry:
 
@@ -538,62 +504,55 @@ statement:
   channelType: HhcFVPYPc2TvhvwwVmNAF6qUVBsU7Eex2APjDBUbNHHn
   targetState: HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso
   entry: HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur
-  statementCommitment: c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c
+  statementCommitment: 603dea406f5ec13ed97e7461a53f102c323a08983757aa6be1910a3382a02f73
   verdict: true
-signature: bcfb97572672d5fccb7ec5212c87a04b4664fa42cb97035f1fabf33683f21fa08f1efbb4ca97277181baee58850d32b890cc97406bb63d3e8639c71f1db3430a
+signature: f800e08dc0d1318ece8237015971f160c6d75fe7932e8e436a1166fbb8ae56d4eceae9dbd7f654af031a768d70aa7e489793ef987f62ff2cc9810b480b42f70e
 ```
 
 The statement id is the BlueId of the node in `statement`. It depends on the
 BlueId of `Mandate Statement`, which names this text, so the statement id below
 is made up as well; the signature is the one for it.
 
-    statement id                       = DhsShx788TqVzH4mshyyo2YUEWzkxLySe4A1Uh4VfwNS
+    statement id                       = 6HRcHZmTWiq1hG7pp6tApeN72jcbTv1oK1Ygps83A49H
     statement signing input            = 76 bytes
-    SHA-256( statement signing input ) = ff9e6756fd643195590a6031ee45103a9494f27ee9a602752cc07685560beec8
-    signature                          = bcfb97572672d5fccb7ec5212c87a04b4664fa42cb97035f1fabf33683f21fa08f1efbb4ca97277181baee58850d32b890cc97406bb63d3e8639c71f1db3430a
+    SHA-256( statement signing input ) = 2d7b24472dcebd128c5626acf5e2d3be2a7aea9f3f46448917533bf97c8712c7
+    signature                          = f800e08dc0d1318ece8237015971f160c6d75fe7932e8e436a1166fbb8ae56d4eceae9dbd7f654af031a768d70aa7e489793ef987f62ff2cc9810b480b42f70e
 
 A second example, with a target state that is a member of a cyclic set. All
 values are as above except:
 
     targetState          = HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso#3
     verdict              = false
-    statement id         = 22Y78MfthkTgNrSrFnJTrjtn5jBWskkP2EqwZNHtBKaR   (made up)
+    statement id         = HDTrbhmi1rYCz2NELUqSwqTczZcQ8Jm3aMor4bcbqwJp   (made up)
 
-    SHA-256( statement signing input ) = 9fc435a4dbb09095a8a96ee61b1dcbe1fbc782ec5e8a3d9f5c5587e913b258f3
-    signature                          = 8e7fe0ec81d79f4794b5cd82ede013a2167061a6a99e95194d108a2cb631023ee7cedc7e483f8d2ea32d220a0000e63b5ca5346195ec312e5039dacc348e1204
+    SHA-256( statement signing input ) = 587e736d1b08c9647e08fdadc6cc80c69426937c75dd0035c819d573e30262ca
+    signature                          = 3556cd4f365f1973999d79f26dd870ff08b715395d1d9c45b6907df90cc02065d63e42e02fac1e5f0e037e5a4ebe1180bad04c02c7b8a3c63d6477fba806b404
 
 ## 9. The signer
 
 The signer signs a statement for E only when all five conditions hold, in this
 order. No processor repeats them; a statement asserts them.
 
-1. *The attestation.* The signer holds a well-formed attestation (§6) of S, its
-   own record of the mandate state it evaluates. The signer answers for its
-   truth: that S is a state of the mandate processed under Mandates from exactly
-   the entries of `position` and the timer firings up to `lastTimerFiring`, with
-   owner approval and unchanged program and participant bindings (Mandates §6
-   step 5); that `documents` is complete; that the two timer bounds are those of
-   S; and that `authorityPackage` is the Mandates publication the mandate is
-   established under. Whether it processes the mandate itself or relies on
-   another processor for these facts is its own decision; no signature of another
-   party is required.
-2. *The commitment.* The signer holds the salt, it is 32 bytes, and M equals
-   `hex( SHA-256( salt || id ) )` for the final id of the attestation's
-   `mandate` (§4).
-3. *The position.* S is the mandate's state strictly before K. For every row of
-   `position` the signer has established, from timelines it verified itself
-   under Coordination, a complete prefix of the row's timeline (Coordination §5:
-   an explicit guarantee or authenticated successor evidence) with
-   `completeBefore > K.timestamp`, and the row's `lastEntry` is the last entry of
-   that prefix whose order key is below K; a row without `lastEntry` states that
-   there is no such entry. For the row of E's own timeline, if there is one, E
-   itself establishes this: the row's `lastEntry` is the entry before E in that
-   timeline's chain, absent when E is its first entry. The signer also
-   establishes that `position` is complete (§6). Which providers it relies on is
-   its own decision.
-4. *Timers.* When `lastTimerFiring` is present, its order key is below K; when
-   `nextTimerFiring` is present, K is below its order key. Both comparisons use
-   the full order key (§1).
+1. *The mandate.* The signer holds a salt of 32 bytes and a mandate whose final
+   id before initialization, written as its ASCII text, gives
+   `M = hex( SHA-256( salt || id ) )` (§4). S is a state of that mandate.
+2. *The state.* S is the mandate's state strictly before K: the state that the
+   required Mandates publication gives the mandate from its initial state after
+   exactly the inputs of its history whose order key is below K, timer firings
+   included. The signer answers for S, with its owner approval and its unchanged
+   program and participant bindings (Mandates §6 step 5), whether it processes
+   the mandate itself or relies on another processor for it.
+3. *Completeness.* For every timeline that S depends on (§6), the signer has
+   established, from timelines it verified itself under Coordination, a complete
+   prefix (Coordination §5: an explicit guarantee or authenticated successor
+   evidence) with `completeBefore > K.timestamp`, and S includes exactly the
+   entries of that prefix whose order key is below K. For E's own timeline, if S
+   depends on it, E itself establishes this: S includes exactly the entries
+   before E in that timeline's chain. Which providers it relies on is its own
+   decision.
+4. *Timers.* Every timer firing applied in S has an order key below K, and the
+   earliest firing pending in S, if there is one, has an order key above K. Both
+   comparisons use the full order key (§1).
 5. *The target.* D is the signer's own state of the target document strictly
    before K, and E is an input of that document that the signer has
    authenticated itself and for which its own processing of the document has
@@ -604,7 +563,7 @@ Mandates §6 gives for S, D and E with the mandate named in clear: `true` where 
 processor of the mandate named in clear authorizes E, `false` where it denies E,
 and no verdict where it stops with an error or waits for content. Owner approval
 and unchanged program and participant bindings (Mandates §6 step 5) are
-properties of S that the signer established for condition 1; the verdict does not
+properties of S that the signer established for condition 2; the verdict does not
 check them again.
 
 *Note.* This note and its two lists restate that result for one S, D and E and
@@ -631,7 +590,7 @@ request payload of E as `request`, and with its own fresh gas ledger of
 The verdict is given by the first of these steps that applies, in this order:
 
 1. S is not, by ancestry, `Operation Mandate` of the required Mandates
-   publication, or `authorityPackage` is not the BlueId of that publication: no
+   publication, or the mandate is not established under that publication: no
    verdict.
 2. The status of S is not `Active`: `false`.
 3. S lacks `authorityHolderChannel` or `authorizedActorChannel`: no verdict.
@@ -663,30 +622,30 @@ statement with `verdict` `false` both reject E and differ in the recorded reason
 
 **The statement commitment.**
 
-    statementCommitment = hex( SHA-256( salt || attestation input ) )
+    statementCommitment = hex( SHA-256( salt || mandate state input ) )
 
-with the salt of M and the attestation input (§6) of the attestation of condition
-1. The statement says in this way which mandate state the signer took into
-account, and since the statement is signed, it is the signer's evidence of that
-state: when the salt and the attestation are disclosed, a reviewer recomputes
-`statementCommitment` and compares it with the signed statement.
+with the salt of M and the mandate state input (§6) of S. The statement says in
+this way which mandate state the signer took into account, and since the
+statement is signed, it is the signer's evidence of that state. When the salt and
+S are disclosed, a reviewer recomputes `statementCommitment`, compares it with the
+signed statement, and checks S by replaying the mandate from its timelines.
 
 **What the signer keeps.** For every statement it signs, the signer keeps the
-salt, or the means to derive it again, and the attestation.
+salt, or the means to derive it again, and S, or the means to reproduce it: the
+mandate and the entries of the timelines it depends on up to K.
 
-**Attesting an earlier state.** S is the mandate's state strictly before K, and
-the signer attests S whenever it signs, which may be after the mandate has taken
+**Evaluating an earlier state.** S is the mandate's state strictly before K, and
+the signer evaluates S whenever it signs, which may be after the mandate has taken
 later inputs, timer firings, cancellations or replacements. For S it MUST
-determine the latest timer firing applied in S (`lastTimerFiring`) and the
-registrations pending in S (Time §5), of which `nextTimerFiring` is the
-earliest: those created by an input at or before S and not fired, cancelled,
-replaced or invalidated by an input at or before S. Likewise `position` and
-`documents` describe S, not a later state of the mandate. A host whose Time
-runtime keeps only its current pending queue cannot do this. A host that runs a
-signer keeps, with each registration's durable progress (Time §8), the logical
-position of the input that created it and of the input that gave it its
-terminal disposition, or recomputes them from the history it retains. A signer
-that cannot determine them for S gives no verdict.
+determine the timer firings applied in S and the registrations pending in S
+(Time §5): those created by an input at or before S and not fired, cancelled,
+replaced or invalidated by an input at or before S. Likewise the documents S
+embeds and the timelines it depends on are those of S, not of a later state of
+the mandate. A host whose Time runtime keeps only its current pending queue
+cannot do this. A host that runs a signer keeps, with each registration's
+durable progress (Time §8), the logical position of the input that created it and
+of the input that gave it its terminal disposition, or recomputes them from the
+history it retains. A signer that cannot determine them for S gives no verdict.
 
 **Resources.** The Language sets no ceiling on the size, depth or count of valid
 content (LANG-LIMIT), and this text sets none. The represented party MAY write a
@@ -724,8 +683,9 @@ stated because common libraries decode leniently.
 
 ### 10.2 Accepted signature
 
-This rule holds for the signature of a statement. A signature is 64 bytes, R followed by s, over a message under a well-formed key P.
-It is accepted only if all hold:
+This rule holds for the signature of a statement. A signature is 64 bytes, R
+followed by s, over a message under a well-formed key P. It is accepted only if
+all hold:
 
 1. s, read as a little-endian integer, is below the group order L;
 2. R decodes to a point of edwards25519 and is not of small order;

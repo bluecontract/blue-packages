@@ -79,8 +79,16 @@ public final class PrivateMandatesTypesConformance {
         "channelType", privateMandates.exportId("Timeline Channel with Evidence"),
         "targetState", "HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso",
         "entry", "HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur",
-        "statementCommitment", "c72990a40f78bc73e769a7bd0bd0cddb35371d9ec227f4ca1c5843f4b115066c",
+        "statementCommitment", "603dea406f5ec13ed97e7461a53f102c323a08983757aa6be1910a3382a02f73",
         "verdict", true));
+    // statementCommitment of the worked example: hex(SHA-256(salt || UTF8("blue.private-mandates.mandate-state") || LF ||
+    // UTF8(state id))), salt 00..1f and the made-up state id of section 8.5.
+    var salted = java.security.MessageDigest.getInstance("SHA-256");
+    for (int b = 0; b < 32; b++) salted.update((byte) b);
+    salted.update("blue.private-mandates.mandate-state\nFo3G5ADUwEeC5UgbC3UTH6WtxxrBQPknAaFQf6HuFUg7"
+        .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+    require(HexFormat.of().formatHex(salted.digest()).equals(node.get("statementCommitment")),
+        "The test vector's statement commitment is that of the worked example");
     String id = blue.createJson(WireData.write(node)).blueId();
     var wire = new TreeMap<String, Object>(node);
     wire.put("type", Map.of("blueId", privateMandates.exportId("Mandate Statement")));
@@ -112,7 +120,7 @@ public final class PrivateMandatesTypesConformance {
     var mandates = open.get("Mandates");
     var privateMandates = open.get("PrivateMandates");
     require(privateMandates.exports().keySet().equals(Set.of("Timeline Channel with Evidence", "Statement Entry",
-        "Mandate Statement", "Rejection Entry", "Mandate Commitment Authority", "Mandate State Attestation")),
+        "Mandate Statement", "Rejection Entry", "Mandate Commitment Authority")),
         "Private Mandates exports changed: " + privateMandates.exports().keySet());
     // The required publications are the default edition's, with their exact identities.
     for (var row : DEFAULT.entrySet()) {
@@ -326,91 +334,21 @@ public final class PrivateMandatesTypesConformance {
       expect(blue, nativeRules, "signer key of small order", with(channel, "statementSignerKey", IDENTITY), ADMITTED);
       expect(blue, nativeRules, "signer key that is no curve point (y = 2)", with(channel, "statementSignerKey", NO_POINT), ADMITTED);
 
-      // 7. Mandate State Attestation: the signer's record of the mandate state it evaluated (a statement commits to its BlueId).
-      var attestationCases = new TreeMap<String, Object>();
-      // The referenced documents are written in full here: this tool holds no mandate, and a reference and
-      // its content written in full are the same Blue content (case 5). ref1 and ref2 stand for a timeline
-      // and an entry.
-      Map<String, Object> ref1 = timeline;
-      Map<String, Object> ref2 = with(operationTimelineEntry, "onBehalfOf", null);
-      Map<String, Object> attestation = new TreeMap<>(Map.of("type", "PrivateMandates/Mandate State Attestation",
-          "mandate", actor, "state", provider,
-          "authorityPackage", mandates.blueId(),
-          "position", List.of(Map.of("timeline", ref1), Map.of("timeline", ref2, "lastEntry", ref2)),
-          "sequence", 0));
-      ids.put("attestation", admitted(blue, "attestation", attestation));
-      expect(blue, attestationCases, "well-formed attestation whose references resolve", attestation, ADMITTED);
-      expect(blue, attestationCases, "with documents, a later sequence and previous", with(with(with(attestation,
-          "documents", List.of(ref1)), "sequence", 3), "previous", ref2), ADMITTED);
-      Map<String, Object> firing = Map.of("timestamp", 900, "source", "1".repeat(32), "entry", "z".repeat(43));
-      // A reference to a type definition resolves but is not a value, so it does not satisfy a required field.
-      expect(blue, attestationCases, "mandate that is a reference to a type definition",
-          with(attestation, "mandate", Map.of("blueId", mandates.exportId("Mandate"))), SCHEMA);
-      // The two timer bounds name a firing by its order key: timestamp, Timer Source id, Timer Entry id.
-      expect(blue, attestationCases, "with a next timer bound", with(attestation, "nextTimerFiring", firing), ADMITTED);
-      expect(blue, attestationCases, "with both timer bounds", with(with(attestation, "nextTimerFiring", firing),
-          "lastTimerFiring", with(firing, "timestamp", 100)), ADMITTED);
-      for (String part : List.of("timestamp", "source", "entry"))
-        expect(blue, attestationCases, "timer bound without " + part, with(attestation, "nextTimerFiring", with(firing, part, null)), SCHEMA);
-      expect(blue, attestationCases, "timer bound with a negative timestamp",
-          with(attestation, "nextTimerFiring", with(firing, "timestamp", -1)), SCHEMA);
-      expect(blue, attestationCases, "timer bound with a short source id",
-          with(attestation, "nextTimerFiring", with(firing, "source", "abc")), SCHEMA);
-      expect(blue, attestationCases, "timer bound with an entry id of 45 characters",
-          with(attestation, "nextTimerFiring", with(firing, "entry", "z".repeat(45))), SCHEMA);
-      expect(blue, attestationCases, "timer bound whose timestamp is a text",
-          with(attestation, "nextTimerFiring", with(firing, "timestamp", "soon")), TYPE);
-      expect(blue, attestationCases, "timer bound that is a text", with(attestation, "nextTimerFiring", "soon"), TYPE);
-      for (String field : List.of("mandate", "state", "authorityPackage", "position", "sequence"))
-        expect(blue, attestationCases, "without " + field, with(attestation, field, null), SCHEMA);
-      expect(blue, attestationCases, "negative sequence", with(attestation, "sequence", -1), SCHEMA);
-      expect(blue, attestationCases, "sequence that is not a number", with(attestation, "sequence", "first"), TYPE);
-      // A BlueId is the base58 text of 32 bytes: 32 to 44 characters.
-      expect(blue, attestationCases, "authorityPackage of 42 characters",
-          with(attestation, "authorityPackage", "1tVm6cThRU3drxZ9G9xTDz3kpTJep4CpNQxUj9CFwL"), ADMITTED);
-      expect(blue, attestationCases, "authorityPackage of 32 characters", with(attestation, "authorityPackage", "1".repeat(32)), ADMITTED);
-      expect(blue, attestationCases, "authorityPackage of 45 characters", with(attestation, "authorityPackage", "z".repeat(45)), SCHEMA);
-      expect(blue, attestationCases, "authorityPackage of 31 characters", with(attestation, "authorityPackage", "1".repeat(31)), SCHEMA);
-      expect(blue, attestationCases, "empty position", with(attestation, "position", List.of()), SCHEMA);
-      expect(blue, attestationCases, "position that is not a list", with(attestation, "position", "x"), TYPE);
-      // A reference may name a member of a cyclic set: a plain id, '#' and a canonical decimal index. The
-      // Language accepts that form and refuses the others; the content of the made-up ids is not held here.
+      // 7. Member ids. A reference may name a member of a cyclic set: a plain id, '#' and a canonical decimal
+      // index. The Language accepts that form and refuses the others; the content of the made-up ids is not
+      // held here. Shown on the references of a Rejection Entry, the one entry whose fields are references.
       var memberIds = new TreeMap<String, Object>();
       for (String index : List.of("0", "3", "10", "999999999"))
-        expect(blue, memberIds, "state named by a member id #" + index,
-            with(attestation, "state", Map.of("blueId", UNHELD + "#" + index)), INCOMPLETE);
-      expect(blue, memberIds, "mandate named by a member id", with(attestation, "mandate", Map.of("blueId", UNHELD + "#1")), INCOMPLETE);
-      expect(blue, memberIds, "documents naming a member id",
-          with(attestation, "documents", List.of(Map.of("blueId", UNHELD + "#0"))), INCOMPLETE);
-      expect(blue, memberIds, "last entry named by a member id", with(attestation, "position",
-          List.of(Map.of("timeline", ref1, "lastEntry", Map.of("blueId", UNHELD + "#2")))), INCOMPLETE);
-      for (String bad : List.of("#01", "#-1", "#+1", "#", "#1#2", "#1a", "# 1", "#１"))
-        expect(blue, memberIds, "state named by an id ending in " + bad,
-            with(attestation, "state", Map.of("blueId", UNHELD + bad)), "Invalid/InvalidBlueId");
-      expect(blue, memberIds, "state named by a member id whose master is not a plain id",
-          with(attestation, "state", Map.of("blueId", "not-a-blue-id#0")), "Invalid/InvalidBlueId");
-      // Left to the signer: the bound of 9 digits on the index, and plain-only positions.
-      expect(blue, memberIds, "state named by a member id with an index of 10 digits (signer rule)",
-          with(attestation, "state", Map.of("blueId", UNHELD + "#1234567890")), INCOMPLETE);
-      expect(blue, memberIds, "previous named by a member id (signer rule: plain only)",
-          with(attestation, "previous", Map.of("blueId", UNHELD + "#0")), INCOMPLETE);
-
-      // The schema does not close the field set or check the canonical construction: left to the verifier.
-      var attestationVerifier = new TreeMap<String, Object>();
-      expect(blue, attestationVerifier, "extra field with a value", with(attestation, "signature", HEX), ADMITTED);
-      expect(blue, attestationVerifier, "extra field carrying only a type", with(attestation, "note", Map.of("type", "Text")), ADMITTED);
-      expect(blue, attestationVerifier, "sequence written as the text \"0\"", with(attestation, "sequence", "0"), ADMITTED);
-      expect(blue, attestationVerifier, "previous present with sequence 0", with(attestation, "previous", ref2), ADMITTED);
-      expect(blue, attestationVerifier, "later sequence without previous", with(attestation, "sequence", 3), ADMITTED);
-      expect(blue, attestationVerifier, "position rows not ascending",
-          with(attestation, "position", List.of(Map.of("timeline", ref2), Map.of("timeline", ref1))), ADMITTED);
-      expect(blue, attestationVerifier, "position row with another field",
-          with(attestation, "position", List.of(Map.of("timeline", ref1, "note", "x"))), ADMITTED);
-      expect(blue, attestationVerifier, "timer bound with a further part",
-          with(attestation, "nextTimerFiring", with(firing, "note", "x")), ADMITTED);
-      expect(blue, attestationVerifier, "timer source id with a character outside base58",
-          with(attestation, "nextTimerFiring", with(firing, "source", "0".repeat(32))), ADMITTED);
-      expect(blue, attestationVerifier, "mandate that is a text, not a reference", with(attestation, "mandate", "x"), ADMITTED);
+        expect(blue, memberIds, "operation entry named by a member id #" + index,
+            with(rejection, "operationEntry", Map.of("blueId", UNHELD + "#" + index)), INCOMPLETE);
+      expect(blue, memberIds, "document named by a member id", with(rejection, "document", Map.of("blueId", UNHELD + "#1")), INCOMPLETE);
+      for (String bad : List.of("#01", "#-1", "#+1", "#", "#1#2", "#1a", "# 1", "#\uff11"))
+        expect(blue, memberIds, "operation entry named by an id ending in " + bad,
+            with(rejection, "operationEntry", Map.of("blueId", UNHELD + bad)), "Invalid/InvalidBlueId");
+      expect(blue, memberIds, "operation entry named by a member id whose master is not a plain id",
+          with(rejection, "operationEntry", Map.of("blueId", "not-a-blue-id#0")), "Invalid/InvalidBlueId");
+      expect(blue, memberIds, "operation entry named by a member id with an index of 10 digits",
+          with(rejection, "operationEntry", Map.of("blueId", UNHELD + "#1234567890")), INCOMPLETE);
 
       require(MISMATCHES.isEmpty(), "Language behaviour differs from the recorded expectation:\n" + String.join("\n", MISMATCHES));
 
@@ -431,9 +369,7 @@ public final class PrivateMandatesTypesConformance {
       result.put("referenceAndInlinedContentSameBlueId", byReference.equals(byContent));
       result.put("referenceAdmissionOutcomes", references);
       result.put("leftToNativeRules", nativeRules);
-      result.put("attestationSchemaDecisions", attestationCases);
       result.put("memberIdReferenceOutcomes", memberIds);
-      result.put("attestationAdmittedBySchemaLeftToVerifier", attestationVerifier);
       result.put("statementTestVector", statementVector(blue, privateMandates));
       result.put("scope", "Language schema, inheritance and unchanged default-edition identities; not native execution qualification");
       System.out.println(WireData.write(result));
