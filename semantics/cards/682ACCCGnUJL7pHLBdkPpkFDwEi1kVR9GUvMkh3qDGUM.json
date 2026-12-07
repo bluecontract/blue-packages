@@ -1,0 +1,59 @@
+{
+  "blueId": "682ACCCGnUJL7pHLBdkPpkFDwEi1kVR9GUvMkh3qDGUM",
+  "metadata": {
+    "covers": [],
+    "dependencies": [
+      "27WsCFhXj41q6qD1aFwcDj5879XnBYzGFpwKUiGEjXmr",
+      "3AK1a8v6w2mJUKVEHFQRMW63iUcMchbuqeqkmtpniotg",
+      "JAVfq3idjXE65QjTiGepqJFPb35tjpEQew6af6qPJZHj",
+      "BJAryTTpFhjTvvvii1hKiHMf3VHqMarwE3fCDzg9w3Ad",
+      "HghdkbesKKN5Mh64CUived1Ygebn4TT3aiFpcCubhk4t",
+      "4FqAGskHttczv6E7ge1jqbKFuv8HNMu3h3qjasiLMjAw",
+      "4dHcKJRA9zrc9kuf2wCWFZrCCJz6rS3RgLhSHAWuGT2R",
+      "AUbUbE9rcdUxW2gj8p4EnbNDMuGQaC1SKADvLMqEBQ9Z",
+      "CHH33txN5XNwSjHKMLfEPD2GuH22MNMbc6pKZcqvNufg",
+      "rzWvzsV3nUXBThaM8f896BBmiBr3zzojz4dBynmBVgm",
+      "7AeMHi9XT5TdEzQWhDGp6Tp5aqYP4sxumfYoPk1B6fVi",
+      "EdcMeh93AEEwTmZ4HKBbBMphAoCn6dJ8GZ69w86oBe1k",
+      "8XwYjMfTDgiHM3W8mapZcD9k2N9fJpJKpvGc1VcvKn4Z",
+      "4MMmDodcVEMXtQdojrASfeQo4PstzHKfewMbcDRLeZPR",
+      "AEv62VbSKuz2FXVbFqskcHzMepwu9tsyKhNYZqFpo8x7",
+      "6493wie6qLg12FyYzpHq2rXTq1SdbVjE5JTHU1MrrFSG"
+    ],
+    "displayLabel": "Amendments Plan",
+    "limitations": [
+      "Stock amendment action bodies and configured validator bodies are not supplied, so substantive replacement rules and amendment authorization or completion rules are not established here.",
+      "No concrete amendment data binding is supplied. The collector reads proposal, revision and history through bindings.state, but their complete lifecycle and addressable business-state facts cannot be established."
+    ],
+    "parameterRefs": [],
+    "stateFacts": [
+      {
+        "absent": "Unknown; false is the planned initialization value.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Connection Planning Functions.planConnections: state initialization and arm taskBody.",
+        "id": "connectionArmed",
+        "meaning": "Per actionName.connectionName: records timer arming; stays true after cancellation or firing, not pending status.",
+        "path": "/connectionState_{clauseKey}/*/armed",
+        "scope": "clause",
+        "suffix": "",
+        "type": "boolean"
+      },
+      {
+        "absent": "Unknown; false is the planned initialization value.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Connection Planning Functions.planConnections: state initialization and body once checks.",
+        "id": "connectionFired",
+        "meaning": "Per actionName.connectionName: true marks reaching the once action tail and suppresses repeats, not external completion.",
+        "path": "/connectionState_{clauseKey}/*/fired",
+        "scope": "clause",
+        "suffix": "",
+        "type": "boolean"
+      }
+    ]
+  },
+  "semanticText": "# Amendments Plan\n\nAmendments Plan extends connection planning to insert configured replacement and collection validators before staged amendment effects are applied. It constructs executable handlers; constructing a plan does not itself amend a document.\n\n## Amendment validation\n\nThe optional `parameters.replacementValidator` and `parameters.collectionValidator` each identify a `definition.type` and a `function`. The definition must be a Compute Definition, and `function` must name an existing function within it; otherwise planning fails with `AMENDMENT_VALIDATOR_FUNCTION_REQUIRED`. Missing validator constants receive `bindings: {}`, `clauseKey: \"\"` and `parameters: {}`; constants already declared by the validator are retained.\n\nWithout either validator, the inherited connection plan is returned unchanged. With validators, generated contracts whose first step contains `definition` receive this sequence:\n\n1. `prepareAmendment` evaluates the original action body and holds its `changeset` and `events` without applying them.\n2. `collectAmendmentValidation` identifies replacement candidates from those staged changes.\n3. `validateAmendmentReplacement` and/or `validateAmendmentCollection` invoke the configured functions.\n4. `applyAmendment` returns the staged effects for application, subject to the enclosing invocation succeeding.\n\nContracts without a first-step `definition` are not wrapped.\n\nCandidate discovery uses the action's `bindings.state`, with no default path established here. It temporarily replays staged patches touching that location, including ancestor writes, and examines `proposal`, `revision` and `history`. A change to a proposal's `id`, `path` or `replacement` produces a candidate for the resulting proposal when its `id` exists. The preceding proposal also becomes a candidate when its `id` exists, the resulting revision is one greater than the tracked revision, and its `history` entry is exactly `true`. Changes solely to `actor`, `operation` or `baseBlueId` do not trigger this extraction. No staged changes means no candidates; edits elsewhere are not independently inspected as replacements.\n\n`replacementValidator` receives `current` and `replacement` for every candidate. `current` is read from the document at the proposal's `path`, rather than from the temporarily replayed state. `collectionValidator` receives only candidates whose proposal has `baseBlueId`, and additionally receives `actor`, `operation` and `path`. Both validators reject an explicit `false` result with `INVALID_AMENDMENT_REPLACEMENT`; the wrapper does not require a literal `true` result. The substantive validity rules come from the configured functions. Passing these checks is not, by itself, proof of approval or completion of an amendment's wider lifecycle.\n\n## Inherited connection behavior\n\nActions come from `type.actions`, or from `parameters.actions` when `type.configurableActions` is `true`. Clause `bindings` override `type.defaultBindings`. Property bindings must match `type.bindingTypes`; `pointer` values must be non-root JSON pointers. `type.optionalBindings` permits omission. Unknown property/action bindings are rejected, with `type.childActions` also recognized as action bindings. Clause, action and connection names must be nonempty and contain no dot, slash or tilde.\n\n`type.initialState` declares object initial values through named pointer bindings and can support a clause with no actions. `type.snapshotBindings` captures existing bound values at planning time; a missing snapshot fails planning. `type.embeds` and `type.embedsCollections` declare embedded locations through pointer bindings. Action constants normally include clause parameters with `actions`, `conditions`, `conditionGroups` and `connectionProfiles` removed; `type.readParametersFromDocument: true` instead supplies an empty `parameters` constant.\n\nConnections select an `on` source: `workflow`, `channel`, `event`, `embedded`, `collection`, `change`, `initialized`, `activated` or `timer`. Event filters and paths narrow applicable inputs. Collection handlers accept descendant `sourcePath` values only. Embedded and collection sources request embedding unless `embed` is `false`. An action's `automatic` connection occupies the reserved `_automatic` name; its `pathBinding`, when supplied, resolves through property bindings.\n\nA connection `profile` refers to `parameters.connectionProfiles`. Profiles may supply only `params` and `when`, and cannot coexist with local fields of those names. Workflow connections use `party`, falling back to `channel`, and require a valid authenticated-channel binding name. Their `request` and `event` configure the operation handler; this does not establish any particular viewer's permission or obligation.\n\nAction arguments merge `defaults`, request content when `input: true`, and connection `params`, in that order. Workflow `inputParams` then projects request fields, followed by `documentParams` projecting document fields; existing projected values override their targets. Both mappings require non-root source and target pointers. `input` and `requireExactDocumentVersion` default to `false`; when exact review is required, the call must explicitly carry `requireExactDocumentVersion: true` or fail with `EXACT_REVIEW_REQUIRED`.\n\nA false connection `when` skips execution. Argument mismatches reject with `ACTION_ARGUMENT_INVALID`; failed `require.when` uses `require.message` or `ACTION_REQUIREMENT_FAILED`. Individual `parameters.conditions` default to `true` and combine with every applicable `conditionGroups` condition; a missing group condition defaults to `false`, and optional group `inputs` are exposed as `conditionInputs`. Failed action conditions produce `ACTION_CONDITION_FAILED`.\n\nExecution runs `preflight`, connection `before`, action `do`, then connection `after`. A supplied `preflight` must set `actionResult.outcome` to `acceptedNew`, `duplicate`, `rejected` or `skipped`; only `acceptedNew` continues. The same outcomes are required after `do` when `resultContract` is `outcome-v1`; other outcomes skip `after` and the final once marker. The default `resultContract` is `legacy`. These are action results, not an independently maintained amendment status.\n\n## Timers and connection state\n\n`once` defaults to `false`. When enabled, an already recorded `fired` flag suppresses further action execution, and reaching the action tail records `fired: true`. A false flag does not prove that an action with `once: false` has never run.\n\nA timer requires exactly one of `timestamp` and `afterEvent`. An absolute `timestamp` is an integer Unix-microsecond instant from 0 through 9007199254740991; it arms on `initialized`, meaning successful clause installation, and cannot include `delayMs` or `policy`. A relative timer uses a timestamped `afterEvent` source and a positive integer `delayMs` in milliseconds, at most 9007199254740; initialization cannot supply that source. Its `policy` defaults to `first`, which suppresses subsequent arming once `armed` is true. `latest` permits subsequent eligible sources to replace the keyed pending request. Calculated deadlines must remain within the timestamp range.\n\nArming records `armed: true` and emits a Timer Request with key `connection`, capturing the triggering input. `cancelOn` emits a Cancel Timer Request for that key. The shown handlers never clear `armed` after cancellation or firing, so it does not describe current pending registration status. Both `armed` and `fired` have planned initial values of `false`, stored per `actionName.connectionName` under `/connectionState_{clauseKey}`; absence remains unknown until initialization is established.\n\nTimer registration and cancellation require committed effects and supported Time runtime integration. A request is not a firing, and an emitted cancellation is not confirmation of cancellation. A committed cancellation of a missing key is a no-op and cannot reverse an earlier firing. New deadlines must respect the runtime's logical-time boundary; standalone initialization without an earlier external position has an elapsed-deadline exception. Processing can occur late, while the firing's logical timestamp remains the requested deadline.\n\nThe inherited `validateConfiguration` returns an allowed result, while plan construction performs the configuration checks. `validateTransition` requires the candidate clause to equal the installed clause exactly; a changed clause requires a new key, reported as `CONNECTIONS_REQUIRE_NEW_CLAUSE_KEY`."
+}

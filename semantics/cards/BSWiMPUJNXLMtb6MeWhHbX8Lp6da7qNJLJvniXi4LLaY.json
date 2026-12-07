@@ -1,0 +1,133 @@
+{
+  "blueId": "BSWiMPUJNXLMtb6MeWhHbX8Lp6da7qNJLJvniXi4LLaY",
+  "metadata": {
+    "covers": [],
+    "dependencies": [
+      "G3zGXvJ3Drp7tcixvs4UUtAE3rENiVcaS9pAt1jnYm17",
+      "HCjPgXdVDk6jLRMQxiizdb25u5hr17Feb2nvihpB5UdT",
+      "3WukTexA1Nex951RDHoA6S6QfNgFmdiBpigfRUzi9YMh",
+      "BvtgU3qxEP7vTPD7vTwC1qTdvWSBwwxsaA4j6xkyqbJt",
+      "8Dd12DcFEA1kiGauJwvVHEwJAMKRPKDGDDxgxWgsdyRG",
+      "Ff1CegGgBpYqfdpiZTaETSzodJXf7rh5FNZNJE7KBcdx",
+      "26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG",
+      "8LPSVgqadbWsRnerEUtyrKju1N63J2pwkMdVSvEe4Qac",
+      "5SgC99UJqpLEg3YZwu51UHS7TUZBkffB7LU4ebNftRCa",
+      "GCd3gAEibsaZi1vdhFhTSfRch1HPruFcE1pgm9eAMKwy",
+      "HW7dw1gGvAMknFW6HXvHc432TZfzCut2mW4KCk4rj8o1",
+      "BPMByZokSM9z9aVJWWzmEdPwa45uRvvAWjMWuRnkWWnV",
+      "HYCAxFcZn5ekTxsUzRv9oTNRYZnvZDaydyZdJa3qY5y9"
+    ],
+    "displayLabel": "Document Access Functions",
+    "limitations": [
+      "No default input.basePath is established. The public registration declaration supplies documents only, so the destination depends on the enclosing call.",
+      "The enclosing registration workflow and its embedding configuration are not supplied. The installer copies existing refresh steps without invoking them."
+    ],
+    "parameterRefs": [],
+    "stateFacts": [
+      {
+        "absent": "Unknown; no access-source list is established.",
+        "aggregate": {
+          "operation": "count",
+          "over": "Entries in activation.accessPaths, including configured and newly registered sources",
+          "unit": "access-document path entries"
+        },
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Timeline Access Functions.installTimelineAccess; Party Access Functions.accessValid.",
+        "id": "accessSourceCount",
+        "meaning": "Number of access-document path entries used by Activation; their presence alone does not establish sufficient access.",
+        "path": "/activation/accessPaths",
+        "scope": "document",
+        "suffix": "",
+        "type": "count"
+      },
+      {
+        "absent": "Unknown; installer reads absence as an empty list.",
+        "aggregate": {
+          "operation": "count",
+          "over": "Entries appended to activation.registeredAccessChannels by access installation",
+          "unit": "channel-list entries"
+        },
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Timeline Access Functions.installTimelineAccess: registeredChannels.",
+        "id": "registeredChannelCount",
+        "meaning": "Number of registered access-update channel entries; this does not count completed provider updates.",
+        "path": "/activation/registeredAccessChannels",
+        "scope": "document",
+        "suffix": "",
+        "type": "count"
+      },
+      {
+        "absent": "Unknown until Activation state is committed.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Activation Functions.commitState: preserves previous everActivated or next active.",
+        "id": "everActivated",
+        "meaning": "True once Activation has been active; remains true during later suspension or closure.",
+        "path": "/activation/everActivated",
+        "scope": "document",
+        "suffix": "",
+        "type": "boolean"
+      },
+      {
+        "absent": "Unknown; do not assume a current revision.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Activation Functions.approve, updateParty, admitApprovedParties.",
+        "id": "activationRevision",
+        "meaning": "Activation revision used to reject stale approvals and admissions; access registration does not advance it.",
+        "path": "/activation/revision",
+        "scope": "document",
+        "suffix": "",
+        "type": "number"
+      },
+      {
+        "absent": "Unknown; reviewed terms identity is not established.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Activation Functions.initializeTerms, commitState and approve.",
+        "id": "termsReference",
+        "meaning": "Identity of the terms definition and selected field values; identifies the approval basis, not acceptance.",
+        "path": "/activation/terms/ref",
+        "scope": "document",
+        "suffix": "",
+        "type": "string"
+      },
+      {
+        "absent": "Unknown; initializeTerms sets 1 only when it runs.",
+        "aggregate": null,
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Activation Functions.initializeTerms and commitState.",
+        "id": "termsRevision",
+        "meaning": "Terms revision advanced when party or required-approver changes alter the published terms basis.",
+        "path": "/activation/termsRevision",
+        "scope": "document",
+        "suffix": "",
+        "type": "number"
+      },
+      {
+        "absent": "Unknown; no current roster is established.",
+        "aggregate": {
+          "operation": "count",
+          "over": "Party entries in activation.parties, excluding nested representatives",
+          "unit": "party roles"
+        },
+        "binding": null,
+        "defaultPath": null,
+        "evidence": "Document Access Functions.registerDocumentAccess; Activation Functions.updateParty.",
+        "id": "partyCount",
+        "meaning": "Number of current party roles; registration authority requires the invoking channel to equal one of these keys.",
+        "path": "/activation/parties",
+        "scope": "document",
+        "suffix": "",
+        "type": "count"
+      }
+    ]
+  },
+  "semanticText": "# Document Access Functions\n\nA compute-function library for registering existing Timeline Access documents with Activation after exact-version review by a party lead. It connects their ordinary embedded update events to Activation’s refresh workflow. Registration records access evidence; permission changes remain provider-owned.\n\n## Registration\n\n`registerDocumentAccessPublic(input)` forwards to `registerDocumentAccess`. `input.documents` must contain one to sixteen existing, initialized Timeline Access publications. There is no default document selection.\n\nThe call requires `call/requireExactDocumentVersion` to be exactly `true`, otherwise it fails with `ACCESS_EXACT_REVIEW_REQUIRED`. `call/channel` must be a party key in `/activation/parties`, otherwise it fails with `ONLY_PARTY_LEAD_CAN_MANAGE`. Being listed as an additional representative does not satisfy this lead-only check. This check does not establish authority to change permissions at the provider.\n\nThe inherited `installTimelineAccess` also reads `input.basePath` as the destination map path. The public argument declaration does not declare or supply this field, and the installer establishes no default. Its destination therefore depends on the enclosing call.\n\nEach submitted document must:\n\n- Be a Timeline Access document with a Public Timeline Channel at `contracts.provider`.\n- Contain `contracts.initialized.document` and a provider checkpoint entry at `contracts.checkpoint.entries.provider`.\n- Preserve the standard executable policy: the original contracts must contain exactly the selected provider channel and standard `update` operation. The current contracts must match the same policy after excluding `initialized` and `checkpoint`.\n\nThese structural and executable-policy checks do not replace provider-authenticated publication and verified execution history as the authority for permissions.\n\nDocuments are identified for registration by their original initialized document identity. Deduplication applies within the selected destination map and the submitted batch; every submission is validated even if already known. If nothing is new, the result is `outcome: \"duplicate\"`. Otherwise, the installer stores references to the supplied access states and returns `outcome: \"acceptedNew\"`.\n\nFor each new document, installation adds its path to `/activation/accessPaths`, installs a `Timeline Access Updated` embedded event channel, and records the channel in `/activation/registeredAccessChannels`. Its handler copies `/contracts/activationInitializedRefresh/steps`. Registration itself neither calls `refresh` nor emits a permission-change event; subsequent processing depends on the enclosing document’s embedding and refresh configuration.\n\n## Permissions and readiness\n\nA Timeline Access document’s `allowedKeys` permits each listed key to read every timeline in `allowedTimelines`. Both lists are required, may be empty, and must contain distinct values. Provider-authorized updates replace both lists together. A successful update emits `Timeline Access Updated`, including when the lists are unchanged; failed or rolled-back updates produce no committed notification. Current permissions come from the completed access document and its verified history.\n\nRegistration does not alter those lists, grant provider ownership, or accept commercial terms. Its `acceptedNew` result confirms a local registration outcome, not complete participant access or an active document.\n\nInherited Activation checks evaluate party leads, declared representatives and additional reader groups. For each Timeline Channel transport, one matching access document must contain that exact timeline, match its provider, and include at least one alternative key from every reader group. An empty required key group cannot satisfy this check. Grants spread across separate documents do not satisfy this particular single-document coverage test, even though the permission protocol recognizes the union of confirmed grants. Transports recognized as External Channel bypass this test.\n\nOn `refresh`, Activation recalculates access readiness, including pending party additions whose `expectedRevision` matches the current revision. `accessReady` and `functional` record access coverage. `termsAccepted` requires all required approvals and unchanged agreed term fields. `active` additionally requires that the document is not `closed`.\n\nThe computed `status` distinguishes `WAITING_FOR_ACCESS` before first activation, `SUSPENDED_ACCESS` after previous activation, `AWAITING_ACCEPTANCE` when access is ready but acceptance is incomplete, `ACTIVE` when both requirements hold, and `CLOSED` when closed. Access deficits await suitable confirmed access state; acceptance deficits await required approvals or resolution of changed terms. `everActivated` preserves activation history and does not establish current readiness.\n\n## Related inherited behavior\n\n`approve` and `approveWithTerms` require exact-version review, a party lead, the current Activation `revision`, and valid participant access. Configured negotiation also requires the current `termsRef`. Approval records that party’s acceptance; a successful return alone does not mean all parties have accepted.\n\n`updateParty` requires exact review and an unfrozen roster. Its optional `party` defaults to the invoking party; another existing party cannot be managed through this call. Adding a party requires `allowNewParties`. A valid replacement needs a lead channel and sufficient access coverage. The change clears approvals and advances the Activation revision.\n\nInherited child-preparation helpers copy or map party identities, access references and transport declarations into a child. `prepareChild` and `bindChild` require an uninitialized child with the exact Activation Clause and validate explicit mappings against main-party channels and reader-key sets. These helpers do not transfer consent or create provider grants. The legacy `activateChild` uses all parent roles when `roles` is empty, selects additional readers through `readerNames`, and returns the child unchanged when the parent has no Activation state."
+}
