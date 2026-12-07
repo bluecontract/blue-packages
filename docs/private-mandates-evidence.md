@@ -150,9 +150,11 @@ gives no verdict and the operation waits.
   process; the rules require none and processors decide the same way whatever the
   policy (§7 of the rules). Core's signer rejects at once when it cannot sign for
   a lasting reason (an unknown commitment, an unavailable mandate, a mandate it
-  can never evaluate) and keeps waiting for a passing one (content not held yet,
-  incomplete timelines, an unknown timer schedule). A party whose policy is to
-  wait keeps the document waiting.
+  can never evaluate, including a validation error on the target state) and keeps
+  waiting for a passing one (content not held yet, incomplete timelines, an unknown
+  timer schedule). A Rejection Entry decides the operation for every target state,
+  so it stands even if a later rebase changes the target state. A party whose
+  policy is to wait keeps the document waiting.
 - **A faulty mandate leaves the operation waiting.** The signer's verdict is the
   one Mandates gives for the mandate named in clear. Where a processor of a mandate
   named in clear stops the document with an error (a mandate fault, a predicate
