@@ -2,7 +2,7 @@
 
 Protocol name: `Private Mandates / statement-decided operation authority/1`
 Package namespace: `PrivateMandates`
-Release status: Core Java integration preview (0.1.0-preview.13), 6 December 2026
+Release status: Core Java integration preview (0.1.0-preview.14), 7 December 2026
 
 This package lets the participants of a document decide an agent's operation
 without reading the mandate. The agent's operation carries a salted commitment to
@@ -46,6 +46,11 @@ have the same final id (LANG-REFERENCE). Two final ids are equal only as texts, 
 `X#0` and `X` differ. Where a position allows only a plain id, this text says so,
 and a member id there is not well formed.
 
+**Initial state.** The *initial state* of a document, the target document or a
+mandate, is its final id before initialization: the id under which Contracts
+captures the document before any initialization changes its content (Contracts
+C19). It names the document for its whole life.
+
 **Fields.** The fields of a node are its fields in the Language sense. `name` and
 `description` are labels (LANG-LABELS), not fields: a rule that a node has exactly
 certain fields does not count them.
@@ -82,6 +87,14 @@ held in D.
   own decision; either way it answers for the state it took into account (§6).
 - A *processor* is any processor of the target document. It decides E by §7.
 
+**Trust and waiting.** A counterparty can rely on the agent's operation only once
+a processor has decided E from an entry on T (§7 step 4), not when E is written at
+K. Whether and when the represented party writes a Rejection Entry is its policy,
+carried out by its signer or by another process of its own; this text requires no
+such entry (§9). A party whose policy is to wait for a statement keeps the
+document waiting until an entry decides E, and no rule of this text ends that wait
+(§7, §11).
+
 ## 2. Exported types
 
 | Type | Kind | Content |
@@ -102,12 +115,15 @@ signer itself, from the content named, and MUST NOT be left to the schema.
 it decides anything under it; installing this data package grants no native
 support. A host that does not support it MUST refuse a document from the point
 where its state first holds an evidence channel (§3): from there it processes
-nothing of the document and finalises nothing. For the initial document it
+nothing of the document and finalizes nothing, that is, it records no outcome of an
+input and commits no new state of the document. For the initial document it
 processes no input; for a contract added later it stops before the input that
 adds it. A host that later supports the protocol continues from the same point.
 A host MUST NOT treat the channel as a plain `Timeline Channel`. A host that
-supports the protocol processes a document without such a contract exactly
-as Coordination states.
+supports the protocol processes a document without such a contract exactly as
+Coordination states, with one exception: a commitment-decided operation (§4) of
+such a document is decided by §7, which rejects it in step 2 because its target
+channel is not an evidence channel.
 
 ## 3. The channel
 
@@ -143,7 +159,10 @@ as Coordination states.
 5. Two channels of the same document MAY name the same T. An entry on T counts
    for a channel only when T's provider attributes it to that channel's `actor`.
 6. An evidence timeline SHOULD be named by channels of one document only.
-7. Reader access to T is given by T's own Timeline Access document, handled as
+7. Entries on T SHOULD be written only by the `actor` of a channel that names T.
+   An entry attributed to another actor counts for no channel (rule 5) and only
+   lengthens T.
+8. Reader access to T is given by T's own Timeline Access document, handled as
    for the document's other timelines.
 
 A participant without representatives may use a plain `Timeline Channel`.
@@ -179,13 +198,17 @@ The claim is *well formed* only if its fields, beside its type, are exactly
 
     M = hex( SHA-256( salt || id ) )
 
-`salt` is 32 bytes. `id` is the final id of the mandate before initialization,
-written as its ASCII text. Nothing separates, prefixes or ends the two. A
+`salt` is 32 bytes. `id` is the initial state of the mandate (§1), written as its
+ASCII text. Nothing separates, prefixes or ends the two. A
 statement does not carry M: it names E, whose claim carries M (§8.1).
 
-**The salt.** The salt is 32 bytes, chosen and held by the signer. The signer
-SHOULD use one salt per mandate. No processor other than the signer sees a salt,
-so no processor checks it.
+**The salt.** The salt is 32 bytes, chosen and held by the signer. The signer MAY
+use one salt per mandate or a fresh salt per operation. With one salt per mandate
+every operation under the mandate carries the same M, so the readers of the
+document can link those operations to one another, though not to the mandate; a
+fresh salt per operation makes them unlinkable, and the signer then keeps one salt
+per operation. No processor other than the signer sees a salt, so no processor
+checks it.
 
 **Which claims this text decides.** An operation whose entry has the actor and
 the timeline of the target channel is a *direct operation* of that channel's
@@ -237,7 +260,9 @@ An admitted Statement Entry is well formed only if all hold:
 - `signature` is 128 hex characters.
 
 That each value is a Text or a Boolean is decided by admission (above), not by
-this list. This is decided on Blue content. A `statement` written as a reference
+this list. A value's own type, when it extends Text or Boolean, and labels on a
+value do not affect well-formedness: the form of §8.1 is checked on the text or the
+Boolean the value holds. This is decided on Blue content. A `statement` written as a reference
 `{blueId: …}` is the node it names, with the same BlueId and the same meaning as
 the node written in full. A value written as a reference is the content it names:
 a reference to a Text is that Text, while a reference to a document is that
@@ -247,13 +272,13 @@ document, which does not conform to Text, so the entry cannot be admitted.
 
 | Field | Content |
 |---|---|
-| `document` | The target document, named by the final id of its initial state; usually written as `{blueId: …}` |
+| `document` | The target document, named by its initial state (§1); usually written as `{blueId: …}` |
 | `operationEntry` | E, named by its final id; usually written as `{blueId: …}` |
 
 A Rejection Entry is well formed only if its fields are exactly `document` and
 `operationEntry`. It *names this document and E* when the final id of the node in
-`document` equals the final id of the target document's initial state and the
-final id of the node in `operationEntry` equals the final id of E. It needs no
+`document` equals the target document's initial state (§1) and the final id of the
+node in `operationEntry` equals the final id of E. It needs no
 signature: it counts because T's provider attributes it to the channel's actor.
 
 **References in entries.** A `{blueId: …}` value anywhere in an entry, in any
@@ -315,8 +340,9 @@ decides E.
    - the target channel does not exist in D or is not an evidence channel (§3);
    - the fields of the target channel are not well formed (§3);
    - the claim's `actor` is not the `actor` of the target channel;
-   - D holds no `Timeline Channel` with the actor and timeline of E (the delegate
-     participant);
+   - D holds no contract whose type is, by ancestry, `Coordination/Timeline
+     Channel`, an evidence channel included, with the actor and timeline of E (the
+     delegate participant);
    - D's actor policy does not allow E as a delegated action.
 
    Every rejection of this step, and the rejection of a claim whose exact type
@@ -344,9 +370,9 @@ decides E.
    2. X is a well-formed Rejection Entry that names this document and E: E is
       rejected with the reason `AUTHORITY_EVIDENCE_REJECTED`. End.
    3. X is a well-formed Statement Entry: classify it by §8.
-      - *Unfinished*: the processor finalises nothing, repeats the
-        classification of X later, and does not take a later entry before it.
-        End for now.
+      - *Unfinished*: the processor records no outcome for E and commits no
+        state, repeats the classification of X later, and does not take a later
+        entry before it. End for now.
       - *Matching* with `verdict` `true`: E is authorized and executed under
         the target document's own rules. End.
       - *Matching* with `verdict` `false`: E is rejected with the reason
@@ -371,7 +397,8 @@ whatever they carry. Whether a processor records them is open (§11).
 
 **Waiting.** The document processes its inputs in order-key order. While E waits,
 no input after K is processed, also not an input of another participant. No rule
-of this text ends the wait (§11).
+of this text ends the wait (§11). Until an entry on T decides E, a counterparty
+cannot rely on E (§1, Trust and waiting).
 
 **What is recorded.** A processor records a rejection with its reason. For every
 E that step 4 decides, authorized or rejected, a processor MUST record the entry
@@ -379,7 +406,13 @@ of T that decided it, by its final id, and for a decision by a Statement Entry
 that statement's `statementCommitment`, so that a participant who reviews the
 processing history can tell an E decided from T from one that Coordination decided
 under a mandate named in clear. Every processor records the same reason for the
-same E, because the steps decide from D and from T's authenticated chain only. A
+same E, because the steps decide from D and from T's authenticated chain only. This
+holds as long as T's provider does not sign two competing histories of T
+(Coordination §9); when a processor holds two, the document stops as step 4
+states. The represented party's policy on whether and when to write a Rejection
+Entry, its signer's or that of another process of its own, changes what T holds
+and when; it never changes how a processor decides from what T holds, so
+processors agree whatever that policy is. A
 processor records these outside the document state and MUST NOT write a reason,
 the deciding entry or a `statementCommitment` into the document state, so none of
 them changes the BlueId of any state.
@@ -462,7 +495,7 @@ result.
 The classification is *unfinished* only when the processor cannot complete a
 check whose result it needs for a cause outside the entry and the key: it was
 stopped, ran out of memory, could not read its own data, or its signature routine
-failed after the checks below. An implementation MUST NOT turn an error that a
+failed after the checks that this section requires before it. An implementation MUST NOT turn an error that a
 library raises on particular content into an unfinished classification: an
 exception or refusal of a base58, hex or point decoder, or of any check made
 before the signature routine, means that the condition it checks does not hold.
@@ -530,16 +563,16 @@ values are as above except:
 
 ## 9. The signer
 
-The signer signs a statement for E only when all five conditions hold, in this
-order. No processor repeats them; a statement asserts them.
+The signer signs a statement for E only when all five conditions hold. No
+processor repeats them; a statement asserts them.
 
-1. *The mandate.* The signer holds a salt of 32 bytes and a mandate whose final
-   id before initialization, written as its ASCII text, gives
-   `M = hex( SHA-256( salt || id ) )` (§4). S is a state of that mandate.
+1. *The mandate.* The signer holds a salt of 32 bytes and a mandate whose initial
+   state (§1), written as its ASCII text, gives `M = hex( SHA-256( salt || id ) )`
+   (§4). S is a state of that mandate.
 2. *The state.* S is the mandate's state strictly before K: the state that the
-   required Mandates publication gives the mandate from its initial state after
-   exactly the inputs of its history whose order key is below K, timer firings
-   included. The signer answers for S, with its owner approval and its unchanged
+   required Mandates publication gives the mandate from its initial state (§1)
+   after exactly the inputs of its history whose order key is below K, whatever
+   their source, timer firings included. The signer answers for S, with its owner approval and its unchanged
    program and participant bindings (Mandates §6 step 5), whether it processes
    the mandate itself or relies on another processor for it.
 3. *Completeness.* For every timeline that S depends on (§6), the signer has
@@ -549,7 +582,10 @@ order. No processor repeats them; a statement asserts them.
    entries of that prefix whose order key is below K. For E's own timeline, if S
    depends on it, E itself establishes this: S includes exactly the entries
    before E in that timeline's chain. Which providers it relies on is its own
-   decision.
+   decision. An input source of the mandate's history below K that S does not
+   depend on, such as the timeline of a channel removed before S or a managed
+   dependency that S does not embed, is governed by condition 2: S results from
+   exactly the inputs of that history below K.
 4. *Timers.* Every timer firing applied in S has an order key below K, and the
    earliest firing pending in S, if there is one, has an order key above K. Both
    comparisons use the full order key (§1).
@@ -566,12 +602,17 @@ and unchanged program and participant bindings (Mandates §6 step 5) are
 properties of S that the signer established for condition 2; the verdict does not
 check them again.
 
-*Note.* This note and its two lists restate that result for one S, D and E and
-are informative. The *grants* are the entries of the scope of S. A grant
+What follows restates that result for one S, D and E. Two of its rules are
+normative here, also where Mandates leaves them implicit: the signer takes the
+grants in the order of their keys compared as sequences of UTF-16 code units
+(step 6), and a validation with no result, among them one that ends in an error,
+gives no verdict, never `true` or `false` (step 6). The rest restates Mandates §4
+and §6 and is informative. The *grants* are the entries of the scope of S. A grant
 *applies* to E when its target names the target channel and the operation of E
-and, if it pins an initial document, that document's final id is the final id of
-the target document's initial state. A grant has a document validation (`target.documentValidation`), a
-request validation (`validation`), both or neither. Each validation is evaluated
+and, if it pins an initial document, that document's final id is the target
+document's initial state (§1). A grant has a document validation
+(`target.documentValidation`), a request validation (`validation`), both or
+neither. Each validation is evaluated
 as Mandates §4 and §6 define, with S as `$document`, D as `targetDocument` and the
 request payload of E as `request`, and with its own fresh gas ledger of
 10,000,000 gas. It has one of three outcomes:
@@ -616,7 +657,8 @@ The verdict is given by the first of these steps that applies, in this order:
 **No verdict, no statement.** When a condition fails or there is no verdict, the
 signer signs nothing for E. This includes an M that matches no mandate the signer
 holds. No rule requires the represented party to write a Rejection Entry then; E
-waits (§7 step 4). The represented party MAY write a Rejection Entry for E at any
+waits (§7 step 4). Whether and when the party writes one is its policy (§1, Trust
+and waiting). The represented party MAY write a Rejection Entry for E at any
 time, also where the signer could sign a statement; a Rejection Entry and a
 statement with `verdict` `false` both reject E and differ in the recorded reason.
 
@@ -638,14 +680,14 @@ mandate and the entries of the timelines it depends on up to K.
 the signer evaluates S whenever it signs, which may be after the mandate has taken
 later inputs, timer firings, cancellations or replacements. For S it MUST
 determine the timer firings applied in S and the registrations pending in S
-(Time §5): those created by an input at or before S and not fired, cancelled,
-replaced or invalidated by an input at or before S. Likewise the documents S
+(Time §5): those created by an input that S includes and not fired, cancelled,
+replaced or invalidated by an input that S includes. Likewise the documents S
 embeds and the timelines it depends on are those of S, not of a later state of
 the mandate. A host whose Time runtime keeps only its current pending queue
 cannot do this. A host that runs a signer keeps, with each registration's
-durable progress (Time §8), the logical position of the input that created it and
-of the input that gave it its terminal disposition, or recomputes them from the
-history it retains. A signer that cannot determine them for S gives no verdict.
+durable progress (Time §8), the order key of the input that created it and of the
+input that gave it its terminal disposition, or recomputes them from the history
+it retains. A signer that cannot determine them for S gives no verdict.
 
 **Resources.** The Language sets no ceiling on the size, depth or count of valid
 content (LANG-LIMIT), and this text sets none. The represented party MAY write a
@@ -699,7 +741,9 @@ by a signer that follows RFC 8032 is accepted.
 ## 11. Not decided in this preview
 
 - A deadline, or another rule that ends the wait for an operation that the
-  represented party does not decide (§7).
+  represented party does not decide (§7). This is the most consequential open
+  point: without it a party whose policy is to wait, or that never decides, holds
+  the whole document (§1, Trust and waiting).
 - Whether the reason of a rejection is visible to the document's contracts.
 - The precedence among rejection reasons where several apply to one E, beyond
   the order of the steps of §7.

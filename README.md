@@ -17,6 +17,9 @@ this schema changes neither existing native publications nor deployed defaults.
 evidence timeline and a mandate commitment authority on top of the exact current
 Coordination and Mandates publications. It is [additive](docs/private-mandates-evidence.md):
 no existing publication changes, and native support is a separate Core qualification.
+`PACKAGE-SOURCES.json` lists it with the foundations because it is a native protocol
+package that Core runs, like Coordination and Time, not a business package; it is a
+preview and not frozen.
 
 ## Runtime editions
 

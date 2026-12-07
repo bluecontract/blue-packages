@@ -7,7 +7,7 @@ processor writes a signed statement on the party's evidence timeline. The rules 
 
 ## The package
 
-`blue-private-mandates` `0.1.0-preview.13` (namespace `PrivateMandates`) requires the
+`blue-private-mandates` `0.1.0-preview.14` (namespace `PrivateMandates`) requires the
 unchanged `blue-coordination` `0.2.0-access-events.1` and `blue-mandates`
 `0.3.0-preview.1`. No other source, archive, identity, lock or catalogue row
 changes. It exports five types:
@@ -27,7 +27,7 @@ state is its own responsibility: it processes the mandate itself or reads the
 state from another processor, and either way it answers for the result. M is bound
 through `entry`, the final id of the operation entry, whose claim carries M.
 
-Preview.13 removes the `Mandate State Attestation` type. The statement still says
+Preview.13 removed the `Mandate State Attestation` type. The statement still says
 which state the signer took into account: `statementCommitment` is
 `hex(SHA-256(salt || UTF8("blue.private-mandates.mandate-state") || LF || UTF8(state id)))`,
 with the salt of M and the final id of S, the mandate state the signer evaluated
@@ -36,16 +36,24 @@ embeds included; what lies outside the document content, such as the mandate's
 timer registrations, is checked by replay. The statement is signed, so it is the
 signer's evidence of S.
 
+Preview.14 changes no type, field or byte. It states the trust model (a
+counterparty can rely on an operation only once an entry on T decides it, and
+whether to reject is the represented party's policy, which does not affect how
+processors decide), defines the *initial state* of a document once (its final id
+before initialization, Contracts C19), makes the grant order and the no-verdict
+rule for errors normative, lets the signer choose one salt per mandate or one per
+operation, and asks that only the channels' actors write on T.
+
 | Item | Version | BlueId |
 | --- | --- | --- |
-| Private Mandates package | 0.1.0-preview.13 | `Epag2QCH9KrUUDJ5EFv13HH5pAVbKoN6JntprhCMXPFv` |
-| Private Mandates protocol | | `AA3kF6ZyzBWW8n79NZz9JW4x8m2ugEeFChNSrRoVNVn3` |
-| Private Mandates rules | | `5WcwrXG18BxQoNRSo5ySXJ9H3j5bEzBgJkSHAdwVEDKF` |
-| `Timeline Channel with Evidence` | | `3fi5PK4xCigbVneDwyHDkV9Y3VXeREhkS6ZM1NxY25N9` |
-| `Statement Entry` | | `7kDDQcktz6jYiBRqZFdBeEu9EhvscSLbTtBkT484h8jq` |
-| `Mandate Statement` | | `kbhFJK1RanzLsojEcobTTQDiYWdJacTMq1SZYpWydAA` |
-| `Rejection Entry` | | `2dbeE3uLpeyWaL5YPLG1PApJqkz1WzHKvqNQFpFqHCfz` |
-| `Mandate Commitment Authority` | | `8abwxgQWFEYbKH5pSaUguh1Ad5PBg31wnVm1PSRkBdb6` |
+| Private Mandates package | 0.1.0-preview.14 | `51FQugpMcx9qr3m1AJ5i3u6mtio5GB8iXYbfjneSuyxS` |
+| Private Mandates protocol | | `3LXaqXC4QmvkBPHtneevW8Vn3WZwLtauE2jhVqHh2DJj` |
+| Private Mandates rules | | `Dgp6zmgCLQpP4U3D421ZoseJGTU5eRGJh5Ah6rCoiccH` |
+| `Timeline Channel with Evidence` | | `FXJeQKDztcPk8LbXfs271KP82CGLfGi6vAkWGqvrQLaA` |
+| `Statement Entry` | | `FmiEsqyMTbKP81Nw5GbNtNPGxSpayDJb2M3VJCAfegqq` |
+| `Mandate Statement` | | `2cRiPkLPM9Mcqh2ndWB278hMfEsa1Pp4Kicv3C6Mqatc` |
+| `Rejection Entry` | | `GUWuTr1hpbADUwSxnsCW8FGonXLDjpGBSvp8bYz7Kty8` |
+| `Mandate Commitment Authority` | | `4ZCCAHc6KshdfSKaSFBp3EAHyL8mNNtpZYuYSRaqSLv4` |
 | Coordination package (required, unchanged) | 0.2.0-access-events.1 | `4gmSjwn3DCYBVeDieXxuXgsPvvz2dU6ovFXnnuyv2RjA` |
 | Coordination protocol (unchanged) | | `4YRV74QByZidyvspvbhZvx9Mfod16dHNCqCVbkKditGc` |
 | Coordination rules (unchanged) | | `26NVkgkaq67dYNCRvZASHJvKQUQe1JM1Q3WcLK1NT5dG` |
@@ -124,13 +132,26 @@ gives no verdict and the operation waits.
 - **The agent can disclose what it knows.** Confidentiality towards the other
   participants holds only as far as the agent keeps it. Handing the agent ready
   values of M limits what it can disclose.
-- **Linkage.** With one salt per mandate every operation under it carries the same
-  M, and statements made for one state of the mandate carry the same
-  `statementCommitment`.
+- **Linkage.** The signer chooses its salts (§4 of the rules). With one salt per
+  mandate, which Core's signer uses, every operation under it carries the same M,
+  and statements made for one state of the mandate carry the same
+  `statementCommitment`, so readers can link those operations to one another,
+  though not to the mandate. A fresh salt per operation unlinks them, at the cost
+  of keeping one salt per operation.
 - **The represented party can stop the document.** With no deciding entry the
   document waits, also for the other participants, and an admitted agent can cause
   this with any M. While it waits, the party can read later entries of the others
-  before it decides. There is no deadline.
+  before it decides. There is no deadline; it is the most consequential open point
+  of the rules (§11). A counterparty can rely on an agent's operation only once an
+  entry on T decides it, not when the operation is written.
+- **Rejection is the represented party's policy.** Whether and when the party
+  writes a Rejection Entry is its own policy, carried out by its signer or another
+  process; the rules require none and processors decide the same way whatever the
+  policy (§7 of the rules). Core's signer rejects at once when it cannot sign for
+  a lasting reason (an unknown commitment, an unavailable mandate, a mandate it
+  can never evaluate) and keeps waiting for a passing one (content not held yet,
+  incomplete timelines, an unknown timer schedule). A party whose policy is to
+  wait keeps the document waiting.
 - **A faulty mandate leaves the operation waiting.** The signer's verdict is the
   one Mandates gives for the mandate named in clear. Where a processor of a mandate
   named in clear stops the document with an error (a mandate fault, a predicate
@@ -183,18 +204,18 @@ statement id and the signature with the secret key of RFC 8032 §7.1 test 1. The
 conformance tool below computes it (`statementTestVector` in its output).
 
 ```yaml
-type: {blueId: kbhFJK1RanzLsojEcobTTQDiYWdJacTMq1SZYpWydAA}   # PrivateMandates/Mandate Statement
-channelType: 3fi5PK4xCigbVneDwyHDkV9Y3VXeREhkS6ZM1NxY25N9
+type: {blueId: 2cRiPkLPM9Mcqh2ndWB278hMfEsa1Pp4Kicv3C6Mqatc}   # PrivateMandates/Mandate Statement
+channelType: FXJeQKDztcPk8LbXfs271KP82CGLfGi6vAkWGqvrQLaA
 targetState: HK1RiEymW5yYZy6Y6cquarWa3ncst4EhanHeVvVB1cso
 entry: HJTyj4yKfEkbZRULXBUmD1mbzibnTeERNVuYfyRXenur
 statementCommitment: 603dea406f5ec13ed97e7461a53f102c323a08983757aa6be1910a3382a02f73
 verdict: true
 ```
 
-    statement id                       = Abeu1bfWQmwQi7nFpW8Uxs2dz1UykfJ8B5MYo5Toaf3g
-    SHA-256( statement signing input ) = b703114fd4334c21aafce21e7d67fcbe90d1f72a08012d312bf216ea3d63ae25
+    statement id                       = DNw618wWVzxxNyLfaQTWGmWL8CvF7hv7cFrg92gEqrAW
+    SHA-256( statement signing input ) = 12d1c8e75eae04d3af9769861468ae89948110dccf033d08cbfd219382edfada
     statementSignerKey                 = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
-    signature                          = ddd1a4e04897022be2e0058975739d91ca79d4a484f2744b5c9c5f6bbd21d1ff1734d55d2740ac32d98bab0dc1ee0ae49077e74dfe9402dd596e66759f968609
+    signature                          = fe40f1119855bae03f53981fe49ff2d97c7aa1ccad86fdbdc9d2080593a077b76aaee30629d6efff6836fbd8d00e6ffb524e07e75254c7374a5867fb5c8b9009
 
 ## Build and verify
 
@@ -224,5 +245,7 @@ mkdir -p reports/private-mandates/classes
 
 These checks cover Language schemas, archive integrity and reproducibility. Native
 execution, the host capability, the signer and the verification of a statement are
-qualified in Core. Semantic cards for the new type identities are produced by the
-workflow described in [semantic cards](semantic-cards.md).
+qualified in Core. The Private Mandates types are not subjects of the semantic
+card check, which covers the business collections only, so the package needs no
+cards of its own; the card workflow is described in
+[semantic cards](semantic-cards.md).

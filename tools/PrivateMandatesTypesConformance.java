@@ -248,7 +248,7 @@ public final class PrivateMandatesTypesConformance {
       expect(blue, skipped, "rejection with an object that names nothing as document",
           with(rejection, "document", Map.of("id", "x")), ADMITTED);
 
-      // 3b. Statement Entry and Mandate Statement type their fields (preview.9, owner decision of round 10): content
+      // 3b. Statement Entry and Mandate Statement type their fields (preview.10, owner decision of round 10): content
       // that does not conform is not Blue content, so an entry on T that holds it cannot be admitted and blocks T.
       var typeConflicts = new TreeMap<String, Object>();
       expect(blue, typeConflicts, "statement entry with an integer statement", with(statement, "statement", 7), TYPE);
@@ -265,9 +265,14 @@ public final class PrivateMandatesTypesConformance {
       expect(blue, typeConflicts, "statement entry with an integer signature", with(statement, "signature", 7), TYPE);
       expect(blue, typeConflicts, "statement entry whose statement is a reference to content that is not a statement",
           with(statement, "statement", document), TYPE);
-      // Conformance follows the Language's type rules: a value of a type that extends Text conforms.
-      expect(blue, skipped, "statement whose statement commitment is an Ed25519 Public Key (a Text subtype)",
+      // Conformance follows the Language's type rules: a value of a type that extends Text conforms, and the value's
+      // own type and labels do not affect well-formedness (section 5): these entries are well formed.
+      var wellFormed = new TreeMap<String, Object>();
+      expect(blue, wellFormed, "statement whose statement commitment is an Ed25519 Public Key (a Text subtype)",
           with(statement, "statement", with(said, "statementCommitment", Map.of("type", "Coordination/Ed25519 Public Key",
+              "value", "ef".repeat(32)))), ADMITTED);
+      expect(blue, wellFormed, "statement whose statement commitment carries a name label",
+          with(statement, "statement", with(said, "statementCommitment", Map.of("name", "Commitment to S",
               "value", "ef".repeat(32)))), ADMITTED);
       // Parts beside the type and the five fields conform to the schema; the processor skips the entry.
       expect(blue, skipped, "statement with a name", with(statement, "statement", with(said, "name", "A statement")), ADMITTED);
@@ -365,6 +370,7 @@ public final class PrivateMandatesTypesConformance {
       result.put("schemaDecisions", schema);
       result.put("authorityAdmittedBySchemaRejectedByProcessorRule", authorityNative);
       result.put("entriesAdmittedBySchemaSkippedByProcessor", skipped);
+      result.put("wellFormedValuesOfASubtypeOrWithLabels", wellFormed);
       result.put("statementTypeConflictsInadmissible", typeConflicts);
       result.put("referenceAndInlinedContentSameBlueId", byReference.equals(byContent));
       result.put("referenceAdmissionOutcomes", references);

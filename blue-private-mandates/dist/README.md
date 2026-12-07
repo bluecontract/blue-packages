@@ -1,6 +1,6 @@
 # Blue Private Mandates
 
-`blue-private-mandates` **0.1.0-preview.13** lets the participants of a document
+`blue-private-mandates` **0.1.0-preview.14** lets the participants of a document
 decide an agent's operation without reading the mandate. The agent's operation
 carries a salted commitment to the mandate, and the document processor of the
 represented party writes a signed statement on the party's evidence timeline that
@@ -32,16 +32,18 @@ A statement is a signed assertion, not a demonstration: the signer answers for t
 mandate state it took into account and for the evaluation, whether it processes
 the mandate itself or reads its state from another processor. Verifying a
 statement is computing the BlueId of its node, one signature check and three
-comparisons of texts. A
-rejection decided from the evidence timeline has one of two reasons,
-`AUTHORITY_EVIDENCE_DENIED` (a statement with `verdict` `false`) or
+comparisons of texts. A rejection decided from the evidence timeline has one of
+two reasons, `AUTHORITY_EVIDENCE_DENIED` (a statement with `verdict` `false`) or
 `AUTHORITY_EVIDENCE_REJECTED` (a Rejection Entry). While no entry decides an
-operation, the document waits; there is no deadline.
+operation, the document waits; there is no deadline. A counterparty can rely on an
+operation only once an entry decides it. Whether and when the represented party
+writes a Rejection Entry is its own policy; processors decide the same way
+whatever that policy is.
 
 `Mandates/Mandate Authority` with a clear mandate reference stays supported and
 unchanged. A runtime must explicitly support this package's protocol; a host
 without it refuses a document that declares the channel: it processes nothing of
-it and finalises nothing. Installing this data package grants no native support.
+it and finalizes nothing. Installing this data package grants no native support.
 
 Type names, field names and encodings are fixed; open points are listed in §11
 of the specification. This is an unpublished candidate. Build and verify from the
