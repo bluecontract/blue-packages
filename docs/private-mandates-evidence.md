@@ -36,7 +36,8 @@ embeds included; what lies outside the document content, such as the mandate's
 timer registrations, is checked by replay. The statement is signed, so it is the
 signer's evidence of S.
 
-Preview.14 changes no type, field or byte. It states the trust model (a
+Preview.14 changes no field and no rule of a type; the rules text changes, so every
+identity changes. It states the trust model (a
 counterparty can rely on an operation only once an entry on T decides it, and
 whether to reject is the represented party's policy, which does not affect how
 processors decide), defines the *initial state* of a document once (its final id
