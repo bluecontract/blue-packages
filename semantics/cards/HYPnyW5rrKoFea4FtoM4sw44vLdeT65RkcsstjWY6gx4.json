@@ -1,0 +1,85 @@
+{
+  "blueId": "HYPnyW5rrKoFea4FtoM4sw44vLdeT65RkcsstjWY6gx4",
+  "semanticText": "# Receipts Clause\n\nReads confirmed capture and refund amounts from linked Payment Instructions on usable orders. The configured state tracks gross confirmed captures, confirmed refunds and net receipts in minor units of the currency projected from the linked instructions. An expected currency, when configured, constrains which instructions can contribute. The clause associates amounts with the original order and reconciles links when configured events make the source available again. Payment requests, pending authorizations and unrelated payments contribute no confirmed receipt amounts.\n",
+  "metadata": {
+    "displayLabel": "Confirmed customer receipts",
+    "parameterRefs": [
+      "bindings.orders",
+      "bindings.instruction",
+      "bindings.state",
+      "bindings.currency",
+      "bindings.entries"
+    ],
+    "covers": [],
+    "dependencies": [
+      "FVMiogqMQ1i4B4pypxyt8QCgPKJ7Ng415yy4jnyKNy8L"
+    ],
+    "stateFacts": [
+      {
+        "id": "grossConfirmedMinor",
+        "scope": "binding",
+        "path": null,
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "suffix": "/grossConfirmedMinor",
+        "type": "money-minor",
+        "meaning": "Cumulative confirmed customer captures on usable orders before refunds. Expressed in minor units of the projected receipt currency.",
+        "absent": "Unknown before receipt state initializes. Initialization records zero.",
+        "evidence": "Receipts Clause: initialState declares receipt totals; its action definition projects confirmed capture and refund amounts.",
+        "aggregate": {
+          "over": "confirmed captures of usable linked orders",
+          "operation": "sum",
+          "unit": "minor units of the projected receipt currency"
+        }
+      },
+      {
+        "id": "refundsMinor",
+        "scope": "binding",
+        "path": null,
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "suffix": "/refundsMinor",
+        "type": "money-minor",
+        "meaning": "Cumulative confirmed customer refunds on usable orders. Expressed in minor units of the projected receipt currency.",
+        "absent": "Unknown before receipt state initializes. Initialization records zero.",
+        "evidence": "Receipts Clause: initialState declares receipt totals; its action definition projects confirmed capture and refund amounts.",
+        "aggregate": {
+          "over": "confirmed refunds of usable linked orders",
+          "operation": "sum",
+          "unit": "minor units of the projected receipt currency"
+        }
+      },
+      {
+        "id": "netReceivedMinor",
+        "scope": "binding",
+        "path": null,
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "suffix": "/netReceivedMinor",
+        "type": "money-minor",
+        "meaning": "Remaining customer receipts after subtracting confirmed refunds from confirmed captures. Expressed in minor units of the projected receipt currency.",
+        "absent": "Unknown before receipt state initializes. Initialization records zero.",
+        "evidence": "Receipts Clause: initialState declares receipt totals; its action definition projects confirmed capture and refund amounts.",
+        "aggregate": {
+          "over": "confirmed captures and refunds of usable linked orders",
+          "operation": "balance",
+          "unit": "minor units of the projected receipt currency"
+        }
+      },
+      {
+        "id": "receiptsCurrency",
+        "scope": "binding",
+        "path": null,
+        "binding": "state",
+        "defaultPath": "/receipts",
+        "suffix": "/currency",
+        "type": "currency",
+        "meaning": "Currency projected from the first qualifying linked instruction. Later instructions must use the same currency and match the expected currency when it is configured.",
+        "absent": "No qualifying linked instruction has established the receipt currency, or the receipt state is unavailable.",
+        "evidence": "Receipts Clause: the receipt projection validates and stores the first observed instruction currency at the bound state path.",
+        "aggregate": null
+      }
+    ],
+    "limitations": []
+  }
+}
